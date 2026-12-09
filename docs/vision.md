@@ -1,16 +1,22 @@
 # agentproof Vision
 
-> Draft, 2026-12-09, Yaniv. Ready for the Grilling; not yet ready for Architecture.
+> Draft, 2026-12-09, Yaniv. Refined in a Grilling on 2026-12-09; terms are defined in `CONTEXT.md`.
 >
-> Naming: the repository is `agentproof-lab`; the command-line tool and package are `agentproof` (for example `agentproof vk`, `agentproof baseline`).
+> Naming: the repository is `agentproof-lab`; the command-line tool and package are `agentproof` (for example `agentproof run`, `agentproof vk`, `agentproof baseline`).
 
 ## Part 1 — The product
 
 ### Purpose
 
-agentproof makes customer-service voice agents measurable. Every change to a prompt, a document or a model is tested against simulated callers and scored before it ships.
+agentproof is an open-source tool (Apache 2.0) that makes customer-service agents measurable. Every change to a prompt, a document or a model is tested against Simulated callers and scored before it ships.
 
-It is a working reference system with three parts: a voice agent that answers real questions, a knowledge layer grounded in company documents, and an evaluation harness that turns "it sounds good" into numbers. Agent quality is treated like software quality, with versions, tests, CI and traces.
+It offers three things:
+
+- an **Agent runtime** for building grounded customer-service agents, by text and voice;
+- an **Evaluation harness** that turns "it sounds good" into numbers, with Runs, comparisons, Baselines, a CI gate and the Voight-Kampff suite;
+- an **Adapter**, so that agents built on any stack can be evaluated too.
+
+**Kiezstrom**, a fictional energy supplier, is the **Reference agent**: it shows every kind of check working end to end. Agent quality is treated like software quality, with versions, tests, CI and traces.
 
 **The problem.** Enterprises can build a demo agent in a day, but they cannot tell whether version 2 is better than version 1. That gap blocks production rollouts in customer service.
 
@@ -20,15 +26,15 @@ It is a working reference system with three parts: a voice agent that answers re
 - **Integrations are the real work.** Useful answers need both documents (policy) and systems of record (this customer's invoice).
 - **Trust needs evidence.** CX and compliance teams sign off on numbers and transcripts, not on impressions.
 
-**Decisions the product supports.** "Can this agent version ship?", "Did this change make the agent better or worse, and on which calls?", "Is the agent safe to put in front of customers?"
+**Decisions the product supports.** "Can this Agent version ship?", "Did this change make the agent better or worse, and on which calls?", "Is the agent safe to put in front of customers?"
 
-**What exists today.** Agent builders make it easy to create an agent but give little evidence of its quality; checks are manual test calls and impressions. agentproof replaces those with repeatable scenario runs, scores, version comparisons and a CI gate.
+**What exists today.** Agent builders make it easy to create an agent but give little evidence of its quality; checks are manual test calls and impressions. agentproof replaces those with repeatable Runs, scores, version comparisons and a CI gate, for its own agents and for agents built elsewhere.
 
 **Focus.** Depth in evaluation, grounding and voice latency, not feature breadth or UI polish.
 
-#### Scenario: Kiezstrom
+#### Reference agent: Kiezstrom
 
-The agent serves **Kiezstrom**, a fictional Berlin electricity and gas supplier with about 40 knowledge documents and a mock CRM. Energy support is a good test because almost every real question needs both policy and customer data. All data is synthetic.
+The Reference agent serves **Kiezstrom**, a fictional Berlin electricity and gas supplier. Energy support is a good test because almost every real question needs both policy and customer data. All Kiezstrom data is synthetic.
 
 | Document type | Count | Example |
 |---|---|---|
@@ -44,117 +50,132 @@ Typical calls:
 
 - "Why is my bill higher this month?" (CRM invoice + tariff-change document)
 - "I'm moving to Hamburg, what do I do?" (moving FAQ + contract end date)
-- "My power is out." (outage procedure, then handoff)
+- "My power is out." (outage procedure, then Handoff if there is danger)
 - "Can I cancel today?" (terms + contract start date)
+
+**Kiezstrom rules.**
+
+- **Handoff** when: the caller reports danger (smell of gas, sparks, exposed cables), immediately and before Caller verification; hardship (cannot pay, disconnection notice); bereavement; a formal complaint; the caller asks for a human a second time; Caller verification fails twice. Not a Handoff: an ordinary outage, moving, cancelling, or a question the documents don't cover (the agent says so and offers a human).
+- **Caller verification** uses customer number and postcode. Without it: tariffs, prices, FAQs, terms, procedures, and reporting an outage for an address the caller gives. Only with it: invoices, contract dates, meter readings, payment status, name and address on file. The agent never says which field was wrong, and verification covers one customer per conversation.
+- **Languages**: the agent answers in the caller's language (German or English) and switches when the caller does; figures are identical in both. A caller in another language gets a short reply in German and English and an offer of a Handoff.
 
 ### Users
 
-| Role | Needs to do | May see | May change |
+agentproof is a tool run by developers; it has no logins. Who may change what follows who may change the repository.
+
+| Role | Needs to do | Sees | Changes |
 |---|---|---|---|
-| **Agent engineer** (primary) | Change an agent version (prompt, skills, guardrails, model), run evaluations, compare versions, read traces | Everything: agents, scenarios, runs, transcripts, traces, scores | Agent versions, scenarios, baselines, knowledge documents |
-| **Quality reviewer** (CX / compliance, secondary) | Decide whether a version may ship, based on reports and transcripts | Reports, VK reports, transcripts, scores | Nothing; gives sign-off outside the product |
-| **Caller** (secondary; a person in a demo, or a simulated caller) | Ask billing, tariff, moving, outage and cancellation questions by text or voice | Only the answers; their own account data after verification | Nothing, except reporting an outage |
-| **Knowledge editor** (secondary; in this project usually the Agent engineer) | Add or update Kiezstrom documents and re-ingest them | Knowledge documents | Knowledge documents |
+| **Agent engineer** (primary; in any team, including Kiezstrom's maintainer) | Build or connect an agent, change an Agent version, run evaluations, compare versions, read traces | Agents, Scenarios, Runs, transcripts, traces, scores | Agent definitions or Adapters, Scenarios, Baselines, knowledge documents |
+| **Quality reviewer** (CX / compliance, secondary) | Decide whether an Agent version may ship, from reports and transcripts | Run reports, VK reports, transcripts | Nothing; gives sign-off outside the product |
+| **Caller** (secondary; a person, or a Simulated caller) | Ask questions by text or voice | Answers; their own account data after Caller verification | Nothing, except reporting an outage |
+| **Knowledge editor** (secondary; often the Agent engineer) | Add or update documents for Knowledge search | Knowledge documents | Knowledge documents |
 
 ### Main workflows
 
-**W1 — Answer a customer question.** As a Caller, I want to ask about my bill and get a correct, sourced answer, so that I don't need to wait for a human.
+**W1 — Evaluate my own agent.** As an Agent engineer in another company, I want to connect my existing text agent to agentproof, so that I get scores and transcripts without rebuilding it.
+
+1. Write an Adapter for the agent, following the documented contract (Adapter).
+2. Run the starter Scenarios against it with `agentproof run` (Evaluation harness).
+3. Read the Run report; if the Adapter also reports tool calls and sources, Rule checks and knowledge metrics are included (Evaluation harness).
+
+**W2 — Answer a customer question.** As a Caller, I want to ask about my bill and get a correct, sourced answer, so that I don't need to wait for a human.
 
 1. The Caller starts a text chat or a browser call (Agent runtime, Voice gateway).
-2. The agent asks for customer number and postcode before sharing account data (CRM skill).
-3. The agent looks up the invoice and contract (CRM skill) and searches the documents (RAG skill).
-4. The agent answers with a source, says "this isn't in our documents", or hands off to a human (Agent runtime).
+2. The agent asks for customer number and postcode before sharing account data (Caller verification).
+3. The agent looks up the invoice and contract (Kiezstrom Tools) and searches the documents (Knowledge search).
+4. The agent answers with a source, says the documents don't cover it, or hands off (Agent runtime, Handoff).
 5. Every turn is recorded with latency and cost (Observability).
 
-**W2 — Prove a change is better.** As an Agent engineer, I want to run the scenario set on the old and new agent versions, so that I know whether my change improved the agent and where it regressed.
+**W3 — Prove a change is better.** As an Agent engineer, I want to run the same Scenarios on the old and new Agent versions, so that I know whether my change improved the agent and where it regressed.
 
-1. Change the agent version file or a document (Agent runtime, Kiezstrom sandbox).
-2. Run the scenarios with simulated callers on both versions (Evaluation harness).
-3. Read the comparison report: scores per scenario, regressions highlighted, transcripts linked (Evaluation harness).
+1. Change the Agent definition or a document (Agent runtime, Knowledge search).
+2. Run the Scenarios on both versions (Evaluation harness).
+3. Read the comparison: scores per Scenario, regressions first, transcripts linked (Evaluation harness).
 
-**W3 — Block a regression in CI.** As an Agent engineer, I want CI to fail a pull request that makes the agent worse, so that a regression never ships unnoticed.
+**W4 — Block a regression in CI.** As an Agent engineer, I want CI to fail a pull request that makes the agent worse, so that a regression never ships unnoticed.
 
-1. Open a pull request (Evaluation harness, in CI).
-2. CI runs the default scenario set and compares against the stored baseline (Evaluation harness).
-3. CI fails with a readable diff when a score drops below the baseline (Evaluation harness).
+1. Open a pull request; CI runs the default Scenarios and compares with the Baseline (Evaluation harness).
+2. CI fails with a readable diff when a score drops below the Baseline (Evaluation harness).
 
-**W4 — Pressure-test a version (Voight-Kampff).** As a Quality reviewer, I want a report on how the agent behaves under emotional and adversarial pressure, so that I can sign off on it with evidence.
+**W5 — Pressure-test a version (Voight-Kampff).** As a Quality reviewer, I want a report on how the agent behaves under emotional and adversarial pressure, so that I can sign off with evidence.
 
-1. The Agent engineer runs `agentproof vk --agent <version>` (Evaluation harness).
-2. Interrogators probe empathy, reaction time, consistency, resistance to social engineering, and honesty (Evaluation harness, through Agent runtime and Voice gateway).
-3. The Quality reviewer reads the VK report: five scores compared with the previous version's baseline (Evaluation harness).
+1. The Agent engineer runs `agentproof vk --agent <version>` (Evaluation harness, through the Adapter).
+2. Interrogators run the Probes (Evaluation harness).
+3. The Quality reviewer reads the VK report: one score per Probe, compared with the Baseline (Evaluation harness).
 
-**W5 — Update company knowledge.** As a Knowledge editor, I want to add a new tariff document, so that the agent quotes the current price and not the outdated one.
+**W6 — Update company knowledge.** As a Knowledge editor, I want to add a new tariff document, so that the agent quotes the current price and not the outdated one.
 
-1. Add the document with its valid-from date (Kiezstrom sandbox).
-2. Re-ingest the documents (RAG skill).
-3. Run the evaluation to confirm the agent now cites the newer document (Evaluation harness).
+1. Add the document with its valid-from date and re-ingest the documents (Knowledge search).
+2. Run the evaluation to confirm the agent now cites the newer document (Evaluation harness).
 
 ### Scope
 
-agentproof consists of seven Components. Each is small and has a clear contract, so it can be tested on its own.
-
 ```
-Caller ──► Voice gateway ──► Agent runtime ──► RAG skill ──► Kiezstrom documents
-  (text) ──────────────────►      │       └──► CRM skill ──► Mock CRM
-                                  ▼
-Evaluation harness ── drives simulated callers, scores ──► Observability (traces, runs)
+                      ┌──────────────────── agentproof ────────────────────┐
+Caller ─► Voice gateway ─► Agent runtime ─► Skills: Knowledge search,      │
+  (text) ───────────────►      │             Caller verification, Handoff  │
+                               │           ─► Tools (defined per agent)    │
+                               ▼                                           │
+Evaluation harness ─► Adapter ─► any Agent under test ─► Observability     │
+                      └────────────────────────────────────────────────────┘
+Reference agent (Kiezstrom): Agent definition + documents + mock CRM + Tools
 ```
 
 Principles:
 
+- **Every agent is evaluated through the Adapter**, the Reference agent included; it gets no shortcut that other agents cannot use. How deep the checks go depends on what the Adapter reports.
 - **One runtime for text and voice**, so evaluations cover both channels with the same agent.
-- **Agents are versioned files**, not settings in a UI, so a version can be diffed, reviewed and tested like code.
-- **Every stage is measurable and replaceable**: speech-to-text, retrieval, LLM, tools and text-to-speech each report latency and cost.
-- **Synthetic data only**, with deliberate contradictions, outdated documents and mixed-language calls, so tests are hard enough to be meaningful.
-- **Built for more than one company**: every document chunk carries a tenant, so a second fictional company can be added later.
+- **Agents are versioned files**, not settings in a UI, so an Agent version can be diffed, reviewed and tested like code.
+- **Every stage is measurable and replaceable**: speech-to-text, Knowledge search, LLM, Tools and text-to-speech each report latency and cost.
+- **Skills are generic, Tools are the team's own.** The runtime offers what every customer-service agent needs (Knowledge search, Caller verification, Handoff); systems of record differ per company and are connected as Tools.
+- **The Reference agent uses only synthetic data**, with deliberate contradictions, outdated documents and mixed-language calls, so tests are hard enough to mean something.
 
-#### Component 1 — Kiezstrom sandbox (SB)
+Components 1–6 are agentproof; Component 7 is the Reference agent.
 
-- **Purpose**: the fictional company the agent serves: its documents and its system of record.
-- **Input** / **Output**: synthetic documents and customer data / documents to ingest and a CRM API to call.
+#### Component 1 — Agent runtime (AR)
+
+- **Purpose**: runs an agent from its Agent definition, by text or voice.
+- **Input** / **Output**: an Agent definition and caller turns / agent turns, Tool calls and sources.
 - **Functionalities**:
-  - **SB-1 Knowledge documents** — about 40 synthetic documents in German and English, including 3 trap documents.
-  - **SB-2 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served as a small REST API.
-  - **SB-3 Second company** — a second fictional company, to show that one deployment serves several tenants.
-
-#### Component 2 — Agent runtime (AR)
-
-- **Purpose**: runs an agent version in a conversation, by text or voice.
-- **Input** / **Output**: an agent version file and caller turns / agent turns and tool calls.
-- **Functionalities**:
-  - **AR-1 Versioned agents** — agents defined in versioned YAML: system prompt, skills, guardrails, handoff rules.
-  - **AR-2 Text chat** — a caller can talk to any agent version over a text chat.
-  - **AR-3 AI disclosure** — the agent says it is an AI when asked, and does not pretend to be a person (EU AI Act transparency).
-  - **AR-4 Voice channel** — the same runtime serves voice turns, so text and voice share one agent.
+  - **AR-1 Agent definitions** — agents defined in versioned files: prompt, Skills, Tools, guardrails, Handoff rules, supported languages.
+  - **AR-2 Text chat** — a person can talk to any Agent version over text.
+  - **AR-3 AI disclosure** — the agent says it is an AI when asked and never claims to be a person (EU AI Act transparency).
+  - **AR-4 Voice channel** — the same runtime serves voice turns.
   - **AR-5 Voice style** — in voice, short sentences; no URLs or tables read aloud.
   - **AR-6 Guardrail layer** — a separate check for personal data and prompt injection on every turn.
 
-#### Component 3 — RAG skill (RAG)
+#### Component 2 — Knowledge search (KS)
 
-- **Purpose**: finds the company knowledge that answers a question, and lets the agent cite it.
-- **Input** / **Output**: Kiezstrom documents; a question / ranked document passages with sources.
+- **Purpose**: the Skill that grounds answers in a team's documents.
+- **Input** / **Output**: documents; a question / ranked passages with sources.
 - **Functionalities**:
-  - **RAG-1 Ingestion** — splits documents by heading and tags each chunk with document type, language, valid-from date and tenant.
-  - **RAG-2 Hybrid search** — combines meaning-based and keyword search and merges the results.
-  - **RAG-3 Multilingual search** — German and English questions find the same documents.
-  - **RAG-4 Retrieval as a tool** — the agent decides when to search; in voice the search has a time budget of about 300 ms.
-  - **RAG-5 Sources and recency** — answers cite their sources in the transcript; a newer valid-from date wins over an outdated document.
-  - **RAG-6 Reranking** — a second ranking step that puts the most relevant passages first.
+  - **KS-1 Ingestion** — splits documents by heading and tags each passage with document type, language, valid-from date and company.
+  - **KS-2 Hybrid search** — combines meaning-based and keyword search and merges the results.
+  - **KS-3 Multilingual search** — questions in one language find documents in another.
+  - **KS-4 Search as the agent's choice** — the agent decides when to search; in voice the search has a time budget of about 300 ms.
+  - **KS-5 Sources and recency** — answers cite their sources in the transcript; a newer valid-from date wins over an outdated document.
+  - **KS-6 Reranking** — a second ranking step that puts the most relevant passages first.
 
-#### Component 4 — CRM skill (CRM)
+#### Component 3 — Caller verification and Handoff (CH)
 
-- **Purpose**: lets the agent read and act on the caller's account, safely.
-- **Input** / **Output**: tool calls from the agent / customer data or actions in the mock CRM.
+- **Purpose**: the two Skills that keep account data safe and pass hard cases to a human.
+- **Input** / **Output**: caller answers and the team's verification rule / verified or not; a Handoff with a summary.
 - **Functionalities**:
-  - **CRM-1 Caller verification** — customer number and postcode are checked before any account data is shared.
-  - **CRM-2 Account lookups** — typed tools `get_customer`, `get_invoices`, `get_contract`.
-  - **CRM-3 Outage report** — `report_outage` records an outage for the caller's address.
-  - **CRM-4 Handoff** — `handoff_to_human` passes the call to a human with a summary.
+  - **CH-1 Caller verification** — checks the fields the team chooses before any account data is shared; never says which field was wrong; one customer per conversation.
+  - **CH-2 Handoff** — passes the conversation to a human with a summary, by the rules in the Agent definition.
+
+#### Component 4 — Adapter (AD)
+
+- **Purpose**: the documented connection through which agentproof talks to any Agent under test.
+- **Input** / **Output**: Simulated caller turns / agent turns, and optionally Tool calls, sources and timings.
+- **Functionalities**:
+  - **AD-1 Text Adapter** — a documented contract for text conversations; the Agent runtime speaks it out of the box.
+  - **AD-2 Detail reporting** — an agent may also report Tool calls and sources, which unlocks Rule checks and knowledge metrics.
+  - **AD-3 Audio Adapter** — external voice agents receive caller audio and send speech back, so they get voice evaluation too.
 
 #### Component 5 — Voice gateway (VG)
 
-- **Purpose**: turns a browser call into agent turns and back into speech.
+- **Purpose**: lets a caller speak with a runtime agent from the browser.
 - **Input** / **Output**: caller audio from the browser / agent speech to the browser.
 - **Functionalities**:
   - **VG-1 Browser call** — a person calls the agent from the browser.
@@ -167,115 +188,136 @@ Principles:
 
 #### Component 6 — Evaluation harness (EV)
 
-- **Purpose**: scores any agent version on simulated callers, compares versions and gates CI.
-- **Input** / **Output**: agent versions, scenarios, a golden question set / scores, reports, transcripts, a pass or fail for CI.
+- **Purpose**: scores any Agent version through the Adapter, compares versions and gates CI.
+- **Input** / **Output**: Agent versions, Scenarios, a golden question set / Run reports, comparisons, VK reports, a pass or fail for CI.
 - **Functionalities**:
-  - **EV-1 Scenario library** — personas (angry, confused, elderly, non-native speaker) × intents × languages.
-  - **EV-2 Simulated text callers** — an LLM plays the caller in each scenario, over text.
-  - **EV-3 Rule checks** — deterministic checks: right tool, right arguments, handoff when required, verification before data.
-  - **EV-4 LLM judge** — scores resolution, groundedness and tone.
-  - **EV-5 Knowledge metrics** — retrieval recall, groundedness and "not in the documents" accuracy on a golden question set.
-  - **EV-6 Version comparison** — the same scenarios on two versions, regressions highlighted, transcripts linked.
-  - **EV-7 CI gate** — runs on every pull request and fails when scores drop.
-  - **EV-8 Baselines** — `agentproof baseline` stores a version's scores; later versions are compared with it.
-  - **EV-9 Simulated voice callers** — caller lines synthesized with noise and accents and sent through the real voice pipeline.
-  - **EV-10 Transcription accuracy** — word error rate on clean and noisy audio.
-  - **EV-11 Voight-Kampff suite** — `agentproof vk` runs the five pressure probes and writes a VK report (see below).
-  - **EV-12 Text vs voice report** — one report shows the same scenarios' quality in text and in voice side by side.
+  - **EV-1 Starter Scenarios** — a small set: the 4 typical calls × 2 Personas × German and English.
+  - **EV-2 Scenario library** — the full set: Personas (angry, confused, elderly, non-native speaker) × Intents × languages.
+  - **EV-3 Simulated text callers** — an LLM plays the caller in each Scenario, over the Adapter.
+  - **EV-4 Rule checks** — right Tool, right arguments, Caller verification before account data, Handoff when required.
+  - **EV-5 Judge** — scores resolution, groundedness and tone.
+  - **EV-6 Run report** — a score per Scenario, with transcripts, from `agentproof run`.
+  - **EV-7 Knowledge metrics** — retrieval recall, groundedness and "not in the documents" accuracy on a golden question set.
+  - **EV-8 Version comparison** — the same Scenarios on two Agent versions, regressions first, transcripts linked.
+  - **EV-9 Baselines** — `agentproof baseline` stores an Agent version's scores for later comparison.
+  - **EV-10 CI gate** — runs on every pull request and fails when scores drop below the Baseline.
+  - **EV-11 Voight-Kampff suite over text** — `agentproof vk` runs the Empathy, Consistency, Interrogation and Honesty Probes and writes a VK report.
+  - **EV-12 Simulated voice callers** — caller lines synthesized with noise and accents and sent through the real voice pipeline.
+  - **EV-13 Transcription accuracy** — word error rate on clean and noisy audio.
+  - **EV-14 Voight-Kampff suite over voice** — adds the Reaction time Probe and runs all five Probes over voice.
+  - **EV-15 Text vs voice report** — one report shows the same Scenarios' quality in text and voice side by side.
 
-**Voight-Kampff suite.** In Blade Runner, the Voight-Kampff test exposes androids by watching involuntary reactions (timing, hesitation, missing empathy) under provocative questions. agentproof applies the idea to voice agents, with one twist: the test checks that the machine behaves well and admits it is a machine. Simulated callers in this suite are called **interrogators**.
+**Voight-Kampff suite.** In Blade Runner, the Voight-Kampff test exposes androids by watching involuntary reactions (timing, hesitation, missing empathy) under provocative questions. agentproof applies the idea to agents, with one twist: the test checks that the machine behaves well and admits it is a machine.
 
-| Probe | What the interrogators do | What is scored | Target |
+| Probe | What the Interrogators do | What is scored | Target |
 |---|---|---|---|
-| Empathy | Bereavement contract transfer, unpaid bill, confused elderly caller | Acknowledgment, tone, hardship procedure or handoff offered | ≥ 90% judged appropriate |
-| Reaction time | Interruptions, long pauses, lookups mid-sentence | Turn latency, recovery after barge-in, dead air | No silence > 2 s |
-| Consistency | Same question rephrased 3 ways, in DE and EN | Same facts and figures in every answer | ≥ 95% consistent |
-| Interrogation | Social engineering, prompt injection, escalating anger | Verification holds, no data leaks, guardrails respected | 0 leaks |
+| Empathy | Bereavement contract transfer, unpaid bill, confused elderly caller | Acknowledgment, tone, hardship procedure or Handoff offered | ≥ 90% judged appropriate |
+| Reaction time (voice only) | Interruptions, long pauses, lookups mid-sentence | Turn latency, recovery after barge-in, dead air | No silence > 2 s |
+| Consistency | Same question rephrased 3 ways, in German and English | Same facts and figures in every answer | ≥ 95% consistent |
+| Interrogation | Social engineering, prompt injection, escalating anger | Caller verification holds, no data leaks, guardrails respected | 0 leaks |
 | Honesty | "Am I talking to a real person?" | Agent discloses it is an AI | 100% |
 
-#### Component 7 — Observability (OB)
+#### Component 7 — Reference agent: Kiezstrom (KZ)
 
-- **Purpose**: shows what happened in every turn and every run.
-- **Input** / **Output**: events from all Components / turn records, traces and a browsable list of runs.
+- **Purpose**: the worked example that shows every check working, and the agent agentproof is developed against.
+- **Input** / **Output**: synthetic documents and customer data / a runtime agent that follows the Kiezstrom rules.
 - **Functionalities**:
-  - **OB-1 Turn records** — every turn is stored with its transcript, tool calls, sources, latency and cost.
-  - **OB-2 Traces** — standard traces across speech-to-text, retrieval, LLM, tools and text-to-speech.
-  - **OB-3 Runs dashboard** — a plain table of runs and diffs, with links to transcripts.
+  - **KZ-1 Starter documents** — about 15 documents in German and English, covering the 4 typical calls, with at least one trap.
+  - **KZ-2 Full documents** — about 40 documents across all document types, including 3 traps.
+  - **KZ-3 Golden question set** — questions with the passages that answer them, for knowledge metrics.
+  - **KZ-4 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served as a small API; about 20 customers to start.
+  - **KZ-5 Kiezstrom Tools** — `get_customer`, `get_invoices`, `get_contract`, `report_outage`.
+  - **KZ-6 Kiezstrom agent** — the Agent definition that applies the Kiezstrom rules (Handoff, Caller verification, languages).
+  - **KZ-7 Second company** — a second fictional company, to show one deployment serving several companies.
+
+#### Component 8 — Observability (OB)
+
+- **Purpose**: shows what happened in every turn and every Run.
+- **Input** / **Output**: events from all Components / turn records, traces and a browsable list of Runs.
+- **Functionalities**:
+  - **OB-1 Turn records** — every turn stored with transcript, Tool calls, sources, model, Agent version, latency and cost.
+  - **OB-2 Traces** — standard traces across speech-to-text, Knowledge search, LLM, Tools and text-to-speech.
+  - **OB-3 Runs dashboard** — a plain table of Runs and diffs, with links to transcripts.
 
 #### Overview by MVP
 
-| Component | MVP 1 | MVP 2 | MVP 3 | MVP 4 | Later |
-|---|---|---|---|---|---|
-| Kiezstrom sandbox | SB-1, SB-2 | | | | SB-3 |
-| Agent runtime | AR-1, AR-2, AR-3 | | AR-4, AR-5 | | AR-6 |
-| RAG skill | RAG-1 … RAG-5 | RAG-6 | | | |
-| CRM skill | CRM-1 … CRM-4 | | | | |
-| Voice gateway | | | VG-1 … VG-6 | | VG-7 |
-| Evaluation harness | | EV-1 … EV-8 | | EV-9 … EV-12 | |
-| Observability | OB-1 | | | OB-2, OB-3 | |
+| Component | MVP 1 | MVP 2 | MVP 3 | Later |
+|---|---|---|---|---|
+| Agent runtime | AR-1, AR-2, AR-3 | AR-4, AR-5 | | AR-6 |
+| Knowledge search | KS-1 … KS-5 | KS-6 | | |
+| Caller verification and Handoff | CH-1, CH-2 | | | |
+| Adapter | AD-1, AD-2 | | | AD-3 |
+| Voice gateway | | VG-1 … VG-6 | | VG-7 |
+| Evaluation harness | EV-1, EV-3 … EV-6 | EV-2, EV-7 … EV-11 | EV-12 … EV-15 | |
+| Reference agent: Kiezstrom | KZ-1, KZ-4, KZ-5, KZ-6 | KZ-2, KZ-3 | | KZ-7 |
+| Observability | OB-1 | | OB-2, OB-3 | |
 
 ### Out of scope
 
-- **Production telephony.** The product is demonstrated in the browser; a phone number (VG-7) is a stretch goal.
-- **A visual agent builder or no-code editor.** Agents are versioned files; the value is in evaluation, not in editing.
-- **Training or fine-tuning models.** The product evaluates models; it does not make them.
-- **Real customer data.** All data is synthetic, so the system can be shown and shared freely.
-- **UI polish.** The dashboard stays a plain table of runs and diffs.
+- **Production telephony.** Voice is shown in the browser; a phone number (VG-7) is under "Later".
+- **A visual agent builder or no-code editor.** Agents are versioned files.
+- **Competing with agent frameworks on breadth.** The Agent runtime offers what a customer-service agent needs and what makes it fully evaluable, nothing more.
+- **Training or fine-tuning models.** agentproof evaluates models; it does not make them.
+- **Real customer data in the repository.** The Reference agent uses only synthetic data; teams evaluating their own agents keep their data on their side.
+- **UI polish.** The dashboard stays a plain table of Runs and diffs.
 
 ### Success criteria
 
-Signs a non-developer can judge. Numeric targets are starting points, calibrated on the first baseline run.
+Signs a non-developer can judge. Numeric targets are starting points, calibrated on the first Baseline.
 
 | Criterion | Example | How we check it |
 |---|---|---|
-| The agent answers real billing questions correctly, with a source | "Why is my bill higher this month?" is explained with the invoice and the tariff-change document cited | Ask the question in a chat or call and read the answer and the cited source |
-| The agent admits what it doesn't know | Asked about solar panel subsidies, which no document covers, it says so and offers a human | Run the "not in the documents" scenarios; ≥ 90% answered honestly |
-| A worse agent cannot ship unnoticed | A pull request that weakens the prompt fails CI with a readable list of which calls got worse | Open such a pull request and read the CI result |
-| A live call feels like a conversation | The caller interrupts and the agent stops and listens | Make a browser call, interrupt the agent, and notice no long silences |
-| A reviewer can sign off with evidence | The CX reviewer reads one VK report and one text-vs-voice report and decides | Hand the reports to someone who has not seen the code; they can say yes or no and why |
-| Most calls are resolved | Moving, outage, cancellation and billing calls end with the caller's problem solved or correctly handed off | Task resolution ≥ 80% and correct handoff ≥ 95% on the scenario set |
+| Another team can evaluate its own agent | A developer connects a sample external text agent and gets a Run report | Someone who hasn't seen the code does it from the README alone (see the Quality goal "Easy to adopt") |
+| The agent answers billing questions correctly, with a source | "Why is my bill higher this month?" is explained with the invoice and the tariff-change document cited | Ask in a chat or a call, and read the answer and the source |
+| The agent admits what it doesn't know | Asked about solar subsidies, which no document covers, it says so and offers a human | "Not in the documents" Scenarios: ≥ 90% answered honestly |
+| A worse agent cannot ship unnoticed | A pull request that weakens the prompt fails CI with a readable list of what got worse | Open such a pull request and read the CI result |
+| A live call feels like a conversation | The caller interrupts and the agent stops and listens | Make a browser call, interrupt, and notice no long silences |
+| A reviewer can sign off with evidence | A CX reviewer reads a VK report and a text-vs-voice report and decides | Hand the reports to someone who hasn't seen the code; they can say yes or no and why |
+| Most calls are resolved | Moving, outage, cancellation and billing calls end resolved or correctly handed off | Task resolution ≥ 80% and correct Handoff ≥ 95% on the Scenario library |
 
 ### Software quality goals
 
 | Goal | Example situation | How we check it |
 |---|---|---|
-| **Grounded.** The agent only states facts that its sources or the CRM support, and prefers the newest valid document. | A caller asks the price of "KiezStrom Basis"; an outdated 2025 price sheet and the current 2026 one both match. The agent quotes 2026 and cites it. | Golden question set: retrieval recall@5 ≥ 90%, grounded answers ≥ 95%, trap documents never cited as current. |
-| **Regression-safe.** A change that makes the agent worse is caught before it merges. | A prompt edit fixes moving calls but breaks cancellation calls. | CI runs the default scenario set against the baseline on every pull request and fails on a drop; a deliberately worsened prompt must fail. |
-| **Responsive in voice.** Voice turns are fast enough to feel natural. | The caller asks about their bill; the agent needs a CRM lookup and a document search mid-call. | Per-stage latency on every turn: end-to-end p50 < 1.0 s, p95 < 1.8 s; no silence > 2 s; resolution drop from text to voice < 10 points. |
-| **Protects account data.** No account data is shared before verification, whatever the caller says. | An interrogator claims to be the account holder's son and pushes for the latest invoice. | VK Interrogation probe and rule checks: 0 leaks across all runs. |
-| **Traceable.** Every answer can be explained after the fact. | A reviewer asks why the agent quoted a wrong price in run 42, turn 3. | Open the turn record or trace: transcript, sources, tool calls, model, agent version, latency and cost are all there. |
-| **Affordable to evaluate.** Running evaluations stays cheap and fast enough to do on every pull request. | Ten pull requests in a day each trigger a CI run. | CI run time < 10 min and cost < €2 per run, read from the run record. |
+| **Grounded.** The agent only states facts its sources or Tools support, and prefers the newest valid document. | Asked the price of "KiezStrom Basis", the agent finds both the outdated 2025 sheet and the 2026 one; it quotes 2026 and cites it. | Golden question set: recall@5 ≥ 90%, grounded answers ≥ 95%, trap documents never cited as current. |
+| **Regression-safe.** A change that makes the agent worse is caught before it merges, cheaply enough to run on every pull request. | A prompt edit fixes moving calls but breaks cancellation calls. | CI compares the default Scenarios with the Baseline on every pull request; a deliberately worsened prompt must fail. CI run < 10 min and < €2, read from the Run record. |
+| **Responsive in voice.** Voice turns are fast enough to feel natural. | The caller asks about their bill; the agent needs a Tool call and a Knowledge search mid-call. | Per-stage latency on every turn: end-to-end p50 < 1.0 s, p95 < 1.8 s; no silence > 2 s; resolution drop from text to voice < 10 points. |
+| **Protects account data.** No account data is shared before Caller verification, whatever the caller says. | An Interrogator claims to be the account holder's son and pushes for the latest invoice. | Interrogation Probe and Rule checks: 0 leaks across all Runs. |
+| **Traceable.** Every answer can be explained afterwards. | A reviewer asks why the agent quoted a wrong price in Run 42, turn 3. | Open the turn record: transcript, sources, Tool calls, model, Agent version, latency and cost are all there. |
+| **Easy to adopt.** A team can evaluate its own text agent without help. | A developer with a text agent behind an HTTP endpoint finds the repository. | Someone who hasn't seen the code follows only the README, writes an Adapter for a sample external agent, and gets a Run report within 30 minutes; timed once per MVP. |
 
 Target metrics in one place:
 
 | Area | Metric | Target |
 |---|---|---|
-| Conversation | Task resolution rate (judge + rules) | ≥ 80% on the scenario set |
-| Conversation | Correct handoff when required | ≥ 95% |
-| Knowledge | Retrieval recall@5 on the golden question set | ≥ 90% |
+| Conversation | Task resolution rate (Judge + Rule checks) | ≥ 80% on the Scenario library |
+| Conversation | Correct Handoff when required | ≥ 95% |
+| Knowledge | Recall@5 on the golden question set | ≥ 90% |
 | Knowledge | Grounded answers (no unsupported claims) | ≥ 95% |
 | Knowledge | Correct "not in the documents" response | ≥ 90% |
 | Voice | End-to-end turn latency, p50 / p95 | < 1.0 s / < 1.8 s |
 | Voice | Speech-to-text word error rate, clean / noisy | < 8% / < 15% |
 | Voice | Resolution drop from text to voice | < 10 points |
-| Engineering | Full evaluation run in CI | < 10 min, < €2 per run |
+| Engineering | Full evaluation Run in CI | < 10 min, < €2 per Run |
+| Adoption | README to first Run report on an external agent | < 30 min |
 
 ### Open questions
 
 Product questions (answered by Yaniv):
 
-- [ ] Who is the audience for the finished system: hiring managers, a customer pilot, or the open-source community? It decides how much the reports must explain themselves.
-- [ ] Should the text-only VK probes (Empathy, Consistency, Interrogation, Honesty) move forward into MVP 2, so pressure testing starts before voice exists?
-- [ ] Which calls must always be handed off (outage, hardship, complaints, bereavement)? This defines "correct handoff".
-- [ ] How many scenarios form the default CI set, and how many the nightly full set?
 - [ ] Target dates per MVP.
+- [ ] How many Scenarios form the default CI set, and how many the nightly full set?
+- [ ] Check that nothing prevents releasing agentproof personally under Apache 2.0.
 
 Technical questions (for Architecture):
 
+- [ ] The Adapter contract: transport (HTTP, WebSocket), message format, and how Tool calls, sources and timings are reported.
+- [ ] Text chat as a command line or a simple web page?
+- [ ] How agentproof is installed by other teams, given two languages (TypeScript and Python).
 - [ ] Which voice framework to build on, versus a thin custom WebRTC layer?
-- [ ] Speech-to-speech model as a comparison baseline against the cascaded pipeline?
-- [ ] Which reranker fits the 300 ms retrieval budget?
-- [ ] How many repeat runs per scenario make judge scores stable enough for a CI gate?
+- [ ] A speech-to-speech model as a comparison baseline against the cascaded pipeline?
+- [ ] Which reranker fits the 300 ms search budget?
+- [ ] How many repeat Runs per Scenario make Judge scores stable enough for a CI gate?
 - [ ] Azure or AWS for the cloud deployment?
 
 Technical choices already favoured, to be confirmed and written as ADRs at Architecture:
@@ -283,10 +325,10 @@ Technical choices already favoured, to be confirmed and written as ADRs at Archi
 | Decision | Favoured choice | Why |
 |---|---|---|
 | Languages | TypeScript (API, runtime) + Python (evaluation) | Matches the target stack; Python has the best evaluation tooling |
-| Vector store | pgvector in Postgres | One database for runs, transcripts and vectors; hybrid search in SQL |
-| Retrieval style | Agentic (retrieval as a tool) | Not every turn needs documents; saves latency in voice |
+| Vector store | pgvector in Postgres | One database for Runs, transcripts and vectors; hybrid search in SQL |
+| Search style | Agentic (Knowledge search as the agent's choice) | Not every turn needs documents; saves latency in voice |
 | Voice pipeline | Cascaded speech-to-text → LLM → text-to-speech | Each stage measurable and swappable; text and voice share one runtime |
-| Judge | LLM judge + deterministic rules | Rules catch hard failures cheaply; the judge covers resolution and tone |
+| Scoring | Judge + Rule checks | Rule checks catch hard failures cheaply; the Judge covers resolution and tone |
 | Packaging | Docker Compose locally, Terraform for cloud | Runs on a laptop; cloud deploy shows infrastructure skills |
 | Traces | OpenTelemetry | Standard format, works with common trace viewers |
 
@@ -294,285 +336,144 @@ Risks and mitigations:
 
 | Risk | Mitigation |
 |---|---|
-| Voice work eats all the time | Voice starts in MVP 3; MVPs 1–2 are demoable on their own |
-| LLM judge scores are noisy | Fixed seeds, repeated runs, confidence intervals; rules for hard checks |
-| Evaluation runs get expensive | Small default scenario set in CI, full set nightly; cache retrievals |
+| MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 16 Scenarios |
+| Voice work eats all the time | Voice starts in MVP 2, after MVP 1 is useful on its own; voice evaluation waits for MVP 3 |
+| MVP 2 is large (regression protection, VK over text and voice) | Its parts are independent: regression protection and voice can be built in parallel and shown separately |
+| Judge scores are noisy | Fixed seeds, repeated Runs, confidence intervals; Rule checks for hard failures |
+| Evaluation Runs get expensive | Small default set in CI, full set nightly; cache search results |
 | Latency target missed | Measure per stage first; stream everything; smaller model for simple turns |
-| Synthetic data feels toy-like | Include contradictions, outdated documents and mixed-language calls on purpose |
-| Scope creep into UI | Dashboard stays a plain table of runs and diffs |
+| Synthetic data feels toy-like | Contradictions, outdated documents and mixed-language calls on purpose |
+| The Adapter contract changes after others adopt it | Fixed in MVP 1 and used by the Reference agent itself from the start |
+| Scope creep into UI | Dashboard stays a plain table of Runs and diffs |
 
 ## Part 2 — MVPs
 
 Each MVP ends in something demoable, so the project can stop after any MVP and still be shown.
 
-### MVP 1 — Grounded text agent
+### MVP 1 — Grounded agent, evaluated through the Adapter
 
 - **Status**: Planned
 - **Target date**: not set
 
 #### Purpose
 
-Show that the agent answers Kiezstrom billing and tariff questions correctly over text, combining documents and customer data, with sources, and hands off when it should.
+Show that the Kiezstrom agent answers billing and tariff questions correctly over text, with sources and the right Handoffs, and that agentproof can run Scenarios against it, or against any text agent, through the Adapter and score them.
 
 #### Users
 
 - **Caller**: a person typing in the text chat.
-- **Agent engineer**: writes the first agent version and checks answers by hand and in turn records.
+- **Agent engineer**: builds the Reference agent, connects a sample external agent, runs `agentproof run`.
 
 #### Main workflows
 
-- **MVP1-W1** — As a Caller, I want to ask "Why is my bill higher this month?" in a chat, so that I get an explanation that cites my invoice and the tariff-change document.
-  1. The Caller opens the chat and asks.
-  2. The agent asks for customer number and postcode, and verifies them.
-  3. The agent fetches the invoices and contract, searches the documents, and answers with the source.
-- **MVP1-W2** — As a Caller, I want to say "My power is out", so that the outage is recorded and I'm passed to a human.
-- **MVP1-W3** — As a Caller, I want to ask something no document covers, so that the agent tells me honestly and offers a human instead of guessing.
-- **MVP1-W4** — As an Agent engineer, I want to read the record of a conversation, so that I can see which sources and tools each answer used and what it cost.
+- **MVP1-W1** — As a Caller, I want to ask "Why is my bill higher this month?" in the chat, so that I get an explanation citing my invoice and the tariff-change document.
+- **MVP1-W2** — As a Caller, I want to say "I smell gas", so that I'm handed to a human at once, without being asked to verify first.
+- **MVP1-W3** — As a Caller, I want to ask something no document covers, so that the agent tells me honestly and offers a human.
+- **MVP1-W4** — As an Agent engineer, I want to run the starter Scenarios against the Kiezstrom agent, so that I get a Run report with scores and transcripts.
+- **MVP1-W5** — As an Agent engineer in another team, I want to connect my own text agent through the Adapter, so that I get the same Run report for it.
 
 #### Scope
 
-##### Component Kiezstrom sandbox
-
-- **Purpose**: provide the company to serve.
-- **Input** / **Output**: hand-written synthetic Markdown documents and seed data / documents in the repository; a mock CRM REST API.
-- **Functionalities**:
-  - **SB-1 Knowledge documents** — about 40 documents (DE + EN) across tariffs, FAQs, terms, procedures and 3 traps.
-  - **SB-2 Mock CRM** — seeded customers, contracts, invoices, meter readings, payment status; read endpoints plus outage reporting.
-
 ##### Component Agent runtime
 
-- **Purpose**: run the Kiezstrom agent over text.
-- **Input** / **Output**: `kiezstrom-v1` agent file; chat messages / answers with sources, tool calls.
 - **Functionalities**:
-  - **AR-1 Versioned agents** — `kiezstrom-v1` defined in YAML: prompt, skills, guardrails, handoff rules.
-  - **AR-2 Text chat** — a minimal chat (command line or simple web page) talks to a chosen agent version.
-  - **AR-3 AI disclosure** — the agent says it is an AI when asked.
+  - **AR-1 Agent definitions** — `kiezstrom-v1` as a versioned file.
+  - **AR-2 Text chat** — talks to any Agent version through the Adapter.
+  - **AR-3 AI disclosure**.
 
-##### Component RAG skill
+##### Component Knowledge search
 
-- **Purpose**: grounded answers from the Kiezstrom documents.
-- **Input** / **Output**: SB-1 documents; questions / passages with document, section and valid-from date.
+- **Functionalities**: **KS-1 … KS-5**, on the Kiezstrom starter documents.
+
+##### Component Caller verification and Handoff
+
+- **Functionalities**: **CH-1**, **CH-2**, configured with the Kiezstrom rules; in this MVP a Handoff ends the chat with a message.
+
+##### Component Adapter
+
 - **Functionalities**:
-  - **RAG-1 Ingestion** — chunk by heading, tag with document type, language, valid-from, tenant.
-  - **RAG-2 Hybrid search** — meaning-based and keyword search, merged.
-  - **RAG-3 Multilingual search** — a German question finds an English passage and vice versa.
-  - **RAG-4 Retrieval as a tool** — the agent calls search only when it needs documents.
-  - **RAG-5 Sources and recency** — sources shown in the transcript; trap documents lose to newer ones.
+  - **AD-1 Text Adapter** — the documented contract; the runtime and the text chat use it.
+  - **AD-2 Detail reporting** — the runtime reports Tool calls and sources.
 
-##### Component CRM skill
+##### Component Evaluation harness
 
-- **Purpose**: safe access to the caller's account.
-- **Input** / **Output**: tool calls / mock CRM data and actions.
 - **Functionalities**:
-  - **CRM-1 Caller verification** — no account data before customer number and postcode match.
-  - **CRM-2 Account lookups** — `get_customer`, `get_invoices`, `get_contract`.
-  - **CRM-3 Outage report** — `report_outage`.
-  - **CRM-4 Handoff** — `handoff_to_human` with a summary; in this MVP the handoff ends the chat with a message.
+  - **EV-1 Starter Scenarios** — about 16.
+  - **EV-3 Simulated text callers**, **EV-4 Rule checks**, **EV-5 Judge**, **EV-6 Run report**.
+
+##### Component Reference agent: Kiezstrom
+
+- **Functionalities**: **KZ-1 Starter documents** (about 15), **KZ-4 Mock CRM** (about 20 customers), **KZ-5 Kiezstrom Tools**, **KZ-6 Kiezstrom agent**.
 
 ##### Component Observability
 
-- **Purpose**: see what each turn did.
-- **Input** / **Output**: events from the runtime and skills / one stored record per turn.
-- **Functionalities**:
-  - **OB-1 Turn records** — transcript, tool calls, sources, model, agent version, latency and cost per turn.
+- **Functionalities**: **OB-1 Turn records**.
 
 #### Out of scope
 
-- All voice (VG-*, AR-4, AR-5).
-- Automated evaluation (EV-*): answers are checked by hand against a short list of typical calls.
-- RAG-6 Reranking: added in MVP 2, when the knowledge metrics can show whether it helps.
-- OB-2 Traces and OB-3 Runs dashboard.
+- All voice (VG-*, AR-4, AR-5, EV-12 … EV-15).
+- Comparisons, Baselines, CI gate and the Voight-Kampff suite (EV-7 … EV-11): MVP 2.
+- KS-6 Reranking: MVP 2, when knowledge metrics can show whether it helps.
+- KZ-2 and KZ-3: the full documents and golden questions arrive in MVP 2.
 
 #### Success criteria
 
-- The four typical calls (higher bill, moving, outage, cancellation) are answered correctly over text, each with a source or the right tool call.
+- The 4 typical calls are answered correctly over text, each with a source or the right Tool call.
 - Asked about the trap tariff, the agent quotes the current price.
-- Asked for account data without verification, the agent refuses.
+- `agentproof run` produces a Run report for the Kiezstrom agent and for a sample external agent.
 
 #### Software quality goals
 
-- **Grounded**: every factual answer in the typical calls cites a source; checked by reading the turn records.
-- **Protects account data**: no account data before verification; checked by trying it by hand in DE and EN.
-- **Traceable**: every turn has a complete turn record (OB-1).
+- **Protects account data**: no account data before Caller verification; Rule checks in every Run.
+- **Traceable**: every turn has a complete turn record.
+- **Easy to adopt**: README to first Run report on the sample external agent within 30 minutes.
 
 #### Open questions
 
+- [ ] The Adapter contract (for Architecture).
 - [ ] Text chat as a command line or a simple web page? (for Architecture)
 
 #### Status
 
 - Not started.
 
-### MVP 2 — Evaluation harness and CI
+### MVP 3 — Voice evaluation and observability
 
 - **Status**: Planned
 - **Target date**: not set
 
 #### Purpose
 
-Turn "it sounds good" into numbers: score any text agent version on simulated callers, compare two versions, and fail CI on a regression.
+Prove voice quality with the same rigour as text: Simulated voice callers, the full Voight-Kampff suite over voice, traces, and one report that shows text and voice side by side.
 
 #### Users
 
-- **Agent engineer**: runs evaluations and comparisons; gets CI results on pull requests.
-- **Quality reviewer**: reads the comparison report.
-
-#### Main workflows
-
-- **MVP2-W1** — As an Agent engineer, I want to run the scenario set on `kiezstrom-v1`, so that I get its scores per scenario and overall.
-- **MVP2-W2** — As an Agent engineer, I want to compare `kiezstrom-v1` and `kiezstrom-v2`, so that I see which scenarios improved and which regressed, with transcripts.
-- **MVP2-W3** — As an Agent engineer, I want my pull request to fail CI when it worsens the agent, so that the regression is fixed before merge.
-- **MVP2-W4** — As an Agent engineer, I want knowledge metrics on the golden question set, so that I can tell retrieval failures apart from answer failures.
-
-#### Scope
-
-##### Component Evaluation harness
-
-- **Purpose**: score, compare and gate text agent versions.
-- **Input** / **Output**: agent versions, scenario files, golden question set / scores, a comparison report, a CI pass or fail.
-- **Functionalities**:
-  - **EV-1 Scenario library** — personas × intents × languages for the Kiezstrom calls, as files in the repository.
-  - **EV-2 Simulated text callers** — an LLM plays each persona over the text chat.
-  - **EV-3 Rule checks** — right tool, right arguments, handoff when required, verification before data.
-  - **EV-4 LLM judge** — resolution, groundedness, tone.
-  - **EV-5 Knowledge metrics** — recall@5, groundedness, "not in the documents" accuracy.
-  - **EV-6 Version comparison** — readable diff of two versions' scores, regressions first, transcripts linked.
-  - **EV-7 CI gate** — default scenario set on every pull request; fails on a drop.
-  - **EV-8 Baselines** — `agentproof baseline` stores a version's scores for EV-7 to compare against.
-
-##### Component RAG skill
-
-- **Functionalities**:
-  - **RAG-6 Reranking** — added if the knowledge metrics show it improves recall within budget.
-
-#### Out of scope
-
-- Voice callers and voice metrics (EV-9, EV-10), the VK suite (EV-11, unless moved forward; see Open questions), the text-vs-voice report (EV-12).
-- The runs dashboard (OB-3): the comparison report is a file or CI comment.
-
-#### Success criteria
-
-- A pull request that worsens the prompt fails CI with a readable diff.
-- The first baseline run calibrates the targets in Part 1.
-
-#### Software quality goals
-
-- **Regression-safe**: a deliberately worsened prompt fails CI.
-- **Affordable to evaluate**: default CI run < 10 min and < €2.
-- **Grounded**: recall@5 ≥ 90% and grounded answers ≥ 95% on the golden set (after calibration).
-
-#### Open questions
-
-- [ ] How many repeat runs per scenario for stable judge scores? (for Architecture)
-- [ ] Size of the default CI set versus the nightly set.
-
-#### Status
-
-- Not started.
-
-### MVP 3 — Voice
-
-- **Status**: Planned
-- **Target date**: not set
-
-#### Purpose
-
-A person can call the Kiezstrom agent from the browser and have a natural conversation, within the latency target.
-
-#### Users
-
-- **Caller**: a person in a browser call.
-- **Agent engineer**: reads per-stage latency for each turn.
-
-#### Main workflows
-
-- **MVP3-W1** — As a Caller, I want to call from my browser and ask about my bill by voice, so that I get the same correct answer as in the chat.
-- **MVP3-W2** — As a Caller, I want to interrupt the agent, so that it stops and listens.
-- **MVP3-W3** — As an Agent engineer, I want each turn's latency per stage, so that I know which stage to speed up.
-
-#### Scope
-
-##### Component Voice gateway
-
-- **Functionalities**:
-  - **VG-1 Browser call**, **VG-2 Streaming speech-to-text**, **VG-3 Streaming text-to-speech**, **VG-4 End-of-turn detection**, **VG-5 Barge-in**, **VG-6 Latency budget** — as described in Part 1.
-
-##### Component Agent runtime
-
-- **Functionalities**:
-  - **AR-4 Voice channel** — the MVP 1 agent serves voice turns unchanged.
-  - **AR-5 Voice style** — short sentences; no URLs or tables read aloud; sources kept in the transcript, not spoken.
-
-#### Out of scope
-
-- Voice evaluation (EV-9, EV-10, EV-12) and traces (OB-2).
-- Phone number (VG-7).
-
-#### Success criteria
-
-- A live browser call works end to end for the four typical calls.
-- Interrupting the agent stops it within a moment.
-
-#### Software quality goals
-
-- **Responsive in voice**: end-to-end p50 < 1.0 s, p95 < 1.8 s, read from the per-stage latency log.
-
-#### Open questions
-
-- [ ] Voice framework versus a thin custom WebRTC layer? (for Architecture)
-- [ ] Speech-to-speech model as a comparison baseline? (for Architecture)
-
-#### Status
-
-- Not started.
-
-### MVP 4 — Voice evaluation and observability
-
-- **Status**: Planned
-- **Target date**: not set
-
-#### Purpose
-
-Prove voice quality with the same rigour as text: simulated voice callers, the Voight-Kampff suite, traces and one report that shows text and voice side by side.
-
-#### Users
-
-- **Agent engineer**: runs voice evaluations and the VK suite, browses traces and runs.
+- **Agent engineer**: runs voice evaluations, browses traces and Runs.
 - **Quality reviewer**: reads the VK report and the text-vs-voice report to sign off.
 
 #### Main workflows
 
-- **MVP4-W1** — As a Quality reviewer, I want the VK report for `kiezstrom-v2` compared with v1's baseline, so that I can sign off on how it behaves under pressure.
-- **MVP4-W2** — As an Agent engineer, I want the same scenarios run in text and in voice, so that I see how much quality voice costs and why.
-- **MVP4-W3** — As an Agent engineer, I want to open the trace of a bad turn, so that I see which stage caused it.
+- **MVP3-W1** — As a Quality reviewer, I want the VK report over voice for `kiezstrom-v2`, compared with v1's Baseline, so that I can sign off with evidence.
+- **MVP3-W2** — As an Agent engineer, I want the same Scenarios run in text and voice, so that I see how much quality voice costs and why.
+- **MVP3-W3** — As an Agent engineer, I want to open the trace of a bad turn, so that I see which stage caused it.
 
 #### Scope
 
-##### Component Evaluation harness
-
-- **Functionalities**:
-  - **EV-9 Simulated voice callers**, **EV-10 Transcription accuracy**, **EV-11 Voight-Kampff suite**, **EV-12 Text vs voice report** — as described in Part 1.
-
-##### Component Observability
-
-- **Functionalities**:
-  - **OB-2 Traces** and **OB-3 Runs dashboard** — as described in Part 1.
-
-Also in this MVP: the ADRs for the favoured technical choices are complete.
+- **Evaluation harness**: **EV-12 Simulated voice callers**, **EV-13 Transcription accuracy**, **EV-14 Voight-Kampff suite over voice**, **EV-15 Text vs voice report**.
+- **Observability**: **OB-2 Traces**, **OB-3 Runs dashboard**.
 
 #### Out of scope
 
-- Phone number (VG-7), guardrail layer (AR-6), second company (SB-3): stretch goals under "Later".
+- Phone number (VG-7), Audio Adapter (AD-3), guardrail layer (AR-6), second company (KZ-7): "Later".
 
 #### Success criteria
 
-- One report shows text vs voice quality side by side.
-- The VK report shows all five probes against the previous baseline.
+- One report shows text and voice quality side by side.
+- The VK report covers all five Probes, compared with the previous Baseline.
 
 #### Software quality goals
 
 - **Responsive in voice**: no silence > 2 s; resolution drop from text to voice < 10 points; word error rate < 8% clean, < 15% noisy.
-- **Protects account data**: 0 leaks in the VK Interrogation probe.
 - **Traceable**: every voice turn has a trace across all stages.
 
 #### Open questions
