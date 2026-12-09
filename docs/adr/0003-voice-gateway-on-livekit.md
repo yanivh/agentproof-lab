@@ -4,32 +4,32 @@
 - **Date:** 2026-12-09
 - **Deciders:** Yaniv
 - **Related:** ADR-0001, ADR-0002
-- **TL;DR:** Browser calls run on LiveKit (its server plus its Node.js agent framework) for audio, speech-to-text, text-to-speech, end-of-turn detection and barge-in, but every answer is produced by the same agentproof turn logic that serves text chat.
-- **Quality goals:** **Responsive in voice** — LiveKit provides streaming speech, end-of-turn detection and barge-in that would take months to build well. **Traceable** — the turn logic, and so the turn record, is the same in text and voice. **Protects account data** — Skills and Protected Tool gating (ADR-0002) stay in our code in both channels.
+- **TL;DR:** Browser calls use LiveKit, an open-source system for live audio, to carry the sound, turn speech into text and text into speech, detect the End of turn and handle Barge-in. Every answer, though, comes from the same agentproof turn logic that serves text chat.
+- **Quality goals:** **Responsive in voice**: LiveKit already provides streaming speech, End of turn detection and Barge-in, which would take months to build well. **Traceable**: the turn logic, and so the turn record, is the same in text and voice. **Protects account data**: Skills and the blocking of Protected Tools (ADR-0002) stay in our own code in both channels.
 
 ## Context
 
-MVP 2 adds a browser voice channel (VG-1 … VG-6) to the TypeScript runtime (ADR-0001). The vision requires one runtime for text and voice, every stage measurable, and a latency of p50 < 1.0 s, p95 < 1.8 s. The voice parts that are hardest to do well are WebRTC transport, end-of-turn detection and barge-in.
+MVP 2, the second minimum viable product, adds a voice channel in the browser (VG-1 … VG-6) to the TypeScript runtime (ADR-0001). The vision requires one runtime for text and voice, a measurement at every stage, and fast answers: half of all answers within 1.0 s (p50 < 1.0 s) and 95 % within 1.8 s (p95 < 1.8 s). The voice parts that are hardest to do well are WebRTC transport (the browser standard for live audio), End of turn detection and Barge-in.
 
 ## Decision
 
-The Voice gateway is built on a self-hosted LiveKit server and LiveKit Agents for Node.js. LiveKit handles audio transport, streaming speech-to-text and text-to-speech, end-of-turn detection and barge-in; its LLM step is replaced by a call into agentproof's own turn logic, which streams the answer. The text Adapter is not built on LiveKit.
+The Voice gateway is built on a LiveKit server that we run ourselves and on LiveKit Agents for Node.js, LiveKit's framework for voice agents. LiveKit handles the audio connection, streaming speech-to-text and text-to-speech, End of turn detection and Barge-in. LiveKit's own step that calls the LLM is replaced by a call into agentproof's turn logic, which streams the answer back piece by piece. The text Adapter is not built on LiveKit.
 
 ## Options considered
 
 | Option | Pros | Cons |
 |---|---|---|
-| LiveKit for the Voice gateway, our own turn logic (chosen) | One runtime for both channels; Skills and turn records stay ours; mature voice handling | Depends on the Node SDK allowing the LLM step to be replaced; LiveKit server is one more service |
-| The whole Agent runtime built on LiveKit Agents | Least code | Runtime becomes configuration over LiveKit; text evaluation needs LiveKit; glossary concepts follow LiveKit's model |
-| LiveKit as the Adapter transport | Text and voice evaluation unified | Breaks "Easy to adopt" for HTTP text agents |
-| A thin custom WebRTC layer | No framework dependency | End-of-turn detection and barge-in rebuilt from scratch |
+| LiveKit for the Voice gateway, our own turn logic (chosen) | One runtime for both channels; Skills and turn records stay ours; proven voice handling | Depends on LiveKit's Node.js toolkit letting us replace the LLM step; the LiveKit server is one more service to run |
+| The whole Agent runtime built on LiveKit Agents | Least code | The runtime becomes settings on top of LiveKit; text evaluation needs LiveKit; the glossary's concepts would follow LiveKit's model |
+| LiveKit as the way the Adapter connects | Text and voice evaluation work the same way | Breaks "Easy to adopt" for text agents that offer a plain web endpoint |
+| A thin WebRTC layer of our own | No framework to depend on | End of turn detection and Barge-in rebuilt from scratch |
 
 ## Consequences
 
-- The runtime's turn logic must stream its answer from MVP 1 on, so that voice can start speaking before the answer is complete.
-- A later Audio Adapter (AD-3) can let external voice agents join a LiveKit room, since many already run on LiveKit.
-- Per-stage latency comes partly from LiveKit's metrics and partly from our own; both must land in the turn record.
+- The runtime's turn logic must stream its answer from MVP 1 on, so that in voice the agent can start speaking before the whole answer is ready.
+- A later Audio Adapter (AD-3) can let external voice agents join a LiveKit call room, since many of them already run on LiveKit.
+- The time spent in each stage comes partly from LiveKit's measurements and partly from our own; both must be stored in the turn record.
 
 ## Open questions
 
-- [ ] Confirm that LiveKit Agents for Node.js lets the LLM step be replaced by our own streaming turn logic (Python offers this as `llm_node`), with barge-in truncating the agent's turn correctly.
+- [ ] Confirm that LiveKit Agents for Node.js lets us replace the LLM step with our own streaming turn logic (the Python version offers this as `llm_node`), and that Barge-in correctly cuts short the agent's turn.

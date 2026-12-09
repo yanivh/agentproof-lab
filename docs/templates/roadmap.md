@@ -160,10 +160,10 @@ Recorded so that no Change silently assumes an answer.
 
 | # | Decision | Blocks | Depends on | Who decides |
 |---|---|---|---|---|
-| D1 | <the question, and what is already decided around it> | <X>1, <X>3 | — | <name or role, and where: Grilling, Architecture session, ...> |
+| D1 | <the question, and what is already decided around it> | <X>1, <X>3 | — | <name or role, and where it is decided, for example in a Spec> |
 
 ## Later
 
 Not planned yet; after MVP <N>. See "Later MVPs" in `docs/vision.md`.
 
-- <Work that came up during the Grilling and belongs to a later MVP, with the issue number if there is one.>
+- <Work that came up during planning and belongs to a later MVP, with the issue number if there is one.>

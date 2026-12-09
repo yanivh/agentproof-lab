@@ -1,6 +1,6 @@
 # agentproof
 
-agentproof is an open-source tool that makes customer-service agents measurable: it tests each agent version against simulated callers and scores it before it ships. Kiezstrom is the reference agent that shows it working.
+agentproof is an open-source tool that makes customer-service agents measurable. It tests each agent version against simulated callers and scores it before it ships. Kiezstrom is the reference agent that shows it working.
 
 ## Agents
 
@@ -9,7 +9,7 @@ Any customer-service agent that agentproof evaluates, built on any stack.
 _Avoid_: Bot, assistant, target
 
 **Agent version**:
-One identifiable state of an Agent under test (prompt, skills, guardrails, model, knowledge), which is what gets scored, compared and baselined; changing any of these, even one document, makes a new Agent version. A version the agent does not report itself, only labelled by the engineer, is unconfirmed.
+One identifiable state of an Agent under test: its prompt, skills, tools, guardrails (rules that limit what it may say or do), model and knowledge, and, for an agent on the Agent runtime, the runtime's version. This is what gets scored, compared and stored as a Baseline. Changing any of these, even one document, makes a new Agent version. A version that the agent does not report itself, and that only the engineer has labelled, is unconfirmed.
 _Avoid_: Release, build, revision
 
 **Adapter**:
@@ -17,7 +17,7 @@ The documented connection through which agentproof talks to an Agent under test;
 _Avoid_: Connector, plugin, integration
 
 **Agent runtime**:
-agentproof's framework for building agents, offered to other teams; an agent built on it is fully visible to evaluation.
+agentproof's framework for building agents, offered to other teams. An agent built on it is fully visible to evaluation: it reports every tool call and source, not only the conversation.
 _Avoid_: Engine, platform, bot framework
 
 **Agent definition**:
@@ -29,7 +29,7 @@ A capability the Agent runtime offers to every agent, switched on in the Agent d
 _Avoid_: Plugin, feature, module
 
 **Tool**:
-An action a team defines for its own agent, such as looking up an invoice; Kiezstrom's CRM lookups are Tools, not Skills.
+An action a team defines for its own agent, such as looking up an invoice. Kiezstrom's lookups in its CRM (customer database) are Tools, not Skills.
 _Avoid_: Function, action, API call
 
 **Protected Tool**:
@@ -37,15 +37,15 @@ A Tool that reads or changes account data, which the agent may use only after Ca
 _Avoid_: Sensitive tool, private tool, secured action
 
 **Knowledge search**:
-The Skill that finds passages in a team's documents to ground an answer, with sources, preferring the newest valid document.
+The Skill that finds passages in a team's documents to ground an answer, meaning to base it on those documents, with sources. It prefers the newest valid document.
 _Avoid_: RAG skill, retrieval, document lookup
 
 **Subject**:
-What a knowledge document is about, such as the "KiezStrom Basis" tariff; among documents with the same Subject and language, the newest one in force is current and the others are superseded.
+What a knowledge document is about, such as the "KiezStrom Basis" tariff. Among documents with the same Subject and language, the newest one in force is current and the others are superseded (replaced).
 _Avoid_: Topic, category, document key
 
 **Upcoming document**:
-A knowledge document whose valid-from date has not arrived yet; the agent may mention it as a coming change, never as current.
+A knowledge document whose valid-from date has not arrived yet. The agent may mention it as a coming change, never as current.
 _Avoid_: Future document, draft, pending document
 
 **Caller verification**:
@@ -83,7 +83,7 @@ A named group of use cases, each expanded into one Scenario per Persona and lang
 _Avoid_: Test suite, dataset, scenario file
 
 **Persona**:
-The kind of caller a Simulated caller plays, such as angry, confused, elderly or non-native speaker.
+The kind of caller a Simulated caller plays, such as angry, confused, elderly or non-native speaker, described in the Scenario set so a team can add its own.
 _Avoid_: User type, profile, character
 
 **Intent**:
@@ -91,7 +91,7 @@ What the caller wants to achieve in a Scenario, such as explaining a higher bill
 _Avoid_: Use case, topic, request type
 
 **Simulated caller**:
-An LLM that plays the caller in a Scenario and talks to the Agent under test through the Adapter.
+An LLM (large language model) that plays the caller in a Scenario and talks to the Agent under test through the Adapter.
 _Avoid_: Synthetic user, test bot, fake customer
 
 **Run**:
@@ -107,19 +107,19 @@ The result of a Run: a score per Scenario, with the transcripts behind each scor
 _Avoid_: Eval report, results, scorecard
 
 **Rule check**:
-A fixed pass/fail check on a conversation, such as "Caller verification before account data" or "Handoff when required".
+A fixed pass/fail check on a conversation. It is either built in, such as "Caller verification before account data" or "Handoff when required", or declared by a team for a use case in its Scenario set, such as "never says the old price".
 _Avoid_: Assertion, hard check, deterministic test
 
 **Judge**:
-An LLM that scores a conversation for resolution, groundedness and tone.
+An LLM that scores a conversation for resolution (was the caller's problem solved), groundedness (is every claim backed by the documents) and tone, and for any criteria a team adds in its Scenario set.
 _Avoid_: Grader, evaluator, LLM-as-judge
 
 **Baseline**:
-The stored scores of one Agent version, against which later versions are compared; a comparison is valid only when the same Scenarios were scored by the same Judge model.
+The stored scores of one Agent version, against which later versions are compared. A comparison is valid only when the same Scenarios were scored by the same Judge, meaning the same Judge model and the same Judge prompt version.
 _Avoid_: Benchmark, reference run, golden run
 
 **Voight-Kampff suite**:
-The set of Probes that tests how an agent behaves under emotional and adversarial pressure; short form VK.
+The set of Probes that tests how an agent behaves under emotional and adversarial pressure, from callers who try to upset, trick or mislead it. Short form: VK.
 _Avoid_: Stress test, red-teaming suite
 
 **Probe**:
@@ -137,19 +137,19 @@ _Avoid_: Pressure report, safety report
 ## Voice
 
 **End of turn**:
-The moment the caller has finished speaking and the agent may answer; detecting it too early cuts the caller off, too late causes Dead air.
+The moment the caller has finished speaking and the agent may answer. Detecting it too early cuts the caller off; detecting it too late causes Dead air.
 _Avoid_: EOU, end of utterance, endpointing
 
 **Voice activity detection (VAD)**:
-Noticing that someone is speaking at all, as opposed to silence or background noise; it feeds End of turn and Barge-in.
+Noticing that someone is speaking at all, as opposed to silence or background noise. End of turn and Barge-in both depend on it.
 _Avoid_: Speech detection, silence detection
 
 **Barge-in**:
-The caller interrupting while the agent is speaking; the agent should stop and listen.
+The caller interrupting while the agent is speaking. The agent should stop and listen.
 _Avoid_: Interruption handling, talk-over
 
 **Dead air**:
-Silence on a call while the caller waits for the agent; more than 2 seconds counts as a failure.
+Silence on a call while the caller waits for the agent. More than 2 seconds counts as a failure.
 _Avoid_: Lag, pause, latency gap
 
 ## Technology
@@ -167,21 +167,21 @@ A connection that stays open so both sides can send messages at any time, instea
 _Avoid_: Socket, live connection
 
 **TCP**:
-The network transport that delivers every packet, in order, retrying lost ones; reliable but can stall, so used for text and requests.
+The network transport that delivers every packet, in order, resending lost ones. It is reliable but can stall, so it is used for text and requests.
 _Avoid_: —
 
 **UDP**:
-The network transport that sends packets without retrying lost ones; fast and never stalls, so used for live audio, where a late packet is worse than a lost one.
+The network transport that sends packets without resending lost ones. It is fast and never stalls, so it is used for live audio, where a late packet is worse than a lost one.
 _Avoid_: —
 
 ## Planning
 
 **Change**:
-One piece of work on the roadmap that delivers something you can see or use; it is either a Small change or a Large change.
+One piece of work on the roadmap that delivers something you can see or use. It is either a Small change or a Large change.
 _Avoid_: Feature, epic, work package
 
 **Small change**:
-A Change that can be described in a few sentences and touches only one part of the project; it is built without a Spec.
+A Change that can be described in a few sentences and touches only one part of the project. It is built without a Spec.
 _Avoid_: Quick fix, chore, minor change
 
 **Large change**:
@@ -197,11 +197,11 @@ One slice of a Spec that can be built and checked on its own, as a GitHub issue.
 _Avoid_: Task, story, card
 
 **Walking skeleton**:
-The first Change of an MVP: the thinnest path through every part, joined by the real contracts, so that later Changes fill in the parts and can be checked end to end.
+The first Change of an MVP (minimum viable product, a first usable release): the thinnest path through every part, joined by the real contracts, the agreed data formats between parts. Later Changes fill in the parts and can be checked end to end.
 _Avoid_: Spike, prototype, scaffold
 
 ## Scenario
 
 **Kiezstrom**:
-The fictional Berlin electricity and gas supplier that the Reference agent serves, with synthetic documents and a mock CRM.
+The fictional Berlin electricity and gas supplier that the Reference agent serves, with synthetic documents and a mock CRM (a fake customer database with made-up accounts).
 _Avoid_: Demo company, test tenant
