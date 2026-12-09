@@ -16,8 +16,8 @@
 
 ## Checks
 
-- **Mock-data check** (Controlled server): <!-- what you ran and the result -->
-- **Real-data check** (Workstation): <!-- result only, never the data; or "not needed" and why -->
+- **Mock-data check**: <!-- what you ran and the result -->
+- **Real-data check**: <!-- result only, never the data; or "not needed" and why -->
 - **Quality goals checked**: <!-- which Quality goals this Change touches and how each was checked; or "none" -->
 
 <!-- You may review your own PR only when it changes docs or tests and no data logic. If you do, add this line: -->

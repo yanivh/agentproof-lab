@@ -1,6 +1,6 @@
 # agentproof Vision
 
-> Draft, 2026-12-09, Yaniv. Refined on 2026-12-09 in a Grilling, a question-and-answer session that tests a plan. Capitalised terms are defined in `CONTEXT.md`.
+> Draft, 2026-12-09, Yaniv. Refined on 2026-12-09 in a question-and-answer session that tested the plan. Capitalised terms are defined in `CONTEXT.md`.
 >
 > Naming: the repository is `agentproof-lab`; the command-line tool and package are `agentproof` (for example `agentproof run`, `agentproof vk`, `agentproof baseline`).
 

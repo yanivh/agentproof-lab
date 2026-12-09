@@ -2,7 +2,7 @@
 
 How to use this template:
 
-- Copy it to `docs/vision.md` at the Vision stage (method page "Vision"). Write in plain words; leave gaps where you do not know yet — the Grilling will find them.
+- Copy it to `docs/vision.md` at the Vision stage (method page "Vision"). Write in plain words; leave gaps where you do not know yet; later questions will fill them.
 - **Part 1** describes the whole product; **Part 2** cuts it into a series of MVPs, each useful on its own. In Adopt mode, MVPs already built stay in Part 2 with status "Built".
 
 ## Part 1 — The product

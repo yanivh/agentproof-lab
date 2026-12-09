@@ -3,14 +3,14 @@
 - **Status:** Proposed <!-- Proposed | Accepted | Rejected | Superseded by ADR-NNNN | Deprecated -->
 - **Date:** YYYY-MM-DD
 - **Deciders:** <names / roles>
-- **Related:** <other ADR numbers, mockup, migration unit IDs>
+- **Related:** <other ADR numbers, mockups>
 - **TL;DR:** <the decision, restated in one plain-language sentence — no jargon a skim reader would need to look up>
 - **Quality goals:** <which Quality goals from docs/vision.md this decision serves, and how. Write "none" if it serves none.>
 
 ## Context
 
 The problem this decision answers, and the pressures, limits and requirements that shape it.
-Link the evidence (the mockup, a migration unit, a benchmark).
+Link the evidence (the mockup, a benchmark).
 
 ## Decision
 
@@ -18,7 +18,7 @@ The choice we are making, stated plainly in one or two sentences.
 
 ## Options considered
 
-> Optional (grill-with-docs). Delete this section if there was no real alternative that was
+> Optional. Delete this section if there was no real alternative that was
 > rejected and is worth remembering. Do not fill it in just because the template has it.
 
 | Option | Pros | Cons |
@@ -28,7 +28,7 @@ The choice we are making, stated plainly in one or two sentences.
 
 ## Consequences
 
-> Optional (grill-with-docs). Delete this section if the effects are obvious. Keep it only
+> Optional. Delete this section if the effects are obvious. Keep it only
 > for later effects that are not obvious, which a future reader would otherwise have to work out again.
 
 What becomes easier, what becomes harder, what we are now committed to, and any
