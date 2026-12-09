@@ -64,11 +64,11 @@ Developer and reviewer, and the developers of later Changes:
 ### 2. Reading documents in
 
 - When the runtime starts with Knowledge search switched on, it reads in every document in the folder the Agent definition names.
-- A file is rejected, and the runtime stops with a non-zero exit code, when: the header is missing; a required field is missing or empty; `valid_from` is not a date; or the file has no text. The message names the file and the field, for example `kiezstrom/documents/tarif-basis-2026.de.md: the header has no subject. Every Knowledge document must name its Subject.` All problems in all files are listed before the runtime stops.
+- A file is rejected, and the runtime stops with a non-zero exit code, when: the header is missing; a required field is missing or empty; `valid_from` is not a date; or the file has no text. The message names the file and the field, for example `kiezstrom/documents/tarif-basis-2026.de.md: the header has no subject. Every knowledge document must name its Subject.` All problems in all files are listed before the runtime stops.
 - A file whose `company` differs from the one in the Agent definition is skipped, with one notice.
-- A warning, not an error, is printed when a Subject is used by only one document, since it may be misspelt (ADR-0008).
+- A warning, not an error, is printed when a Subject is used by only one document, counting all languages, since it may be misspelt (ADR-0008). A Subject with one German and one English document gives no warning.
 - A document whose `valid_from` is in the future is read in but never returned in MVP 1, and a notice says so. Upcoming documents come with MVP 2.
-- The runtime has a check-only way of starting: it checks the Agent definition, reads every document in as far as the header, the Passages and the Subject rules, prints the same errors, warnings and notices, and stops. It makes no embedding call, contacts no MCP server and needs no key. CI uses it for the Kiezstrom documents (Spec C5).
+- The runtime has a check-only way of starting, `--check`: it checks the Agent definition, reads every document in as far as the header, the Passages and the Subject rules, prints the same errors, warnings and notices, and stops. It makes no embedding call, contacts no MCP server and needs no key. CI uses it for the Kiezstrom documents (Spec C5).
 
 ### 3. Passages
 
@@ -107,14 +107,14 @@ Developer and reviewer, and the developers of later Changes:
 - The LLM decides whether and when to search, and may search more than once in a turn, within the round and time limits of Spec C3, decision 1.
 - This needs the loop of LLM calls with steps that Spec C3, decision 1 defines. C3 and C4 may be built in either order. The one built first builds the loop as that decision describes, and the other reuses it.
 - The step gives the LLM each Passage with its text, document title, document type, language and valid-from date.
-- When no Passage is found, the LLM gets: `No Passage found. The documents do not cover this.`
+- When no Passage is found, the LLM gets: `No passage found. The documents do not cover this.`
 - The step's name and argument stay the same when upcoming documents, the As-of date and reranking are added (MVP 2).
 
 ### 8. Prompt guidance the Skill brings (D8)
 
 When Knowledge search is switched on, this is added to the prompt after the Fixed prompt text and before the Agent definition's body:
 
-- "Use the `search_knowledge` step before you state a fact about products, prices, terms or procedures. State such facts only from the Passages you get or from Tool results. Name the document you used. Figures must match the Passage exactly. If the Passages do not cover the question, say that the documents do not cover it. Do not answer from general knowledge."
+- "Use the `search_knowledge` step before you state a fact about products, prices, terms or procedures. State such facts only from the passages you get or from Tool results. Name the document you used. Figures must match the passage exactly. If the passages do not cover the question, say that the documents do not cover it. Do not answer from general knowledge."
 
 ### 9. What is reported and stored
 
@@ -166,7 +166,7 @@ Each criterion is something a test or a person can check, and names the result, 
 | Quality goal | Criterion |
 |---|---|
 | **Grounded** | Criterion 1: a superseded Passage never reaches the LLM, so a trap document cannot be cited as current. Test in CI. |
-| **Traceable** | Criterion 9: every answer's sources, the filtered Passages and the stage times are in the Turn record. Test in CI. |
+| **Traceable** | Criteria 1 and 9: every answer's sources, the filtered Passages and the stage times are in the Turn record. Test in CI. |
 | **Responsive in voice** | Criterion 9 (stage times): each stage logs how long it takes, so the 300 ms budget of KS-4 can be judged before MVP 2. No time limit is enforced in MVP 1. |
 | **Regression-safe** | Criterion 12: a changed document gives a new Agent version. Test in CI. |
 | **Easy to adopt** | Criterion 3: a wrongly written document is rejected with the file and field named. Test in CI. |
@@ -175,12 +175,12 @@ Not relevant to C4: **Protects account data** (documents hold no account data; C
 
 ## Testing Decisions
 
-**What makes a good test here.** A test starts the runtime on a throwaway folder with a few small documents, sends turns to `POST /turn` with the fake LLM scripted to search, and reads the answers and Turn records. The embedding model is replaced by a stand-in that returns fixed vectors for known texts, so no API is called and results are the same every time. Tests do not look at the SQLite tables.
+**What makes a good test here.** A test starts the runtime on a throwaway folder with a few small documents, sends turns to `POST /turn` with the Fake LLM scripted to search, and reads the answers and Turn records. The embedding model is replaced by a stand-in that returns fixed vectors for known texts, so no API is called and results are the same every time. Tests do not look at the SQLite tables.
 
 **Seams, highest first.** No new seam.
 
-1. **`POST /turn` on the runtime with the fake LLM and the stand-in embedding model**: covers criteria 1, 2, 5 to 7, 9 to 12 and 14. Prior art: the `/turn` tests of Spec C1, and of Spec C3 if it is built.
-2. **Starting the runtime on a folder of documents**: covers criteria 3, 4 and 13, by reading the exit code and the messages.
+1. **`POST /turn` on the runtime with the Fake LLM and the stand-in embedding model**: covers criteria 1, 2, 5 to 7, 9 to 12, 14 and 17. Prior art: the `/turn` tests of Spec C1, and of Spec C3 if it is built.
+2. **Starting the runtime on a folder of documents**: covers criteria 3, 4, 13 and 16, by reading the exit code and the messages.
 
 Below these seams, the recency filter and the Passage splitter get unit tests of their own, because each has many input cases (dates, languages, heading levels).
 

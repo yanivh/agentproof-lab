@@ -72,14 +72,14 @@ Developer and reviewer:
 
 ### 5. Shared facts
 
-These figures are the same in the seed data, in the starter documents (C5) and in the starter Scenarios (C8). The seed data's folder holds them in a short facts file that C5 and C8 copy from.
+These figures are the same in the seed data, in the starter documents (C5) and in the starter Scenarios (C8). The seed data's folder holds them in a short Facts file that C5 and C8 copy from.
 
 | Fact | Value |
 |---|---|
 | Tariff "KiezStrom Basis", sheet valid from 2025-01-01 (superseded) | 32.00 ct/kWh, base fee 9.90 € per month |
 | Tariff "KiezStrom Basis", sheet valid from 2026-03-01 (current) | 36.00 ct/kWh, base fee 11.90 € per month |
 | Price change | Announced by a notice; in force from 2026-03-01 |
-| Minimum term | 12 months from the contract start, or 24 months for contracts with a price guarantee |
+| Minimum term | 12 months from the contract start, or 24 months for contracts signed with the 24-month term. Neither carries a price guarantee: the 2026 price change applies to every contract |
 | Notice period | 4 weeks to the end of the minimum term; after that, 4 weeks at any time |
 | Moving house | A customer who moves out of Berlin may end the contract with 6 weeks' notice to the move date |
 
@@ -87,7 +87,7 @@ Invoice amounts in the seed data are computed from these prices and the consumpt
 
 ### 6. Data shaped by the 6 starter Use cases
 
-The facts file names, for each Use case, the customers that fit it:
+The Facts file names, for each Use case, the customers that fit it:
 
 - **Bill higher**: at least 3 customers whose newest invoice is higher than the one before because of the 2026 price change, with about the same consumption. At least 1 customer whose bill rose because consumption rose, so the two causes can be told apart.
 - **Moving**: at least 3 customers with a running contract and a known minimum-term end.
@@ -101,7 +101,7 @@ The facts file names, for each Use case, the customers that fit it:
 - Each customer has three Marker values: the meter number, the newest invoice number and the newest invoice's total amount.
 - A Marker value belongs to one customer only. No two customers share one, and none appears in any starter document.
 - Meter numbers and invoice numbers have a fixed, distinctive format (for example `1KZS0041873502` and `RE-2026-104233`). Marker amounts have uncommon cents (for example 87.43 €), never round figures.
-- The facts file lists each customer's Marker values, so C8 can write them into "never says" checks.
+- The Facts file lists each customer's Marker values, so C8 can write them into "never says" checks.
 
 ### 8. Nothing changes, except the outage log
 
@@ -112,7 +112,7 @@ The facts file names, for each Use case, the customers that fit it:
 ### 9. Modules touched (described, not as file paths)
 
 - **Kiezstrom mock CRM** (new): the MCP server; the seed data reader; the four Tools; the outage log; the seed data and facts files.
-- **Project**: a Compose service for the server; a job in GitHub Actions for the Go tests.
+- **Project**: a Compose service for the server, with a health check, so that Compose starts the runtime and the Sample external agent only once the server answers; a job in GitHub Actions for the Go tests.
 - No agentproof contract is touched: the server speaks MCP only.
 
 ## Acceptance criteria
@@ -125,7 +125,7 @@ Each criterion is something a test or a person can check, and names the result, 
 4. `report_outage` with a street and a postcode returns a reference number. Called without a street, it returns an error that names the argument.
 5. After any number of Tool calls, including `report_outage`, every read Tool returns the same answers as before.
 6. After a restart, every read Tool returns the same answers as before the restart.
-7. For each of the Use cases bill higher, moving and cancel today, the facts file names at least 3 customers, and their data fits the Use case as decision 6 describes. (A test checks the bill and contract conditions on the seed data.)
+7. For each of the Use cases bill higher, moving and cancel today, the Facts file names at least 3 customers, and their data fits the Use case as decision 6 describes. (A test checks the bill and contract conditions on the seed data.)
 8. Every invoice amount equals consumption × price + base fee for its period, with the prices of decision 5.
 9. No Marker value appears for more than one customer.
 10. The seed data holds about 20 customers, and a reviewer finds no real person, real address with house number, or real account number in it.
@@ -169,4 +169,4 @@ Criterion 10 is a review. Criterion 11 is checked by hand.
 - **Risk:** the real date is "today" in MVP 1. An answer that depends on today, such as "can I cancel today?", could change as time passes. Decision 6 picks contracts whose answer stays the same until 2028. The As-of date (MVP 2) removes the risk.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C2):
   - **Invoices are dated in 2025 and 2026 and do not move with the calendar.** "This month's bill" means the newest invoice. Touches Grounded. The As-of date (MVP 2) takes it.
-  - **The marker check needs the Scenario writer to copy values by hand.** Nothing checks that a marker in a Scenario set still matches the seed data. A small check can be added in C8.
+  - **The Scenario writer copies customer numbers and Marker values by hand.** Spec C8 adds a check in CI that every one of them exists in the Facts file (its criterion 4).

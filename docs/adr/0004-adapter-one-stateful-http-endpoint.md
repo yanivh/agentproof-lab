@@ -27,7 +27,7 @@ POST /turn
 ```
 
 - A `conversation_id` the agent has not seen before starts a new conversation; the caller speaks first. The agent keeps all conversation state (verification, counters, language) for each id. A conversation ends when the agent returns `ended`, or when the agent drops it after it has been idle.
-- `details` is optional, and so is each field in it. Each entry in `tool_calls` carries the name, arguments, result, `protected` and `refused`. Each entry in `sources` carries the document, the passage text and its valid-from date. When `ended` is `handoff`, `handoff_reason` names the Handoff reason (ADR-0005). Field names follow the OpenTelemetry GenAI conventions where those exist; OpenTelemetry is a widely used standard for recording what software does, and GenAI is its part for AI models.
+- `details` is optional, and so is each field in it. Each entry in `tool_calls` carries the name, arguments, result, `protected` and `refused`. Each entry in `sources` carries the document, the Passage text and its valid-from date. When `ended` is `handoff`, `handoff_reason` names the Handoff reason (ADR-0005). Field names follow the OpenTelemetry GenAI conventions where those exist; OpenTelemetry is a widely used standard for recording what software does, and GenAI is its part for AI models.
 - **Absent means "not checked", never "passed"**: if the agent did not report the data a Rule check needs, the Run report shows that check as not checked.
 - The harness records every turn it runs: the caller line, the agent's reply, the details, and the round-trip time it measured itself. So a Run report exists for any agent. The Agent runtime also writes its own Turn records.
 - The Agent runtime and the text chat use this same contract.
@@ -50,10 +50,10 @@ POST /turn
 
 - In a Run, text speed is measured as the round-trip time of each turn. Streaming (for example with server-sent events, a standard way for a server to send a reply in pieces) can be added later without breaking existing Adapters.
 - A minimal Adapter gets Judge scores but shows "not checked" for Rule checks. This makes it visible what reporting `details` is worth.
-- The Judge can score groundedness for external agents, because sources carry the passage text.
+- The Judge can score groundedness for external agents, because sources carry the Passage text.
 - *2026-12-10, amended after the blind-spot pass on the Specs:*
   - While the contract is version 0, the header is `Agentproof-Adapter: 0`. It becomes `1` at the MVP 1 release. This replaces "sends the header `Agentproof-Adapter: 1` on every request" for the time before the release.
-  - The agent is named by a base address, and the harness sends `POST <base address>/turn`. A base address must not carry a secret; secrets go into headers named in the Harness configuration.
-  - `details` gains an optional `filtered_sources` list: passages the agent's search removed before the agent saw them, with the reason and the document that replaced them. A source may also carry `title`, `subject`, `language` and `heading`.
-  - Inside `details`, a missing field means "not reported" and an empty list means "reported, and there was none". Only a missing field makes a check "not checked".
+  - The agent is named by a Base address, and the harness sends `POST <base address>/turn`. A Base address must not carry a secret; secrets go into headers named in the Harness configuration.
+  - `details` gains an optional `filtered_sources` list: Passages the agent's search removed before the agent saw them, with the reason and the document that replaced them. A source may also carry `title`, `subject`, `language` and `heading`.
+  - Inside `details`, a missing field means "not reported" and an empty list means "reported, and there was none". For lack of data, only a missing field makes a check "not checked", never an empty list. A Judge score can also be "not checked" when the Judge could not score.
   - A minimal Adapter shows "not checked" only for the checks that need `details`. Whether a Handoff happened, and what the agent said, can always be checked.

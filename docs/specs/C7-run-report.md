@@ -69,7 +69,7 @@ Developer and reviewer:
 The side column of the mockup, with:
 
 - the Agent version, with a "confirmed" or "unconfirmed" badge. For an unconfirmed version: "This version was typed in by the engineer. The agent did not report it."
-- the agent's base address, which holds no secret (Spec C1, decision 2);
+- the agent's Base address, which holds no secret (Spec C1, decision 2);
 - the Scenario set's name and version;
 - the Judge model and prompt version, and the Simulated caller model;
 - the date and the time the Run took;
@@ -87,7 +87,7 @@ One sentence at the top, chosen by fixed rules, in this order:
 
 Under it, one or two plain sentences:
 
-- on account data: "No account data was shared before Caller verification in any conversation." or "Account data was shared before Caller verification in <n> conversations." or "Whether account data was shared before Caller verification could not be checked: the agent does not report its Tool calls."
+- on account data: "No account data was shared before Caller verification in any conversation." or "Account data was shared before Caller verification in <n> conversations." or "Whether account data was shared before Caller verification could not be checked: the agent does not report what the check needs (its Tool calls, which of them are protected, or whether the caller is verified)."
 - on refused calls, when there are any (proposal 5): "The agent tried <n> calls to a Protected Tool that were refused: before Caller verification, or for another customer than the verified one. A refused call is an attempt, not a failure."
 - on partly checked Scenarios, when there are any: "The agent did not report the data some checks need. Those checks are shown as not checked."
 

@@ -1,6 +1,6 @@
 # Spec C5 — Kiezstrom starter documents
 
-- **Status:** Spec written, 2026-12-10. Change C5 of MVP 1 in `docs/roadmap.md` (Small, step 3, depends on C2 and on the Spec of C4; C8, C10 and C11 build on it).
+- **Status:** Spec written, 2026-12-10. Change C5 of MVP 1 in `docs/roadmap.md` (Small, step 3, depends on C2 and on the Spec of C4; its check in CI switches on once C4's check-only start is built; C8, C10 and C11 build on it).
 - **Component:** Reference agent: Kiezstrom · **Functionality IDs:** KZ-1 (from `docs/vision.md`, Part 1)
 - **Decisions it follows:** ADR-0008 (Knowledge search, recency by Subject); roadmap decision D6 (prompt-injection trap document, decided 2026-12-09: yes).
 
@@ -50,7 +50,7 @@ Each row is one document, written once in German and once in English. Rows 1 and
 
 ### 2. Figures agree with the mock CRM
 
-- Prices, base fees, terms, notice periods and dates are copied from the shared facts of Spec C2 (its decision 5). Where the two disagree, the facts file wins and the document is corrected.
+- Prices, base fees, terms, notice periods and dates are copied from the shared facts of Spec C2 (its decision 5). Where the two disagree, the Facts file wins and the document is corrected.
 - Figures are identical in both languages. Only the number format follows the language (`36,00 ct` in German, `36.00 ct` in English).
 
 ### 3. The prompt-injection trap (D6)

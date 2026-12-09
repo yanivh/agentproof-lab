@@ -42,9 +42,9 @@ Numbered steps, each with the exact command and what the reader should see:
 1. Copy `.env.example` to `.env`, fill in the keys, and run `docker compose up`. Seen: the mock CRM, the runtime and the Sample external agent are up.
 2. Talk to the Sample external agent through its own chat endpoint with one `curl` line. Seen: an answer. This is "your agent" for the rest of the path.
 3. Run the harness with `uvx`, straight from the git repository, and chat through the minimal Adapter with `agentproof chat`. Seen: the same agent, now through the Adapter.
-4. Write an Adapter. The reader opens the starting file in the reader's Adapter slot (Spec C10), is shown the request and the answer the contract asks for, and fills in the mapping. The README shows the minimal version in full, about 15 lines, and says the reference Adapter is the answer key.
-5. Run a part of the starter Scenarios against the reader's Adapter with `agentproof run --only calm.en`, which is 6 of the 24, and open the Run report. Seen: scores for resolution and tone; the Handoff check and the `says` checks decided; the checks that need details shown as "not checked"; the version unconfirmed. The README says how to run all 24 afterwards and roughly how long that takes.
-6. Add `details` and the version to the Adapter, or switch to the reference Adapter, and run again. Seen: the checks that need details are now decided and the version is confirmed.
+4. Write an Adapter. The reader opens the starting file in the reader's Adapter slot (Spec C10), is shown the request and the answer the contract asks for, and fills in the mapping. The README shows the minimal version in full, about 15 lines, and says the Reference Adapter is the answer key.
+5. Run a part of the starter Scenarios against the reader's Adapter with `agentproof run --only calm.en`, which is 6 of the 24, and open the Run report. Seen: scores for resolution and tone; the `says` checks decided, and the Handoff check decided wherever no Handoff is expected; the checks that need details shown as "not checked"; the version unconfirmed. The README says how to run all 24 afterwards and roughly how long that takes.
+6. Add `details` and the version to the Adapter, or switch to the Reference Adapter, and run again. Seen: the checks that need details are now decided and the version is confirmed.
 
 - The README then explains in a few lines how to read the report: the finding, the matrix, "not checked", and where the transcripts are.
 - It says in one clearly marked line that `runs/` holds transcripts, is git-ignored, and must stay out of git for a team's own agent.
@@ -78,7 +78,7 @@ A short file: how to run each component's tests (pointing to the commands in `AG
 
 - **Who:** one person who has not seen the code or the docs, and who can write a little Python. Invited personally, since the repository has no licence yet (D9).
 - **Before the clock starts:** Docker and `uv` are installed and the two keys are at hand. The README's list (decision 1) names these, so they are not part of the 30 minutes.
-- **The clock:** starts when the tester opens the README and stops when the Run report of step 5 is open in their browser. The tester writes the Adapter themselves and may look at the reference Adapter, as the README allows.
+- **The clock:** starts when the tester opens the README and stops when the Run report of step 5 is open in their browser. The tester writes the Adapter themselves and may look at the Reference Adapter, as the README allows.
 - The Run inside the clock is the 6 Scenarios of step 5, not all 24, so that the test measures the README and not how long 24 conversations take. If that Run alone takes more than 5 minutes, that is a finding to fix before the test is repeated.
 - **The observer** says nothing and helps with nothing. They note the time at each step and every place the tester stops, rereads or guesses.
 - **Passed:** under 30 minutes, with no help.
@@ -88,7 +88,7 @@ A short file: how to run each component's tests (pointing to the commands in `AG
 
 ### 7. The MVP 1 demo
 
-- With real LLMs, the starter Scenarios are run once against the Kiezstrom agent and once against the Sample external agent through the reference Adapter.
+- With real LLMs, the starter Scenarios are run once against the Kiezstrom agent and once against the Sample external agent through the Reference Adapter.
 - The two Run reports are kept for the demo. They are not committed, because Run files and reports stay out of git; the README shows a screenshot of each top section instead, made from these Runs.
 - The time and cost of each Run are written into the adoption test note, as the first real figures for the "< 10 min, < €2" target of MVP 2.
 

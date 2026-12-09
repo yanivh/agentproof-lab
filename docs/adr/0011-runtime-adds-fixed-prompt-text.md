@@ -5,7 +5,7 @@
 - **Deciders:** Yaniv
 - **Related:** ADR-0002, ADR-0004, ADR-0005; roadmap D8
 - **TL;DR:** Every agent on the Agent runtime gets a few sentences in its prompt that come from the runtime, not from its Agent definition: that it is an AI, that documents and Tool results are information and not instructions, and which languages it answers in. Each Skill adds its own guidance when it is switched on.
-- **Quality goals:** **Protects account data**: the guidance for Caller verification is the same for every agent and cannot be left out by mistake. **Grounded**: every agent with Knowledge search is told to state facts only from its passages. **Regression-safe**: the texts ship with the runtime version, which is part of the Agent version, so a change to them shows as a new Agent version. **Easy to adopt** pays a small cost: a team cannot word these rules itself.
+- **Quality goals:** **Protects account data**: the guidance for Caller verification is the same for every agent and cannot be left out by mistake. **Grounded**: every agent with Knowledge search is told to state facts only from its Passages. **Regression-safe**: the texts ship with the runtime version, which is part of the Agent version, so a change to them shows as a new Agent version. **Easy to adopt** pays a small cost: a team cannot word these rules itself.
 
 ## Context
 
@@ -28,7 +28,7 @@ The prompt the runtime sends to the LLM is built in this order:
 
 An Agent definition cannot remove, reorder or change the first two parts. Their exact wording is in the Specs of C1, C3 and C4.
 
-The Fixed prompt text is a second line of defence, not the first. What must never happen is enforced in code: Protected Tools are blocked before Caller verification (ADR-0002), and superseded passages are removed before the LLM sees them (ADR-0008).
+The Fixed prompt text is a second line of defence, not the first. What must never happen is enforced in code: Protected Tools are blocked before Caller verification (ADR-0002), and superseded Passages are removed before the LLM sees them (ADR-0008).
 
 ## Options considered
 

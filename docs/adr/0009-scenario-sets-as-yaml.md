@@ -22,3 +22,4 @@ YAML is a plain-text format for structured data that people can read and edit ea
 - The Scenario set file is versioned like the Adapter: from the MVP 1 release on, changes within a major version only add things (before the release, version 0 may still change in breaking ways).
 - *2026-12-09:* ADR-0010 adds Personas with descriptions, and optional checks for each Use case, to the file.
 - *2026-12-10, amended after the blind-spot pass on the Specs:* a Use case may carry a short `title` for the Run report, and `caller_lines`: a fixed list of caller lines that is sent as written, with no Simulated caller and no Persona. Ids and Persona names hold only small letters, digits and hyphens.
+- *2026-12-10, second amendment:* a Use case may also carry `caller_behaviour`, plain sentences on how the caller acts in that Use case. A conversation of fixed caller lines ends when its last line has been sent and answered, which is one more Stop rule next to the three above.

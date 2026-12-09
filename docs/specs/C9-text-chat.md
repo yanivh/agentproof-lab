@@ -30,7 +30,7 @@ The chat must work for any agent, not only for agents on the runtime. Otherwise 
 
 ### 1. The command
 
-- `agentproof chat <base address>`, with the options `--config <file>` (for headers, as in `agentproof run`) and `--plain` (answers only, no details).
+- `agentproof chat <base address>`, with the options `--config <file>` (for headers, as in `agentproof run`), `--plain` (answers only, no details) and `--results` (also print each Tool call's result).
 - It reuses the harness's Adapter client from Spec C1: the same request, the same header, the same schema check, the same time limit per turn.
 - Each chat is one conversation with a new `conversation_id`.
 - The person speaks first. The prompt is `you> ` and the agent's lines start with `agent> `.

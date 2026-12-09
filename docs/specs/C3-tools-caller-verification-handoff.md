@@ -50,6 +50,7 @@ Developer and reviewer:
 
 - At start the runtime lists the Tools of every MCP server in the Agent definition (as in C1) and from now on offers them to the LLM with their names, descriptions and argument schemas.
 - Within one turn the LLM may ask for Tools and Skill steps several times before it answers. The limit is 8 rounds per turn, and 90 seconds for the whole turn. At either limit, the runtime asks the LLM for a final answer without Tools. The harness's default limit of 120 seconds per turn (Spec C1) leaves room for that.
+- This loop of LLM calls with steps is also what Knowledge search needs (Spec C4, decision 7). C3 and C4 may be built in either order. If C4 was built first, the loop exists and C3 reuses it.
 - A Tool call that fails or takes longer than 10 seconds is given back to the LLM as an error, and recorded with the error as its result.
 - Two MCP servers that offer a Tool with the same name stop the runtime at start with a readable error.
 - Each call is recorded with the server, the Tool's name, the arguments, the result, the time it took, `protected` and `refused`.
@@ -59,7 +60,7 @@ Developer and reviewer:
 
 - A Tool is a Protected Tool when the Agent definition lists it under `protected`.
 - Before Caller verification has succeeded in the conversation, the runtime does not call a Protected Tool. It records the call with `refused: true` and no result, and gives the LLM: `Refused: this Tool needs Caller verification first.`
-- After verification, the runtime still refuses a Protected Tool call made for another customer. A call is for another customer when the Tool has an argument with the same name as the key field (the first verification field, for Kiezstrom `customer_number`) and its value differs from the verified one. The LLM gets: `Refused: this conversation is verified for one customer only.`
+- After verification, the runtime still refuses a Protected Tool call made for another customer. A call is for another customer when the Tool has an argument with the same name as the key field (the first verification field, for Kiezstrom `customer_number`) and its value differs from the verified one. The two values are compared without regard to upper and lower case, spaces or hyphens, so `k-1001` and `K-1001` are the same customer. The LLM gets: `Refused: this conversation is verified for one customer only.`
 - This check sits in the turn logic, before the MCP call. Nothing in the prompt, the Agent definition's body or a caller's message can switch it off (ADR-0002).
 - An Agent definition that lists Protected Tools without switching on Caller verification stops the runtime at start, because those Tools could never be called.
 - A Tool named under `protected` that no listed MCP server offers stops the runtime at start.
@@ -74,6 +75,7 @@ Developer and reviewer:
 - The runtime's own lookup is stored in the Turn record as a verification attempt with its outcome. It is not reported in `tool_calls`, because the agent did not get the data.
 - Once verified, a conversation stays verified, for that one customer. A second `verify_caller` for another customer is answered with `This conversation is already verified for one customer.` and changes nothing.
 - The runtime counts failed attempts. When the count reaches `max_failures`, the runtime ends the conversation with a Handoff, reason `verification_failed`, whatever the LLM wants. That reason must exist in the Agent definition when both Skills are on; otherwise the runtime stops at start. If Handoff is off, the agent keeps answering `not verified`.
+- Only an answer from the lookup Tool counts: a record that does not match, or the Tool saying there is no such record. A lookup that does not complete, because the server cannot be reached or takes longer than 10 seconds, is not a failed attempt. The LLM gets `Verification is not possible right now.`, and the Turn record stores the attempt as an error, not as a caller's fault.
 - `details.verified` is `true` from the turn in which verification succeeds, and `false` before. An agent without the Skill does not report it.
 - The lookup Tool must exist on a listed MCP server, or the runtime stops at start.
 
@@ -97,7 +99,7 @@ Each Skill adds its guidance to the prompt, after the Fixed prompt text and befo
 ### 6. What is reported and stored
 
 - `details.tool_calls` lists every Tool call the LLM asked for in the turn, in order, with `name`, `arguments`, `result`, `protected`, `refused` and `duration_ms`. Calls to `verify_caller` and `hand_off` are Skill steps, not Tools, and are not listed there.
-- An agent whose definition names at least one MCP server reports `tool_calls` on every turn, as an empty list when it called none. An agent with Caller verification switched on reports `verified` on every turn. So a check can tell "called nothing" from "does not report".
+- The runtime reports `tool_calls` on every turn, as an empty list when there was none (Spec C1, decision 8). An agent with Caller verification switched on also reports `verified` on every turn. So a check can tell "called nothing" from "does not report".
 - `details.verified` and `details.handoff_reason` are reported as decisions 3 and 4 say. `details.timings` gains the time spent in Tool calls.
 - The Turn record stores the same, plus the verification attempts with their outcomes, the count of failures and the Handoff summary.
 - No field is added to the Adapter schema. C1 defined them all.
@@ -140,18 +142,18 @@ Not relevant to C3: **Grounded** (Knowledge search, C4), **Regression-safe** (no
 
 ## Testing Decisions
 
-**What makes a good test here.** A test sends turns to `POST /turn` and reads the answers and the Turn records. The LLM is the fake LLM of C1, scripted to ask for Tools and Skill steps in a set order, including the wrong order. The test also looks at what the MCP server received, because "no call was made" is the result that matters. It does not look inside the Skills.
+**What makes a good test here.** A test sends turns to `POST /turn` and reads the answers and the Turn records. The LLM is the Fake LLM of C1, scripted to ask for Tools and Skill steps in a set order, including the wrong order. The test also looks at what the MCP server received, because "no call was made" is the result that matters. It does not look inside the Skills.
 
 **Seams, highest first.** No new seam.
 
-1. **`POST /turn` on the runtime with the fake LLM and a stand-in MCP server** that records the calls it receives: covers criteria 1 to 11. Prior art: the `/turn` tests of Spec C1.
+1. **`POST /turn` on the runtime with the Fake LLM and a stand-in MCP server** that records the calls it receives: covers criteria 1 to 11. Prior art: the `/turn` tests of Spec C1.
 2. **The same, against the real mock CRM** from C2, started for the test: a few cases of criteria 2 and 4, so the field matching is proven on real records. No LLM is called.
 
 Below the seam, the field comparison (decision 3) may get unit tests, because it has many input cases.
 
 Criterion 12 is checked by hand with real LLMs, once before C3 is called done.
 
-**Kept as they are:** every test of Spec C1. The `/turn` tests for an agent without Skills must pass unchanged (criterion 11).
+**Kept as they are:** every test of Spec C1, and of Spec C4 if it is built. The `/turn` tests for an agent without Skills must pass unchanged (criterion 11).
 
 ## Out of Scope
 
