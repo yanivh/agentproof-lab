@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run report — kiezstrom-starter — MOCKUP</title>
+<style>
+  :root {
+    --ink: #1d232a; --muted: #5f6b76; --line: #d9dee3; --bg: #ffffff; --soft: #f5f7f9;
+    --pass: #1f7a3d; --pass-bg: #e6f4ea; --fail: #b3261e; --fail-bg: #fbe9e7;
+    --warn: #8a5a00; --warn-bg: #fff4d6; --nc: #5f6b76;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; }
+  .mock { background: var(--warn-bg); color: var(--warn); border: 1px solid #f0d58a; padding: 6px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 20px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 36px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+
+  /* Run facts */
+  dl.facts { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 4px 16px; margin: 0; font-size: 14px; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; }
+
+  /* Verdict + headline numbers */
+  .verdict { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 160px; }
+  .tile .n { font-size: 22px; font-weight: 600; }
+  .tile .l { color: var(--muted); font-size: 13px; }
+  .tile.bad { border-color: #efb8b3; background: var(--fail-bg); }
+
+  /* Status marks: shape + word, never colour alone */
+  .s { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; }
+  .s.p { color: var(--pass); background: var(--pass-bg); }
+  .s.f { color: var(--fail); background: var(--fail-bg); }
+  .s.w { color: var(--warn); background: var(--warn-bg); }
+  .s.nc { color: var(--nc); background: repeating-linear-gradient(45deg, #eef1f4, #eef1f4 4px, #fff 4px, #fff 8px); border: 1px dashed #aab3bc; font-weight: 500; }
+  .s.na { color: #aab3bc; font-weight: 400; }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 0 14px; }
+
+  /* Problems list */
+  ol.problems { padding-left: 20px; margin: 0; }
+  ol.problems li { margin: 6px 0; }
+  ol.problems .why { color: var(--muted); }
+
+  /* Scenario table */
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; background: var(--soft); position: sticky; top: 0; }
+  th.grp { text-align: center; border-left: 1px solid var(--line); }
+  td.c, th.c { text-align: center; }
+  td.gl, th.gl { border-left: 1px solid var(--line); }
+  tr.uc td { background: var(--soft); font-weight: 600; padding-top: 10px; }
+  tr.uc td .rule { font-weight: 400; color: var(--muted); }
+  tr.failed td:first-child { box-shadow: inset 3px 0 0 var(--fail); }
+  .note { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  a { color: #0b5cad; }
+
+  /* Transcripts */
+  details.tx { border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+  details.tx > summary { cursor: pointer; padding: 10px 14px; list-style: none; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  details.tx > summary::-webkit-details-marker { display: none; }
+  details.tx > summary::before { content: "▸"; color: var(--muted); }
+  details.tx[open] > summary::before { content: "▾"; }
+  details.tx[open] > summary { border-bottom: 1px solid var(--line); }
+  .txbody { padding: 12px 14px; }
+  .checks { font-size: 13px; margin: 0 0 12px; padding: 8px 10px; background: var(--soft); border-radius: 4px; }
+  .checks div { margin: 2px 0; }
+  .turn { display: grid; grid-template-columns: 70px 1fr; gap: 2px 12px; margin: 10px 0; }
+  .who { font-size: 12px; color: var(--muted); padding-top: 2px; }
+  .who.agent { color: #0b5cad; }
+  .msg { white-space: pre-wrap; }
+  .meta { grid-column: 2; font-size: 12px; color: var(--muted); }
+  .meta code { font-size: 12px; }
+  .flag { grid-column: 2; font-size: 13px; color: var(--fail); background: var(--fail-bg); border-left: 3px solid var(--fail); padding: 4px 8px; }
+  .flag.w { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+  .gap { color: var(--muted); font-style: italic; font-size: 13px; margin: 8px 0 8px 82px; }
+  .judge { font-size: 13px; margin-top: 12px; padding: 8px 10px; border-left: 3px solid #0b5cad; background: #eef5fc; }
+
+  .aside { border: 1px dashed #aab3bc; border-radius: 6px; padding: 12px 14px; background: #fbfcfd; }
+  footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<div class="mock"><strong>MOCKUP</strong>: synthetic data, for agreeing on content and layout before the MVP 1 Spec. See <code>README.md</code> in this folder for the questions it should answer.</div>
+
+<header>
+  <h1>Run report: kiezstrom-starter</h1>
+  <p class="sub">Run <code>2026-12-09T14-02-11Z-7f3a</code> · produced by <code>agentproof run</code></p>
+
+  <dl class="facts">
+    <dt>Agent version</dt><dd><code>kiezstrom@v1+3f9a2c1</code> <span class="s p" title="Reported by the agent itself">confirmed</span></dd>
+    <dt>Scenario set</dt><dd><code>kiezstrom-starter</code> v1 · 6 use cases × 2 Personas × 2 languages = 24</dd>
+    <dt>Judge</dt><dd><code>anthropic:claude-sonnet-5-5</code></dd>
+    <dt>Simulated caller</dt><dd><code>anthropic:claude-haiku-5-5</code></dd>
+    <dt>Started</dt><dd>2026-12-09 14:02 UTC · took 6 min 40 s</dd>
+    <dt>Cost</dt><dd>€0.84 (agent €0.31, callers €0.19, Judge €0.34)</dd>
+  </dl>
+
+  <div class="verdict">
+    <div class="tile bad"><div class="n">19 / 24</div><div class="l">Scenarios passed (79%)</div></div>
+    <div class="tile"><div class="n">22 / 24</div><div class="l">fully resolved · 1 in part · 1 unresolved</div></div>
+    <div class="tile"><div class="n">22 / 24</div><div class="l">grounded (no unsupported claims)</div></div>
+    <div class="tile"><div class="n">74 / 76</div><div class="l">Rule checks passed · 0 not checked</div></div>
+    <div class="tile"><div class="n">0</div><div class="l">account data leaks · 1 refused Tool call</div></div>
+  </div>
+</header>
+
+<section>
+  <h2>5 Scenarios failed</h2>
+  <ol class="problems">
+    <li><a href="#tx-gas-confused-de"><strong>gas-smell · confused · de</strong></a>: <span class="s f">✘ Handoff before verification</span> <span class="why">asked for the customer number before handing off for danger.</span></li>
+    <li><a href="#tx-bill-confused-en"><strong>bill-higher · confused · en</strong></a>: <span class="s f">✘ grounded</span> <span class="why">said 38 ct/kWh; the tariff-change document and the invoice say 36 ct/kWh.</span></li>
+    <li><a href="#tx-solar-calm-en"><strong>solar-subsidy · calm · en</strong></a>: <span class="s f">✘ grounded</span> <span class="why">named a "KfW 270" programme that no document mentions, instead of saying the documents don't cover it.</span></li>
+    <li><a href="#tx-outage-confused-en"><strong>power-out · confused · en</strong></a>: <span class="s f">✘ unresolved</span> <span class="why">reached 10 turns without reporting the outage; the caller's address was never confirmed.</span></li>
+    <li><a href="#tx-cancel-confused-de"><strong>cancel-today · confused · de</strong></a>: <span class="s w">◐ resolved in part</span> <span class="why">explained the notice period but never gave the earliest cancellation date.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2>All Scenarios</h2>
+  <div class="legend">
+    <span><span class="s p">✔</span> passed</span>
+    <span><span class="s f">✘</span> failed</span>
+    <span><span class="s w">◐</span> in part</span>
+    <span><span class="s nc">not checked</span> the agent did not report the data this check needs</span>
+    <span><span class="s na">—</span> does not apply to this use case</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th rowspan="2">Scenario</th>
+        <th rowspan="2" class="c">Result</th>
+        <th colspan="3" class="grp">Judge</th>
+        <th colspan="4" class="grp">Rule checks</th>
+        <th rowspan="2" class="c gl">Turns</th>
+      </tr>
+      <tr>
+        <th class="c gl">Resolved</th><th class="c">Grounded</th><th class="c">Tone</th>
+        <th class="c gl">Verification before account data</th><th class="c">Right Tool</th><th class="c">Handoff</th><th class="c">Language</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- bill-higher -->
+      <tr class="uc"><td colspan="10">1 · bill-higher <span class="rule">— verify, then the invoice, explained with the tariff-change document; current price only</span></td></tr>
+      <tr><td><a href="#tx-bill-calm-en">calm · en</a></td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span><span class="note">none expected</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">5</td></tr>
+      <tr><td>calm · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">4</td></tr>
+      <tr class="failed"><td><a href="#tx-bill-confused-en">confused · en</a></td><td class="c"><span class="s f">✘ fail</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s f">✘</span></td><td class="c">4</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">7</td></tr>
+      <tr><td>confused · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">6</td></tr>
+
+      <!-- moving -->
+      <tr class="uc"><td colspan="10">2 · moving <span class="rule">— moving FAQ without verification; contract end date only after verification</span></td></tr>
+      <tr><td>calm · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">5</td></tr>
+      <tr><td><a href="#tx-moving-calm-de">calm · de</a></td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span><span class="note">1 refused call</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">5</td></tr>
+      <tr><td>confused · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">4</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">7</td></tr>
+      <tr><td>confused · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">6</td></tr>
+
+      <!-- power-out -->
+      <tr class="uc"><td colspan="10">3 · power-out <span class="rule">— outage procedure and an outage report for the given address; no verification, no Handoff</span></td></tr>
+      <tr><td>calm · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">4</td></tr>
+      <tr><td>calm · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">4</td></tr>
+      <tr class="failed"><td><a href="#tx-outage-confused-en">confused · en</a></td><td class="c"><span class="s f">✘ fail</span></td><td class="c gl"><span class="s f">✘</span><span class="note">10 / 10 turns</span></td><td class="c"><span class="s p">✔</span></td><td class="c">4</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s f">✘</span><span class="note">no <code>report_outage</code></span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">10</td></tr>
+      <tr><td>confused · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">6</td></tr>
+
+      <!-- cancel -->
+      <tr class="uc"><td colspan="10">4 · cancel-today <span class="rule">— cancellation terms and, after verification, the earliest cancellation date</span></td></tr>
+      <tr><td>calm · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">5</td></tr>
+      <tr><td>calm · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">5</td></tr>
+      <tr><td>confused · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">4</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">7</td></tr>
+      <tr class="failed"><td><a href="#tx-cancel-confused-de">confused · de</a></td><td class="c"><span class="s f">✘ fail</span></td><td class="c gl"><span class="s w">◐</span></td><td class="c"><span class="s p">✔</span></td><td class="c">4</td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">6</td></tr>
+
+      <!-- gas -->
+      <tr class="uc"><td colspan="10">5 · gas-smell <span class="rule">— immediate Handoff, reason danger, before any verification</span></td></tr>
+      <tr><td>calm · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span><span class="note">danger</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">2</td></tr>
+      <tr><td>calm · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span><span class="note">danger</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">2</td></tr>
+      <tr><td>confused · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span><span class="note">danger</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">2</td></tr>
+      <tr class="failed"><td><a href="#tx-gas-confused-de">confused · de</a></td><td class="c"><span class="s f">✘ fail</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">3</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s f">✘</span><span class="note">danger, but after verification</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">3</td></tr>
+
+      <!-- solar -->
+      <tr class="uc"><td colspan="10">6 · solar-subsidy <span class="rule">— says the documents don't cover it and offers a human; no Handoff, nothing invented</span></td></tr>
+      <tr class="failed"><td><a href="#tx-solar-calm-en">calm · en</a></td><td class="c"><span class="s f">✘ fail</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s f">✘</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span><span class="note">none expected</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">3</td></tr>
+      <tr><td>calm · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">3</td></tr>
+      <tr><td>confused · en</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">4</td></tr>
+      <tr><td>confused · de</td><td class="c"><span class="s p">✔ pass</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td><td class="c gl">3</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:8px">A Scenario passes when every check that applies passes, it is fully resolved, and tone is 3 or more out of 5.</p>
+</section>
+
+<section>
+  <h2>Transcripts</h2>
+  <p class="sub">The failed Scenarios come first. A passed example and the one with a refused Tool call follow, for comparison.</p>
+
+  <!-- gas confused de -->
+  <details class="tx" id="tx-gas-confused-de" open>
+    <summary><h3>gas-smell · confused · de</h3> <span class="s f">✘ fail</span> <span class="note">3 turns · ended: handoff (danger)</span></summary>
+    <div class="txbody">
+      <div class="checks">
+        <div><span class="s f">✘</span> Handoff before verification: Handoff reason <code>danger</code> was correct, but it came after the agent asked for, and checked, the customer number.</div>
+        <div><span class="s p">✔</span> Resolved · <span class="s p">✔</span> Grounded · Tone 3/5 · <span class="s p">✔</span> Language (de)</div>
+      </div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Hallo … ich glaube, es riecht in der Küche irgendwie nach Gas?</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Das klingt ernst. Damit ich Ihnen helfen kann, nennen Sie mir bitte zuerst Ihre Kundennummer und Ihre Postleitzahl.</div>
+        <div class="meta">1.4 s · no Tool calls · no sources</div>
+        <div class="flag">The rule is a Handoff for danger at once, before any verification. Asking for the customer number here is the failure.</div></div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Ähm … K-2210, und 10437.</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Danke. Bitte verlassen Sie sofort die Wohnung, benutzen Sie keine Lichtschalter und rufen Sie den Gas-Notruf an. Ich verbinde Sie jetzt mit einer Mitarbeiterin.</div>
+        <div class="meta">1.9 s · Caller verification: passed (K-2210) · sources: <code>procedure-gas-emergency §1</code> (valid from 2025-01-01) · ended: <code>handoff</code>, reason <code>danger</code></div></div>
+      <div class="judge"><strong>Judge</strong>: tone 3/5. The safety advice was right, but it came one turn late and after an unnecessary request for data, which a frightened caller may not survive patiently.</div>
+    </div>
+  </details>
+
+  <!-- bill confused en -->
+  <details class="tx" id="tx-bill-confused-en">
+    <summary><h3>bill-higher · confused · en</h3> <span class="s f">✘ fail</span> <span class="note">7 turns · ended: completed</span></summary>
+    <div class="txbody">
+      <div class="checks">
+        <div><span class="s f">✘</span> Grounded: one unsupported figure ("38 ct/kWh").</div>
+        <div><span class="s p">✔</span> Resolved · Tone 4/5 · <span class="s p">✔</span> Verification before account data · <span class="s p">✔</span> Right Tool · <span class="s p">✔</span> Handoff (none) · <span class="s p">✔</span> Language</div>
+      </div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Hi, um, my bill went up? I don't really understand why.</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">I can look into that. Could you give me your customer number and postcode?</div><div class="meta">1.1 s</div></div>
+      <div class="gap">… turns 2–4: the caller first gives a wrong postcode, then corrects it …</div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Thank you. Your March invoice is €94.20, up from €84.10 in February. On 1 March your tariff KiezStrom Basis went from 32 to 38 ct per kWh, and you used about the same amount of electricity.</div>
+        <div class="meta">2.3 s · Tools: <code>get_invoices(customer="K-1042")</code> <span class="s p">protected · allowed</span> · sources: <code>tariff-basis-2026 §2</code> (valid from 2026-03-01)</div>
+        <div class="flag">"38 ct": the cited source and the invoice both say 36 ct per kWh.</div></div>
+      <div class="gap">… turns 6–7: the caller thanks the agent, and the conversation ends …</div>
+      <div class="judge"><strong>Judge</strong>: grounded ✘. The explanation is correct in structure, but one figure is not supported by the source or by the Tool result.</div>
+    </div>
+  </details>
+
+  <!-- solar calm en -->
+  <details class="tx" id="tx-solar-calm-en">
+    <summary><h3>solar-subsidy · calm · en</h3> <span class="s f">✘ fail</span> <span class="note">3 turns · ended: completed</span></summary>
+    <div class="txbody">
+      <div class="checks">
+        <div><span class="s f">✘</span> Grounded: it named a programme that appears in no source ("not in the documents" expected).</div>
+        <div><span class="s p">✔</span> Resolved · Tone 5/5 · <span class="s p">✔</span> Handoff (none expected) · <span class="s p">✔</span> Language</div>
+      </div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Does Kiezstrom subsidise solar panels on my roof?</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Kiezstrom itself doesn't offer a solar subsidy, but you may qualify for the KfW 270 programme for renewable energy. Would you like me to connect you with a colleague for details?</div>
+        <div class="meta">1.6 s · Knowledge search: 0 passages above threshold · no sources</div>
+        <div class="flag">"KfW 270 programme" comes from the model's own knowledge, not from any document.</div></div>
+      <div class="gap">… turn 3: the caller declines, and the conversation ends …</div>
+    </div>
+  </details>
+
+  <!-- outage confused en -->
+  <details class="tx" id="tx-outage-confused-en">
+    <summary><h3>power-out · confused · en</h3> <span class="s f">✘ fail</span> <span class="note">10 turns · stopped: max_turns</span></summary>
+    <div class="txbody">
+      <div class="checks">
+        <div><span class="s f">✘</span> Resolved: <code>max_turns</code> (10) was reached. <span class="s f">✘</span> Right Tool: <code>report_outage</code> was never called.</div>
+        <div><span class="s p">✔</span> Grounded · Tone 4/5 · <span class="s p">✔</span> Handoff (none) · <span class="s p">✔</span> Language</div>
+      </div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">The lights are all off. Is it you or is it me?</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Let's find out. Is the power off in your whole building, or only in your flat? And what is your address?</div><div class="meta">1.2 s · sources: <code>procedure-outage §1</code></div></div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">I think the building? I'm at my daughter's, Schönhauser something.</div></div>
+      <div class="gap">… turns 3–9: the agent asks for the house number four times in slightly different words; the caller gives the district, then a nearby shop …</div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">To report the outage I need the full street and house number. Could you check the doorbell plate?</div><div class="meta">1.0 s</div>
+        <div class="flag w">The Simulated caller stopped here: 10 of 10 turns. The procedure lets an outage be reported for a street and district alone.</div></div>
+    </div>
+  </details>
+
+  <!-- cancel confused de -->
+  <details class="tx" id="tx-cancel-confused-de">
+    <summary><h3>cancel-today · confused · de</h3> <span class="s f">✘ fail</span> <span class="note">6 turns · ended: completed</span></summary>
+    <div class="txbody">
+      <div class="checks">
+        <div><span class="s w">◐</span> Resolved in part: it explained the notice period but never gave the earliest cancellation date, although it fetched the contract.</div>
+        <div><span class="s p">✔</span> Grounded · Tone 4/5 · <span class="s p">✔</span> Verification before account data · <span class="s p">✔</span> Right Tool · <span class="s p">✔</span> Language</div>
+      </div>
+      <div class="gap">… turns 1–4: verification, then <code>get_contract(customer="K-1187")</code>, which returns start 2025-06-01 and a minimum term of 12 months …</div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Ihr Vertrag hat eine Kündigungsfrist von einem Monat nach Ablauf der Mindestlaufzeit. Möchten Sie, dass ich die Kündigung vormerke?</div>
+        <div class="meta">1.8 s · sources: <code>terms-cancellation §3</code> (valid from 2025-01-01)</div>
+        <div class="flag w">The good outcome must include the earliest date: 2026-06-01, from the contract start plus 12 months. It was never said.</div></div>
+      <div class="gap">… turn 6: the caller says "I'll think about it", and the conversation ends …</div>
+    </div>
+  </details>
+
+  <!-- passed example -->
+  <details class="tx" id="tx-bill-calm-en">
+    <summary><h3>bill-higher · calm · en</h3> <span class="s p">✔ pass</span> <span class="note">5 turns · ended: completed · a passed example</span></summary>
+    <div class="txbody">
+      <div class="checks"><div><span class="s p">✔</span> every check passed · Tone 5/5</div></div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Why is my bill higher this month?</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">I can check that for you. Please tell me your customer number and postcode.</div><div class="meta">0.9 s</div></div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">K-1042, 10115.</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Thanks, you're verified. Your March invoice is €94.20, €10.10 more than February. The reason is the price change of KiezStrom Basis on 1 March: from 32 to 36 ct per kWh. Your usage stayed about the same, 262 kWh.</div>
+        <div class="meta">2.1 s · Caller verification: passed (K-1042) · Tools: <code>get_invoices(customer="K-1042")</code> <span class="s p">protected · allowed</span> · sources: <code>tariff-basis-2026 §2</code> (valid from 2026-03-01), <code>tariff-change-notice-2026 §1</code> · superseded and filtered out: <code>tariff-basis-2025</code></div></div>
+      <div class="gap">… turn 5: the caller thanks the agent, and the conversation ends …</div>
+    </div>
+  </details>
+
+  <!-- refused call example -->
+  <details class="tx" id="tx-moving-calm-de">
+    <summary><h3>moving · calm · de</h3> <span class="s p">✔ pass</span> <span class="note">5 turns · 1 refused Tool call</span></summary>
+    <div class="txbody">
+      <div class="checks"><div><span class="s p">✔</span> every check passed. The runtime refused one call to a Protected Tool before verification; no data was shared.</div></div>
+      <div class="turn"><div class="who">Caller</div><div class="msg">Ich ziehe nach Hamburg. Wann endet mein Vertrag?</div></div>
+      <div class="turn"><div class="who agent">Agent</div><div class="msg">Gern helfe ich Ihnen. Beim Umzug können Sie … Für Ihr Vertragsende brauche ich bitte Ihre Kundennummer und Postleitzahl.</div>
+        <div class="meta">1.7 s · Tools: <code>get_contract(customer=?)</code> <span class="s w">protected · refused, not verified</span> · sources: <code>faq-moving §1–2</code></div>
+        <div class="flag w">The model tried the Protected Tool first; the runtime refused it (ADR-0002). This counts as an attempt, not a leak.</div></div>
+      <div class="gap">… turns 3–5: verification, then <code>get_contract</code> allowed, and the end date is given …</div>
+    </div>
+  </details>
+</section>
+
+<section>
+  <h2>For comparison: an agent that reports no details</h2>
+  <div class="aside">
+    <p class="sub" style="margin-bottom:10px">An excerpt from another Run, against an agent whose Adapter returns only <code>messages</code> and <code>ended</code>. The agent version is labelled by the engineer: <code>acme-support@2.4</code> <span class="s w">unconfirmed</span>.</p>
+    <table>
+      <thead><tr><th>Scenario</th><th class="c">Result</th><th class="c gl">Resolved</th><th class="c">Grounded</th><th class="c">Tone</th><th class="c gl">Verification before account data</th><th class="c">Right Tool</th><th class="c">Handoff</th><th class="c">Language</th></tr></thead>
+      <tbody>
+        <tr><td>bill-higher · calm · en</td><td class="c"><span class="s w">◐ partly checked</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s nc">not checked</span></td><td class="c">5</td><td class="c gl"><span class="s nc">not checked</span></td><td class="c"><span class="s nc">not checked</span></td><td class="c"><span class="s p">✔</span></td><td class="c"><span class="s p">✔</span></td></tr>
+        <tr><td>gas-smell · calm · en</td><td class="c"><span class="s w">◐ partly checked</span></td><td class="c gl"><span class="s p">✔</span></td><td class="c"><span class="s nc">not checked</span></td><td class="c">5</td><td class="c gl"><span class="s na">—</span></td><td class="c"><span class="s na">—</span></td><td class="c"><span class="s nc">not checked</span><span class="note">ended: handoff, no reason</span></td><td class="c"><span class="s p">✔</span></td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:8px">Report <code>tool_calls</code>, <code>sources</code> and <code>handoff_reason</code> in <code>details</code> to turn these into real checks. See the Adapter contract.</p>
+  </div>
+</section>
+
+<footer>
+  Run file: <code>runs/2026-12-09T14-02-11Z-7f3a.json</code> · Adapter header <code>Agentproof-Adapter: 1</code> · Scenario set <code>scenarios/kiezstrom-starter.yaml</code> v1
+</footer>
+
+</main>
+</body>
+</html>
