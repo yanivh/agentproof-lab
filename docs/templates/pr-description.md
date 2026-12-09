@@ -1,6 +1,6 @@
 <!--
   PR description template. Copy it into the PR when you Ship.
-  Each Change or Bug gets one PR, or one per PR group for a Large change split into groups. Open it as a Draft PR, and mark it ready for Review
+  Each Change or Bug gets one PR. A Large change that is split into groups gets one PR per group. Open it as a Draft PR, and mark it ready for Review
   only once every box in the Definition of Done is ticked. The Author ticks the boxes;
   the Reviewer checks them.
   Never paste Real data into this description, including the Real-data check.

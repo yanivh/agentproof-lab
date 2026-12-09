@@ -4,19 +4,19 @@
 - **Date:** 2026-12-09
 - **Deciders:** Yaniv
 - **Related:** ADR-0002, ADR-0004
-- **TL;DR:** Each agent on the Agent runtime is a single Markdown file whose header holds its settings and whose body is its prompt, checked against a published schema before the agent starts.
-- **Quality goals:** **Regression-safe** — one file per Agent version diffs and reviews like code, and its content feeds the Agent version hash (ADR-0004). **Traceable** — every turn record points at exactly one definition file. **Protects account data** — Protected Tools and Handoff rules are declared, so they can be enforced and checked instead of buried in prose.
+- **TL;DR:** Each agent on the Agent runtime is a single Markdown file. Its header holds its settings, its body is its prompt, and the runtime checks it against a published format before the agent starts.
+- **Quality goals:** **Regression-safe**: one file per Agent version can be compared and reviewed like code, and its content goes into the Agent version hash (ADR-0004). **Traceable**: every turn record points at exactly one definition file. **Protects account data**: Protected Tools and Handoff rules are written as settings, so they can be enforced and checked instead of being hidden in the prompt text.
 
 ## Context
 
-Agents are versioned files, not UI settings. An Agent definition holds a long prose prompt, which reviewers read most, and structured settings: Skills switched on, MCP servers, Protected Tools (ADR-0002), Handoff rules, languages and the model. Some Handoff rules ("caller reports danger") cannot be detected by code; only the LLM can recognise them.
+Agents are versioned files, not settings in a user interface. An Agent definition holds a long prompt written as prose, which is the part reviewers read most. It also holds structured settings: the Skills switched on, the MCP servers, the Protected Tools (ADR-0002), the Handoff rules, the languages and the model. Code cannot detect some Handoff rules, such as "caller reports danger"; only the LLM can recognise them.
 
 ## Decision
 
-- An Agent definition is one Markdown file: YAML frontmatter for the settings, the Markdown body for the prompt.
-- The frontmatter is validated against a published JSON Schema; the runtime refuses to start an invalid definition.
-- An agent has **one definition file, and git is its history**: the Reference agent's is `kiezstrom/agents/kiezstrom.md`. There are no copies per version (`kiezstrom-v1.md`, `kiezstrom-v2.md`). The version to test before release is the file on the pull-request branch; an older version is the same file at an earlier commit, identified by its Agent version hash (ADR-0004).
-- Each Handoff rule is a named **Handoff reason** with a description for the LLM and flags such as "before Caller verification". A Handoff reports its reason, and the Rule check "Handoff when required" compares it with the reason the Scenario expects.
+- An Agent definition is one Markdown file, Markdown being a plain-text format for formatted documents. The settings go in the frontmatter, a block of YAML at the top of the file (YAML is a plain-text format for structured data). The Markdown body is the prompt.
+- The frontmatter is checked against a published JSON Schema, a file that describes which fields are allowed and what they must contain. The runtime refuses to start a definition that fails the check.
+- An agent has **one definition file, and git is its history**: the Reference agent's file is `kiezstrom/agents/kiezstrom.md`. There are no copies per version (`kiezstrom-v1.md`, `kiezstrom-v2.md`). The version to test before release is the file on the pull-request branch. An older version is the same file at an earlier commit, identified by its Agent version hash (ADR-0004).
+- Each Handoff rule is a named **Handoff reason**, with a description for the LLM and flags such as "before Caller verification". A Handoff reports its reason, and the Rule check "Handoff when required" compares it with the reason the Scenario expects.
 
 ### Example: `kiezstrom/agents/kiezstrom.md` (abridged; the full draft is in that file)
 
@@ -67,18 +67,18 @@ You are the customer service agent of Kiezstrom, an electricity and gas supplier
 - Keep answers short: two or three sentences, then ask whether that helps.
 ```
 
-The frontmatter is checked against the JSON Schema in `schemas/`; the body is the prompt. Changing any line, a document in `kiezstrom/documents`, or the model produces a new Agent version.
+The frontmatter is checked against the JSON Schema in `schemas/`, and the body is the prompt. Changing any line, a document in `kiezstrom/documents`, or the model produces a new Agent version.
 
 ## Options considered
 
 | Option | Pros | Cons |
 |---|---|---|
-| Markdown with YAML frontmatter (chosen) | Prompt reads and diffs as prose; one file per version | Large settings are cramped in frontmatter |
-| Pure YAML | One format | Long prompts in YAML block scalars diff badly and break on indentation |
-| YAML settings plus a separate prompt file | Clean separation | Two files make one version; easy to change half of it |
-| TypeScript code | Types and autocomplete | Can import anything, so the agent is no longer fully visible or hashable |
+| Markdown with YAML frontmatter (chosen) | The prompt reads, and shows changes, as normal prose; one file per version | Many settings become crowded in the frontmatter |
+| Only YAML | One format | Long prompts inside YAML show changes badly and break when the indentation is wrong |
+| YAML settings plus a separate prompt file | Settings and prompt cleanly apart | Two files make one version, so it is easy to change only half of it |
+| TypeScript code | Types and autocomplete in the editor | Code can import anything, so the agent is no longer fully visible, and no longer fully covered by the hash |
 
 ## Consequences
 
-- The Adapter reports the Handoff reason with a Handoff, so Rule checks can judge external agents' Handoffs the same way.
-- If settings outgrow frontmatter, the escape hatch is a schema-validated include, not a second format.
+- The Adapter reports the Handoff reason with a Handoff, so Rule checks can judge the Handoffs of external agents in the same way.
+- If the settings grow too large for the frontmatter, the way out is to include a second file that is also checked against the schema, not to add a second format.

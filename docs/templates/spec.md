@@ -3,7 +3,7 @@
 How to use this template:
 
 - `to-spec` writes the Spec in this shape, as an issue in the Ticket tracker, at the Specify stage (method page "Specify"). Write in plain words; fill in or delete every `<...>` placeholder.
-- Once built, keep the Spec true: add dated lines in italics and strike through closed gaps; do not delete the old text.
+- Once the Change is built, keep the Spec true: add dated lines in italics and strike through gaps that are closed. Do not delete the old text.
 
 - **Status:** <Spec written, <date> | In progress, <date> (Tickets #NN to #NN) | Built, <date> (Tickets #NN to #NN)>. Change <ID> of MVP <N> in `docs/roadmap.md` (<Large>, step <n>, <dependencies, or "no dependencies">; <Changes that build on it>).
 - **Component:** <Component(s) of the Vision document> · **Functionality IDs:** <ID>-<n> (from `docs/vision.md`, Part 1)
