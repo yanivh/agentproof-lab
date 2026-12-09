@@ -22,15 +22,9 @@ The chat must work for any agent, not only for agents on the runtime. Otherwise 
 
 ## User Stories
 
-1. As an Agent engineer, I want to chat with my agent from the terminal, so that I can try a change in seconds.
-2. As an Agent engineer, I want to see the sources under each answer, so that I know what the answer was based on.
-3. As an Agent engineer, I want to see each Tool call with its arguments and whether it was refused, so that I can watch Caller verification work.
-4. As an Agent engineer, I want to see the Handoff reason when the agent hands off, so that I can check it is the right one.
-5. As an Agent engineer, I want to see the Agent version I am talking to, so that I know my change is the one running.
-6. As an Agent engineer in another team, I want the same command to work with my own agent's Adapter, so that I can test the Adapter before a Run.
-7. As an Agent engineer in another team, I want a wrong Adapter answer explained with the field named, so that I can fix my Adapter.
-8. As a Caller trying the agent, I want to read the agent's answers without the technical details, so that I see the chat as a customer would.
-9. As a reviewer, I want the chat tested against the scripted test agent, so that I can approve it without an LLM.
+1. As an Agent engineer, I want to chat with any agent from the terminal and see its sources, Tool calls, verification state and Handoff reason under each answer, so that I can try a change in seconds and see what the agent did.
+2. As an Agent engineer in another team, I want the same command to work with my own Adapter and to name a wrong field in its answer, so that I can test the Adapter before a Run.
+3. As a reviewer, I want the chat tested against the scripted test agent, so that I can approve it without an LLM.
 
 ## Implementation Decisions
 

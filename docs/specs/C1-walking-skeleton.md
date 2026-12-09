@@ -23,44 +23,23 @@ The developers of the later Changes have nothing to build against and nothing th
 
 ## User Stories
 
-Agent engineer, starting the runtime:
+Agent engineer:
 
-1. As an Agent engineer, I want to start the runtime with the path to my own Agent definition, so that my agent runs without changing agentproof's code.
-2. As an Agent engineer, I want the runtime to stop with a readable error when my Agent definition is invalid, so that I fix the file instead of chasing odd behaviour.
-3. As an Agent engineer, I want the error to name the field that is wrong, so that I find it at once.
-4. As an Agent engineer, I want the runtime to stop when an MCP server it names cannot be reached, so that I never run an agent with missing Tools without knowing.
-5. As an Agent engineer, I want my Agent definition to name environment variables for secrets, so that the file holds no secret and can be committed.
-6. As an Agent engineer, I want one command to start everything, so that I do not start services by hand.
-7. As an Agent engineer, I want `.env.example` to list every key and say what each is for, so that I know the fewest keys I need.
-
-Agent engineer, running a Scenario set:
-
-8. As an Agent engineer, I want `agentproof run` to send caller lines to my agent and save the conversation, so that I have a record of what the agent said.
-9. As an Agent engineer, I want the Run file to hold the Agent version the agent reported, so that I know exactly what was run.
-10. As an Agent engineer, I want a new Agent version whenever I change a line of the Agent definition, a document or the model, so that two Runs with the same version really ran the same agent.
-11. As an Agent engineer, I want a version I typed myself to be marked unconfirmed, so that nobody mistakes my label for a fact.
-12. As an Agent engineer, I want a clear message when the agent cannot be reached, so that I know the fault is the connection and not my Scenarios.
-13. As an Agent engineer, I want a time limit per turn, so that a hanging agent does not hang my Run.
-14. As an Agent engineer in another team, I want the harness to tell me which field of my Adapter's answer is wrong, so that I can fix my Adapter without reading agentproof's code.
-15. As an Agent engineer in another team, I want to pass an API key to my agent as a header, so that I can evaluate an agent that is not open to everyone.
-16. As an Agent engineer in another team, I want that header's value never to appear in a Run file, so that I can share the file.
-17. As an Agent engineer, I want to check my Scenario set and my Agent definition with one command, so that I find mistakes before a Run.
+1. As an Agent engineer, I want to start the runtime with my own Agent definition and have it stop with a readable error when the file is invalid, so that my agent runs without changing agentproof's code.
+2. As an Agent engineer, I want `agentproof run` to send caller lines to an agent and save the conversation with the Agent version, so that I know exactly what was run.
+3. As an Agent engineer, I want a new Agent version whenever the Agent definition, a document, the model or a Tool changes, so that two Runs with the same version ran the same agent.
+4. As an Agent engineer in another team, I want the harness to name the wrong field of my Adapter's answer, so that I can fix my Adapter without reading agentproof's code.
+5. As an Agent engineer in another team, I want to send a secret header to my agent without it ever being written to a Run file, so that I can evaluate a closed agent and still share the file.
+6. As an Agent engineer, I want every turn stored with its text, model, Agent version, time and token usage, so that I can explain an answer afterwards.
 
 Caller:
 
-18. As a Caller, I want the agent to say it is an AI when I ask, so that I know I am not talking to a person.
-
-Quality reviewer and Agent engineer, looking back at a turn:
-
-19. As an Agent engineer, I want every turn stored with its text, model, Agent version, time taken and token usage, so that I can explain an answer afterwards.
+7. As a Caller, I want the agent to say it is an AI when I ask, so that I know I am not talking to a person.
 
 Developer and reviewer, and the developers of later Changes:
 
-20. As a developer of C3, C4, C6, C9 or C10, I want every Adapter field my Change needs to exist already, so that my Spec does not reopen the contract.
-21. As a developer, I want a scripted test agent and a fake LLM, so that I can test my Change without paying for LLM calls.
-22. As a developer of the voice channel (MVP 2), I want the turn logic to hand out its answer in pieces, so that speech can start before the answer is complete.
-23. As a reviewer, I want tests and schema checks to run on every pull request, so that I can approve a change without running it myself.
-24. As a reviewer, I want CI to check `kiezstrom/agents/kiezstrom.md` and every Scenario set against the schemas, so that a broken file cannot be merged.
+8. As a developer of a later Change, I want every Adapter field my Change needs to exist already, and a scripted test agent and a fake LLM to test with, so that I can build without reopening the contract or paying for LLM calls.
+9. As a reviewer, I want tests and schema checks to run on every pull request, so that I can approve a change without running it myself.
 
 ## Implementation Decisions
 

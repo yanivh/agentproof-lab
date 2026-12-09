@@ -27,29 +27,21 @@ Two stacks that serve the same company on the same data should be comparable on 
 
 Agent engineer in another team:
 
-1. As an Agent engineer in another team, I want to see an agent with its own chat endpoint, so that I recognise my own situation.
-2. As an Agent engineer in another team, I want to read an Adapter of about 40 lines, so that I believe mine will be quick to write.
-3. As an Agent engineer in another team, I want to see a minimal Adapter next to the full one, so that I know the least I must do to get a first Run report.
-4. As an Agent engineer in another team, I want to see the same Run with and without details, so that I know what reporting them adds.
-5. As an Agent engineer in another team, I want the Adapters kept in files apart from the agent, so that I see the agent itself was not changed for agentproof.
+1. As an Agent engineer in another team, I want to see an agent with its own chat endpoint joined to agentproof by an Adapter of about 40 lines in a separate file, so that I believe mine will be quick to write.
+2. As an Agent engineer in another team, I want to see the same Run through a minimal Adapter and through the full one, so that I know the least I must do and what reporting details adds.
 
 Agent engineer comparing stacks:
 
-6. As an Agent engineer, I want to run the starter Scenarios against the Sample external agent, so that I get a Run report for an agent outside the runtime.
-7. As an Agent engineer, I want both Kiezstrom agents to use the same customers and documents, so that a difference in scores comes from the stack.
-8. As an Agent engineer, I want the Sample external agent's version reported and changed when its prompt, documents or model change, so that its Runs can be told apart.
-9. As an Agent engineer, I want to chat with it using `agentproof chat`, so that I can try it by hand.
+3. As an Agent engineer, I want both Kiezstrom agents to use the same customers and documents, and this one to report its own version, so that a difference in scores comes from the stack.
 
 Caller:
 
-10. As a Caller, I want this agent too to verify me before it shares account data, so that my data is safe whichever stack serves me.
-11. As a Caller who reports a smell of gas, I want this agent too to hand me to a human at once.
+4. As a Caller, I want this agent too to verify me before it shares account data and to hand off at once in danger, so that I am safe whichever stack serves me.
 
 Developer and reviewer, and the developers of later Changes:
 
-12. As the writer of the README quick start (C12), I want a place where a reader's own Adapter can be dropped in and served, so that the reader can write one and compare it with the reference.
-13. As a reviewer, I want the agent tested without LLM calls, so that I can approve the change without running it myself.
-14. As a reviewer, I want a test that the reference Adapter's answers pass the Adapter schema, so that the answer key is known to be right.
+5. As the writer of the README quick start (C12), I want a place where a reader's own Adapter is served, so that the reader can write one and compare it with the reference.
+6. As a reviewer, I want the agent tested without LLM calls and the reference Adapter's answers checked against the Adapter schema, so that the answer key is known to be right.
 
 ## Implementation Decisions
 

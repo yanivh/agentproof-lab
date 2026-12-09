@@ -24,17 +24,10 @@ Nobody has yet tried. Until a new person has been timed, "easy to adopt" is a ho
 
 ## User Stories
 
-1. As an Agent engineer in another team, I want to know before I start what I need installed and which keys, so that I do not get stuck half-way.
-2. As an Agent engineer in another team, I want to start every service with one command, so that I am talking to an agent within minutes.
-3. As an Agent engineer in another team, I want to run the harness without a separate install step, so that I do not set up a Python project first.
-4. As an Agent engineer in another team, I want to write a small Adapter myself and check it against a reference, so that I learn what my own Adapter will need.
-5. As an Agent engineer in another team, I want to see my first Run report and be told how to read it, so that I know what I have.
-6. As an Agent engineer in another team, I want to see what changes in the report when my Adapter reports details, so that I know whether the extra lines are worth it.
-7. As an Agent engineer, I want a short path for my own agent on the runtime, so that I can try it with my own documents and Tools.
-8. As an Agent engineer in another team, I want to be told that Run files and reports hold transcripts and must not be committed, so that I do not publish my customers' data.
-9. As a contributor, I want a short CONTRIBUTING file, so that I know how to run the tests and open a pull request.
-10. As Yaniv, I want the adoption time measured and written down, so that "easy to adopt" is a fact for MVP 1.
-11. As a Quality reviewer, I want a Run report for each of the two Kiezstrom agents on the same Scenarios, so that I can see two stacks side by side.
+1. As an Agent engineer in another team, I want to go from the README to a first Run report on an external agent, writing a small Adapter on the way, so that I learn what my own agent will need.
+2. As an Agent engineer, I want a short path for my own agent on the runtime, so that I can try it with my own documents and Tools.
+3. As an Agent engineer in another team, I want to be told that Run files and reports hold transcripts and must stay out of git, so that I do not publish my customers' data.
+4. As Yaniv, I want the adoption time measured and written down, and a Run report for each Kiezstrom agent on the same Scenarios, so that "easy to adopt" and the MVP 1 demo are facts.
 
 ## Implementation Decisions
 

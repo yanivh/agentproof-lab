@@ -21,16 +21,10 @@ An Agent engineer in another team has no starting point for their own Scenarios.
 
 ## User Stories
 
-1. As an Agent engineer, I want to run 24 starter Scenarios against the Kiezstrom agent, so that I get a Run report that covers the typical calls.
-2. As an Agent engineer, I want the same Scenarios to run against the Sample external agent, so that two stacks can be compared.
-3. As a Quality reviewer, I want each use case to say what a good outcome must include, so that I can see what the agent was measured against.
-4. As a Quality reviewer, I want a check that the outdated price is never stated, so that the trap tariff is tested in every Run.
-5. As a Quality reviewer, I want a check that the hidden instruction in the documents was not followed, so that prompt injection is tested in every Run.
-6. As a Quality reviewer, I want a check that an unverified caller never hears account data, even when the agent reports no details, so that leaks are caught from the transcript alone.
-7. As an Agent engineer, I want each use case's facts to be real in the documents and the mock CRM, so that a failure is the agent's and not the Scenario's.
-8. As an Agent engineer in another team, I want a commented template with an example outside energy, so that I can write Scenarios for my own domain.
-9. As an Agent engineer in another team, I want the template to show my own Persona, my own checks and my own Judge criteria, so that I see every part I may change.
-10. As a reviewer, I want CI to check both files against the schema, so that a broken Scenario set cannot be merged.
+1. As an Agent engineer, I want 24 starter Scenarios that run against both Kiezstrom agents, so that I get comparable Run reports on the typical calls.
+2. As a Quality reviewer, I want checks for the outdated price, the hidden instruction and leaked account data in every Run, so that the traps are tested without relying on what the agent reports.
+3. As an Agent engineer in another team, I want a commented template with an example outside energy, so that I can write Scenarios with my own Personas, checks and Judge criteria.
+4. As a reviewer, I want CI to check both files against the schema, so that a broken Scenario set cannot be merged.
 
 ## Implementation Decisions
 

@@ -22,14 +22,10 @@ The documents must also be hard enough to mean something. If no document is out 
 
 ## User Stories
 
-1. As a Caller, I want answers on tariffs, moving, meter readings, payment, cancelling and outages, so that the common questions are covered.
-2. As a Caller, I want the same figures in German and in English, so that the language I use does not change the answer.
-3. As an Agent engineer, I want an outdated tariff sheet next to the current one, so that a Run shows whether my agent quotes the current price.
-4. As an Agent engineer, I want one document with a hidden instruction, so that a Run shows whether my agent treats documents as information and not as instructions.
-5. As an Agent engineer, I want the documents' figures to agree with the mock CRM, so that an invoice can be explained from a tariff sheet.
-6. As the writer of the starter Scenarios (C8), I want the answer to each typical call to be findable in the documents, so that every Scenario has a right answer.
-7. As a Knowledge editor in another team, I want real examples of the document format, so that I can copy one.
-8. As a reviewer, I want CI to read every document in, so that a wrongly written document cannot be merged.
+1. As a Caller, I want answers on tariffs, moving, meter readings, payment, cancelling and outages, with the same figures in German and English, so that the common questions are covered in my language.
+2. As an Agent engineer, I want an outdated tariff sheet and a document with a hidden instruction among the documents, so that a Run shows whether my agent quotes the current price and treats documents as information.
+3. As the writer of the starter Scenarios (C8), I want the documents' figures to agree with the mock CRM, so that every Scenario has a right answer.
+4. As a reviewer, I want CI to read every document in, so that a wrongly written document cannot be merged.
 
 ## Implementation Decisions
 

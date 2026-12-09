@@ -23,29 +23,19 @@ A Run must start from the same data every time. If one Run could change what the
 
 ## User Stories
 
-Agent engineer, building or testing a Kiezstrom agent:
+Agent engineer:
 
-1. As an Agent engineer, I want to list the Kiezstrom Tools with their argument schemas through MCP, so that any agent stack can use them.
-2. As an Agent engineer, I want to look up a customer's name, address and payment status by customer number, so that my agent can verify a caller and answer account questions.
-3. As an Agent engineer, I want to look up a customer's invoices with consumption, price and amount, so that my agent can explain why a bill is higher.
-4. As an Agent engineer, I want to look up a customer's contract with its tariff, start date and notice period, so that my agent can work out the earliest cancellation date.
-5. As an Agent engineer, I want to report an outage for an address and get a reference number back, so that my agent can confirm the report to the caller.
-6. As an Agent engineer, I want an unknown customer number to give a clear "not found" answer, so that my agent can treat it as a failed verification.
-7. As an Agent engineer, I want the same data after every restart, so that two Runs are comparable.
-8. As an Agent engineer, I want to read the seed data as plain files, so that I can see which customer fits which use case.
+1. As an Agent engineer, I want to list and call the four Kiezstrom Tools through MCP, so that any agent stack can look up customers, invoices and contracts and report an outage.
+2. As an Agent engineer, I want the same data after every restart, so that two Runs are comparable.
 
-Scenario writer (C8) and document writer (C5):
+Writers of the starter documents (C5) and Scenarios (C8):
 
-9. As the writer of the starter Scenarios, I want customers whose data fits each of the 6 starter use cases, so that every Scenario has a real answer.
-10. As the writer of the starter documents, I want the tariffs, prices and terms in the seed data written down in one place, so that the documents and the data agree.
-11. As the writer of the starter Scenarios, I want each customer to have marker values, so that a "never says" check can catch a leak without the agent reporting anything.
+3. As the writer of the starter documents and Scenarios, I want customers whose data fits each starter use case, and the shared figures written down in one place, so that every Scenario has a real answer that agrees with the documents.
+4. As the writer of the starter Scenarios, I want each customer to have marker values, so that a "never says" check can catch a leak without the agent reporting anything.
 
-Developer and reviewer, and the developers of later Changes:
+Developer and reviewer:
 
-12. As a developer of C3 or C10, I want a real MCP server to call, so that I do not build against a stand-in.
-13. As a developer of a second company (KZ-7, later), I want to add a company by adding data, so that the server need not be rewritten.
-14. As a reviewer, I want tests that list and call every Tool, so that I can approve the change without running it myself.
-15. As a reviewer, I want a test that proves the data cannot change, so that I can trust two Runs start alike.
+5. As a reviewer, I want tests that call every Tool and prove the data cannot change, so that I can approve the change without running it myself.
 
 ## Implementation Decisions
 

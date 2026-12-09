@@ -29,34 +29,22 @@ An Agent engineer cannot see which passages the agent was given, or which were h
 
 Caller:
 
-1. As a Caller, I want the agent's answer to come from Kiezstrom's documents and name the document, so that I can trust it.
-2. As a Caller, I want the current price, not last year's, so that I am not misled.
-3. As a Caller who writes in English, I want an answer even when the document exists only in German, so that my language does not limit what I can ask.
-4. As a Caller, I want the agent to say when the documents do not cover my question, so that I do not get an invented answer.
+1. As a Caller, I want answers that come from Kiezstrom's documents, name the document and give the current price, not last year's, so that I can trust them.
+2. As a Caller, I want an answer even when the document exists only in the other language, so that my language does not limit what I can ask.
 
 Knowledge editor:
 
-5. As a Knowledge editor, I want to write a document as a plain Markdown file with a short header, so that I need no special tool.
-6. As a Knowledge editor, I want a new tariff sheet to replace the old one just by giving it the same Subject and a newer valid-from date, so that I never have to edit or delete the old file.
-7. As a Knowledge editor, I want a document without a Subject to be rejected with a message that names the file, so that I notice at once.
-8. As a Knowledge editor, I want a warning when a Subject is used by only one document, so that I catch a misspelt Subject.
-9. As a Knowledge editor, I want German and English versions of a document to be handled apart, so that a newer English sheet does not hide the German one.
+3. As a Knowledge editor, I want a new document to replace an old one just by having the same Subject and a newer valid-from date, so that I never have to edit or delete the old file.
+4. As a Knowledge editor, I want a wrongly written document rejected with a message that names the file and the field, so that I notice at once.
 
 Agent engineer:
 
-10. As an Agent engineer, I want to switch Knowledge search on in the Agent definition by naming a folder, a company and an embedding model, so that my own documents work like Kiezstrom's.
-11. As an Agent engineer, I want the sources of each answer in the turn record and the Adapter details, so that I can explain an answer afterwards.
-12. As an Agent engineer, I want to see which passages were filtered out as superseded, so that I can see the trap was handled by code.
-13. As an Agent engineer, I want the time of each search stage recorded, so that I know where time goes before voice needs it.
-14. As an Agent engineer, I want documents read in again only when they changed, so that starting the runtime is quick and I do not pay for embeddings twice.
-15. As an Agent engineer, I want a changed document or embedding model to give a new Agent version, so that a knowledge change is tested like any other change.
+5. As an Agent engineer, I want the sources of each answer, the passages filtered out as superseded and the time of each search stage recorded, so that I can explain an answer afterwards.
 
 Developer and reviewer, and the developers of later Changes:
 
-16. As the writer of the starter documents (C5), I want the document format fixed and written down, so that I can write the documents before the search is built.
-17. As a developer of MVP 2, I want upcoming documents, the As-of date and a reranking step to fit in without changing how the Skill is called, so that the agent and the Agent definition stay as they are.
-18. As a developer, I want Knowledge search behind a small interface, so that another store can replace SQLite later.
-19. As a reviewer, I want a test with two sheets on the same Subject that returns only the newer one, so that I can trust the recency rule without running it myself.
+6. As the writer of the starter documents (C5), I want the document format fixed and written down, so that I can write the documents before the search is built.
+7. As a reviewer, I want a test with two sheets on the same Subject that returns only the newer one, so that I can trust the recency rule without running it myself.
 
 ## Implementation Decisions
 

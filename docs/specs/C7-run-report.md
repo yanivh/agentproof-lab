@@ -30,30 +30,18 @@ The report has to travel: attached to a pull request or an email, opened by some
 
 Quality reviewer:
 
-1. As a Quality reviewer, I want one sentence at the top that says how the Run went, so that I know at once whether to look closer.
-2. As a Quality reviewer, I want to see which Agent version was run and whether the agent confirmed it, so that I sign off on the right thing.
-3. As a Quality reviewer, I want the failed Scenarios listed first, each with a one-line reason, so that I start with the problems.
-4. As a Quality reviewer, I want "not checked" to look clearly different from "passed", so that I never count silence as success.
-5. As a Quality reviewer, I want to see that no account data was shared before Caller verification, and how many attempts the runtime refused, so that I can judge the risk.
-6. As a Quality reviewer, I want to open the report from an email without installing anything, so that I can review it anywhere.
-7. As a Quality reviewer who uses a screen reader, I want the matrix's content as a real table and every state in words, so that I get the same information as everyone else.
+1. As a Quality reviewer, I want one sentence at the top that says how the Run went, with the Agent version and whether the agent confirmed it, so that I know at once what I am signing off on.
+2. As a Quality reviewer, I want "not checked" to look clearly different from "passed", so that I never count silence as success.
+3. As a Quality reviewer, I want to open the report from an email with nothing installed, and to read every state in words, so that I can review it anywhere, with a screen reader too.
 
 Agent engineer:
 
-8. As an Agent engineer, I want each failed Scenario to link to its transcript with the failing turn marked, so that I see the cause in one step.
-9. As an Agent engineer, I want the Tool calls, sources and time taken under each agent turn, so that I can explain the answer.
-10. As an Agent engineer, I want to see which superseded passages were filtered out, so that I can see how the trap tariff was handled.
-11. As an Agent engineer, I want the pass rate of each check across the Run, so that I see which kind of check fails most.
-12. As an Agent engineer, I want the transcripts of passed Scenarios too, so that I can read a good conversation next to a bad one.
-13. As an Agent engineer, I want the cost of the Run by role, so that I know what a Run costs.
-14. As an Agent engineer, I want to build the report again from an old Run file, so that I get the current layout without paying for a new Run.
-15. As an Agent engineer in another team, I want the report for my agent to show plainly which checks could not run because my Adapter reports no details, so that I know what reporting them would add.
+4. As an Agent engineer, I want each failed Scenario to link to its transcript with the failing turn marked, and the Tool calls, sources and filtered passages under each turn, so that I see the cause in one step.
+5. As an Agent engineer, I want to build the report again from an old Run file, so that I get the current layout without paying for a new Run.
 
-Developer and reviewer, and the developers of later Changes:
+Developer and reviewer:
 
-16. As a developer of version comparison (EV-8, MVP 2), I want the report built in sections, so that a comparison section can be added.
-17. As a developer, I want the report built from the Run file alone, so that it can be developed against hand-made Run files before C6 is finished.
-18. As a reviewer, I want a test that the report contains no script and loads nothing from the network, so that I can trust it is safe to open and to send.
+6. As a reviewer, I want a test that the report contains no script and loads nothing from the network, so that I can trust it is safe to open and to send.
 
 ## Implementation Decisions
 

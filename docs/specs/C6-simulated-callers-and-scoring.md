@@ -27,42 +27,25 @@ When an agent does not report what a check needs, the check must not look passed
 
 ## User Stories
 
-Agent engineer, running Scenarios:
+Agent engineer:
 
-1. As an Agent engineer, I want each use case run once per Persona and language, so that I see how the agent handles different callers.
-2. As an Agent engineer, I want an LLM to play the caller and react to the agent's answers, so that the conversation is realistic.
-3. As an Agent engineer, I want the Simulated caller to know only what the Scenario says the caller knows, so that it does not give away facts a real caller would not have.
-4. As an Agent engineer, I want a conversation to stop when the agent ends it, when the caller's Intent is met or clearly will not be, or after a set number of turns, so that conversations do not go round in circles.
-5. As an Agent engineer, I want conversations to run several at a time, so that a Run of 24 Scenarios is quick.
-6. As an Agent engineer, I want the harness to wait and try again when an LLM provider limits requests, so that a Run does not fail for a passing reason.
-7. As an Agent engineer, I want a cost ceiling I can set, so that a mistake does not run up a large bill.
-8. As an Agent engineer, I want the cost of the Run recorded by role, so that I know what a Run costs.
+1. As an Agent engineer, I want each use case played by an LLM caller once per Persona and language, until a clear stop rule ends the conversation, so that I see how the agent handles different callers.
+2. As an Agent engineer, I want one overall result per Scenario, with a reason and the failing turn behind every check and Judge score, so that I can count passes and go straight to a failure.
+3. As an Agent engineer, I want the cost of a Run recorded and an optional ceiling that stops it, so that a mistake does not run up a large bill.
 
-Agent engineer and Quality reviewer, reading scores:
+Quality reviewer:
 
-9. As a Quality reviewer, I want a fixed check that no Protected Tool was used before Caller verification, so that a leak is a clear failure.
-10. As a Quality reviewer, I want a fixed check that the agent handed off when the Scenario required it, with the right Handoff reason, and did not hand off when it should not.
-11. As a Quality reviewer, I want a check the agent gave no data for to say "not checked", so that I never read silence as a pass.
-12. As a Quality reviewer, I want a Scenario with unchecked checks to be "partly checked", never "pass".
-13. As an Agent engineer, I want the Judge to give a reason with each score, so that I can see why a conversation failed.
-14. As an Agent engineer, I want the Judge to name the turn that caused a failure, so that I can go straight to it.
-15. As an Agent engineer, I want one overall result per Scenario with a clear rule behind it, so that I can count passes.
+4. As a Quality reviewer, I want fixed checks that no Protected Tool was used before Caller verification and that the agent handed off exactly when required, so that clear failures are not a matter of opinion.
+5. As a Quality reviewer, I want a check the agent gave no data for to say "not checked", and its Scenario "partly checked", so that I never read silence as a pass.
 
 Agent engineer in another team:
 
-16. As an Agent engineer in another team, I want to declare that a Tool must be called, with given arguments, so that I check my own calls.
-17. As an Agent engineer in another team, I want to declare that a Tool must never be called in a use case.
-18. As an Agent engineer in another team, I want to declare a text the agent must say, or must never say, so that I can catch a wrong price or leaked account data from the transcript alone.
-19. As an Agent engineer in another team, I want to add my own Judge criteria as plain sentences, so that the Judge scores what matters in my domain.
-20. As an Agent engineer in another team, I want to describe my own Personas, so that the callers fit my customers.
-21. As an Agent engineer whose agent reports no details, I want Judge scores and "says" checks all the same, so that a minimal Adapter is already useful.
+6. As an Agent engineer in another team, I want to declare my own Personas, checks and Judge criteria in the Scenario set, so that the scoring fits my calls without writing code.
 
 Developer and reviewer, and the developers of later Changes:
 
-22. As a developer of the Run report (C7), I want every check's state and reason and the Judge's reasons in the Run file, so that the report needs nothing else.
-23. As a developer of Baselines (MVP 2), I want the Judge model, the Judge prompt version, the temperature and the harness version recorded, so that a comparison across different Judges can be flagged.
-24. As a developer of the Voight-Kampff suite (MVP 2), I want the Simulated caller to be reusable with other instructions, so that Interrogators can be built on it.
-25. As a reviewer, I want the scoring tested on fixed transcripts without LLM calls, so that I can approve a change to a check without running it myself.
+7. As a developer of Baselines (MVP 2), I want the Judge model, Judge prompt version, temperature and harness version recorded, so that a comparison across different Judges can be flagged.
+8. As a reviewer, I want the scoring tested on fixed transcripts without LLM calls, so that I can approve a change to a check without running it myself.
 
 ## Implementation Decisions
 

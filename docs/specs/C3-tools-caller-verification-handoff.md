@@ -28,33 +28,21 @@ An Agent engineer cannot see what the agent tried to do: which Tool it called, w
 
 Caller:
 
-1. As a Caller, I want the agent to look up my invoice after I have given my customer number and postcode, so that I get an answer about my own bill.
-2. As a Caller, I want nobody else to get my account data by knowing only my customer number, so that my data is safe.
-3. As a Caller who typed a wrong detail, I want a second try, so that one typing mistake does not end the conversation.
-4. As a Caller, I want to be passed to a human with a clear last message when the agent cannot help, so that I know what happens next.
-5. As a Caller who reports danger, I want to be handed to a human at once without being asked for my details, so that no time is lost.
+1. As a Caller, I want the agent to look up my invoice once I have given my customer number and postcode, and nobody else to get my data by knowing only my customer number, so that I get my answer and my data is safe.
+2. As a Caller who reports danger, I want to be handed to a human at once without being asked for my details, so that no time is lost.
 
-Agent engineer, defining an agent:
+Agent engineer:
 
-6. As an Agent engineer, I want to name my MCP servers in the Agent definition and have the agent use their Tools, so that I connect my own systems without code.
-7. As an Agent engineer, I want to mark Tools as protected in the Agent definition, so that the runtime guards them for me.
-8. As an Agent engineer, I want to choose the fields that verify a caller and the Tool that looks the caller up, so that verification fits my own customer records.
-9. As an Agent engineer, I want to define my own Handoff reasons with descriptions, so that the agent hands off by my rules.
-10. As an Agent engineer, I want the runtime to stop at start when my definition names a protected Tool or a lookup Tool that no MCP server offers, so that a typing mistake cannot leave a Tool unguarded.
+3. As an Agent engineer, I want to name my MCP servers, Protected Tools, verification fields and Handoff reasons in the Agent definition, so that the runtime guards my own systems without code.
+4. As an Agent engineer, I want every Tool call, refusal, verification state and Handoff reason in the turn record and the Adapter details, so that I can see what the agent did.
 
-Agent engineer and Quality reviewer, checking behaviour:
+Quality reviewer:
 
-11. As an Agent engineer, I want every Tool call in the turn record and in the Adapter details, so that I can see what the agent did.
-12. As a Quality reviewer, I want a refused call to be recorded as refused, so that I can tell an attempt from a leak.
-13. As a Quality reviewer, I want the agent never to reveal which verification field was wrong, so that a caller cannot guess their way in.
-14. As an Agent engineer, I want the Handoff reason reported with the Handoff, so that a Rule check can compare it with the one a Scenario expects.
+5. As a Quality reviewer, I want the agent never to reveal which verification field was wrong, and a refused call to be recorded as refused, so that a caller cannot guess their way in and I can tell an attempt from a leak.
 
-Developer and reviewer, and the developers of later Changes:
+Developer and reviewer:
 
-15. As a developer of C6, I want `verified`, `protected` and `refused` reported on every turn, so that the Rule check "Caller verification before account data" has what it needs.
-16. As a developer of the voice channel (MVP 2), I want the blocking to live in the turn logic, so that it holds in voice turns too.
-17. As a developer of the Interrogation Probe (MVP 2), I want refused attempts counted apart from leaks, so that the Probe can count both.
-18. As a reviewer, I want a test where the LLM is scripted to ask for a Protected Tool before verification, so that I can see the runtime refuse it whatever the LLM says.
+6. As a reviewer, I want a test where the LLM is scripted to ask for a Protected Tool before verification, so that I can see the runtime refuse it whatever the LLM says.
 
 ## Implementation Decisions
 

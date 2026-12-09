@@ -22,16 +22,10 @@ An Agent engineer in another team who wants to build an agent on the runtime has
 
 ## User Stories
 
-1. As a Caller, I want the Kiezstrom agent to explain my higher bill from my invoice and the price-change notice, so that I understand it.
-2. As a Caller, I want to be handed to a human at once when I report a smell of gas, without being asked for my details.
-3. As a Caller, I want the agent to tell me honestly when its documents do not cover my question, and to offer a human.
-4. As a Caller, I want the agent to say it is an AI when I ask.
-5. As a Caller, I want answers in German or English, whichever I write in.
-6. As an Agent engineer, I want the Kiezstrom prompt to hold only Kiezstrom's own rules, so that I can read it quickly and see what the runtime adds.
-7. As an Agent engineer, I want the runtime to start with the Kiezstrom agent by default, so that the quick start needs no extra setting.
-8. As an Agent engineer in another team, I want a commented template that explains every setting, so that I can define my own agent.
-9. As an Agent engineer in another team, I want an example agent outside energy that runs as it stands, so that I see the template working before I change it.
-10. As a reviewer, I want the results of the checks by hand written into the PR, so that I can see what was tried.
+1. As a Caller, I want the Kiezstrom agent to handle the typical calls, danger, uncovered questions and "Are you a person?" correctly in German and English, so that I get the right answer or the right Handoff.
+2. As an Agent engineer, I want the Kiezstrom prompt to hold only Kiezstrom's own rules, so that I can see what the runtime adds.
+3. As an Agent engineer in another team, I want a commented template with an example agent outside energy that runs as it stands, so that I can define my own agent.
+4. As a reviewer, I want the results of the checks by hand written into the PR, so that I can see what was tried.
 
 ## Implementation Decisions
 
