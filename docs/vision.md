@@ -149,7 +149,7 @@ Components 1–6 are agentproof; Component 7 is the Reference agent.
 - **Purpose**: runs an agent from its Agent definition, by text or voice.
 - **Input** / **Output**: an Agent definition and caller turns / agent turns, Tool calls and sources.
 - **Functionalities**:
-  - **AR-1 Agent definitions** — agents defined in versioned files: prompt, Skills, Tools, guardrails, Handoff rules, supported languages.
+  - **AR-1 Agent definitions** — each agent defined in one Markdown file kept in git: prompt, Skills, Tools, guardrails, Handoff rules, supported languages (ADR-0005).
   - **AR-2 Text chat** — a person can talk to any Agent version over text.
   - **AR-3 AI disclosure** — the agent says it is an AI when asked and never claims to be a person (EU AI Act transparency).
   - **AR-4 Voice channel** — the same runtime serves voice turns.
@@ -397,7 +397,7 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 ##### Component Agent runtime
 
 - **Functionalities**:
-  - **AR-1 Agent definitions** — `kiezstrom-v1` as a versioned file.
+  - **AR-1 Agent definitions** — the Reference agent as `kiezstrom/agents/kiezstrom.md`; its versions are its git history (example in ADR-0005).
   - **AR-2 Text chat** — `agentproof chat <url>` on the command line; talks to any agent through the Adapter and shows sources, Tool calls and the Handoff reason under each answer. A web page follows in MVP 2, next to the browser call.
   - **AR-3 AI disclosure**.
 
