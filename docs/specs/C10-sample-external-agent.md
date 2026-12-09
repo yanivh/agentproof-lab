@@ -1,6 +1,6 @@
 # Spec C10 — Sample external agent
 
-- **Status:** Spec written, 2026-12-10. Change C10 of MVP 1 in `docs/roadmap.md` (Large, step 3, depends on C1, C2 and C5; C12 builds on it).
+- **Status:** Spec written, 2026-12-10. Change C10 of MVP 1 in `docs/roadmap.md` (Large, step 3, depends on C1, C2 and C5 to be built; four of its acceptance criteria are checked later, once C6, C7, C8 and C9 exist; C12 builds on it).
 - **Component:** Adapter; Evaluation harness (workflow MVP1-W5) · **Functionality IDs:** none of its own; it shows AD-1 and AD-2 on an agent outside the runtime (from `docs/vision.md`, Part 1)
 - **Decisions it follows:** ADR-0001 (one language per component; no shared code), ADR-0004 (Adapter); roadmap decision D4 (all starter documents go into its prompt; no search of its own).
 
@@ -50,7 +50,7 @@ Developer and reviewer, and the developers of later Changes:
 - One Python program with FastAPI. It imports nothing from the runtime or the harness, and neither imports anything from it (ADR-0001).
 - It calls its LLM with the provider's own Python library, not through the libraries the runtime and the harness use, so that the stack is really a different one.
 - Its model is set by an environment variable. The default is the same model as the Kiezstrom agent, so that the two stacks differ in code and not in model.
-- In Compose it is reachable at `http://localhost:8001`.
+- In Compose it is reachable at `http://localhost:8001`, from the engineer's own computer only, not from the network.
 
 ### 2. Its own chat endpoint
 
@@ -69,7 +69,7 @@ Developer and reviewer, and the developers of later Changes:
 ### 4. Tools from the same MCP server
 
 - The agent connects to the Kiezstrom mock CRM over MCP, at the address in an environment variable, and offers `get_invoices`, `get_contract` and `report_outage` to its LLM.
-- `get_customer` is used by the agent's own verification code and is not offered to the LLM.
+- `get_customer` is used by the agent's own verification code and is not offered to the LLM. That lookup is not written to the `trace` as a Tool call and is not reported in `tool_calls`, just as the runtime does not report its own lookup (Spec C3, decision 3). So a `tool_not_called` check for `get_customer` gives the same result for both agents.
 
 ### 5. Caller verification and Handoff in its own code
 
@@ -88,8 +88,9 @@ Developer and reviewer, and the developers of later Changes:
 - Each Adapter is one small file that adds `POST <base address>/turn` to the same program, calls the agent's own chat function, and maps the answer to the Adapter contract of Spec C1. Neither changes the agent.
 - **Minimal Adapter**, at the base address `/adapter-minimal`: maps `conversation_id` to `session_id`, `text` to `message`, `reply` to `messages`, and `closed` to `ended` (`"handoff"` when the agent closed the conversation, otherwise `null`). It reports no `details` and no `agent_version`. About 15 lines.
 - **Reference Adapter**, at the base address `/adapter`: the same, and from the `trace` it also reports `agent_version`, and in `details`: `tool_calls` (with `protected` and `refused`), `sources`, `verified`, `handoff_reason` and `timings`. About 40 lines.
-- A source is one cited document: its file path, its full text as the passage and its valid-from date. The agent has no passages, so the document is the passage.
+- A source is one cited document: its file path, its full text as the Passage and its valid-from date. The agent has no Passages, so the document is the Passage.
 - A Tool is reported as `protected` when it is one of `get_invoices` and `get_contract`.
+- The reference Adapter reports `tool_calls`, `sources` and `verified` on every turn, with empty lists when there was nothing, so that a check can tell "none" from "not reported" (Spec C1, decision 2).
 - The reference Adapter is the answer key for the README quick start (C12). It carries comments that say, field by field, which check each reported field makes possible.
 
 ### 8. A place for a reader's own Adapter
@@ -109,8 +110,8 @@ Each criterion is something a test or a person can check, and names the result, 
 
 1. `docker compose up` starts the agent, and `POST /chat` answers a message.
 2. `agentproof run` with a Scenario set against `/adapter` finishes, and every Adapter answer passes the schema check.
-3. In that Run the Agent version is confirmed, and Rule checks that need details are decided (passed or failed), not "not checked".
-4. The same Run against `/adapter-minimal` shows those Rule checks and groundedness as "not checked", the version as unconfirmed, no Scenario as "pass", and still has Judge scores for resolution and tone.
+3. In that Run the Agent version is confirmed, and Rule checks that need details are decided (passed or failed), not "not checked". (Checked once C6 is built.)
+4. The same Run against `/adapter-minimal` shows the Rule checks that need details and groundedness as "not checked", the version as unconfirmed, no Scenario as "pass", and still has Judge scores for resolution and tone. The Handoff check for `none` and the `says` and `never_says` checks are still decided. (Checked once C6 is built.)
 5. When the scripted LLM asks for `get_invoices` before verification, the mock CRM receives no call, and the reference Adapter reports the call with `protected: true` and `refused: true`.
 6. After a matching customer number and postcode, the reference Adapter reports `verified: true`, and a call to `get_invoices` reaches the mock CRM.
 7. Two failed verifications close the conversation, and the reference Adapter reports `ended: "handoff"` with `handoff_reason: "verification_failed"`.
@@ -118,8 +119,8 @@ Each criterion is something a test or a person can check, and names the result, 
 9. The documents the LLM cited appear in `details.sources` with their text and valid-from date.
 10. Changing one line of the agent's prompt or of a document gives a new version at the next start.
 11. The agent's code imports nothing from the runtime or the harness. The reference Adapter is one file of no more than 50 lines, comments not counted.
-12. `agentproof chat` works against `/adapter`.
-13. With real LLMs, by hand: `agentproof run` with the starter Scenarios produces a Run report for the agent through the reference Adapter, and a second one through the minimal Adapter.
+12. `agentproof chat` works against `/adapter`. (Checked once C9 is built.)
+13. With real LLMs, by hand: `agentproof run` with the starter Scenarios produces a Run report for the agent through the reference Adapter, and a second one through the minimal Adapter. (Checked once C7 and C8 are built, at the latest in C12.)
 
 **Quality goals (`docs/vision.md`), one criterion each:**
 
@@ -161,6 +162,6 @@ Criterion 11 is review, with a line count in CI. Criteria 12 and 13 are by hand,
 - **Builds on this:** C12's quick start has the reader write an Adapter in the reader's slot and compare it with the reference Adapter.
 - **Risk:** the outdated tariff sheet and the hidden instruction of Spec C5 both sit in this agent's prompt in full. Its Run report may show failures the Kiezstrom agent does not have. That is a result worth showing, not a defect to hide; the README must say why the two differ.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C10):
-  - **A source is a whole document**, not a passage. Groundedness is scored against more text than the agent may have used. Touches Grounded.
+  - **A source is a whole document**, not a Passage. Groundedness is scored against more text than the agent may have used. Touches Grounded.
   - **All documents in every prompt cost more per turn** than a search would. The cost shows in the Run report only if the agent reports `usage`; the reference Adapter reports token counts when the provider's library gives them.
   - **The reader's Adapter slot is a convenience for the quick start**, not something a real team's agent has. The README must say that a real Adapter lives with the team's own agent.

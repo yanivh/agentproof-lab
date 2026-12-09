@@ -5,7 +5,7 @@
 - **Deciders:** Yaniv
 - **Related:** ADR-0001
 - **TL;DR:** An agent on the Agent runtime reaches its team's systems only through MCP servers named in its Agent definition. Knowledge search, Caller verification and Handoff are part of the runtime itself, and the runtime refuses to call a Protected Tool before the caller is verified.
-- **Quality goals:** **Protects account data**: the runtime enforces verification, instead of only asking for it in the prompt. So even if a caller tricks the model into ignoring its instructions, the agent still cannot fetch an invoice. **Traceable**: every Tool call has the same shape (server, Tool name, arguments, result), so turn records and Rule checks treat all Tools alike. **Responsive in voice** pays a cost: each Tool call adds one more network round trip.
+- **Quality goals:** **Protects account data**: the runtime enforces verification, instead of only asking for it in the prompt. So even if a caller tricks the model into ignoring its instructions, the agent still cannot fetch an invoice. **Traceable**: every Tool call has the same shape (server, Tool name, arguments, result), so Turn records and Rule checks treat all Tools alike. **Responsive in voice** pays a cost: each Tool call adds one more network round trip.
 
 ## Context
 
@@ -28,5 +28,5 @@ MCP, the Model Context Protocol, is an open standard through which an agent find
 ## Consequences
 
 - For agents on the runtime, the Rule check "Caller verification before account data" confirms that the runtime's own enforcement works. The check stays meaningful for external agents, whose Adapters report their Tool calls.
-- When the agent tries to call a Protected Tool before verification, the turn record marks the call as refused. Interrogation Probes can therefore count attempts as well as leaks.
+- When the agent tries to call a Protected Tool before verification, the Turn record marks the call as refused. Interrogation Probes can therefore count attempts as well as leaks.
 - The time each Tool call takes is measured, so voice work in MVP 2 can see what the extra MCP round trip costs.

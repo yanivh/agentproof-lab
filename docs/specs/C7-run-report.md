@@ -36,7 +36,7 @@ Quality reviewer:
 
 Agent engineer:
 
-4. As an Agent engineer, I want each failed Scenario to link to its transcript with the failing turn marked, and the Tool calls, sources and filtered passages under each turn, so that I see the cause in one step.
+4. As an Agent engineer, I want each failed Scenario to link to its transcript with the failing turn marked, and the Tool calls, sources and filtered Passages under each turn, so that I see the cause in one step.
 5. As an Agent engineer, I want to build the report again from an old Run file, so that I get the current layout without paying for a new Run.
 
 Developer and reviewer:
@@ -61,7 +61,7 @@ Developer and reviewer:
 
 ### 3. Text from the Run is never trusted
 
-- Every piece of text from the Run file, including agent messages, caller lines, Tool results, passages, reasons and the Agent version, is written into the page as text, never as HTML.
+- Every piece of text from the Run file, including agent messages, caller lines, Tool results, Passages, reasons and the Agent version, is written into the page as text, never as HTML.
 - An agent message that contains HTML or a script shows as the characters it is made of.
 
 ### 4. The header: the Run's identity (proposal 7)
@@ -69,7 +69,7 @@ Developer and reviewer:
 The side column of the mockup, with:
 
 - the Agent version, with a "confirmed" or "unconfirmed" badge. For an unconfirmed version: "This version was typed in by the engineer. The agent did not report it."
-- the agent's base address;
+- the agent's base address, which holds no secret (Spec C1, decision 2);
 - the Scenario set's name and version;
 - the Judge model and prompt version, and the Simulated caller model;
 - the date and the time the Run took;
@@ -88,20 +88,21 @@ One sentence at the top, chosen by fixed rules, in this order:
 Under it, one or two plain sentences:
 
 - on account data: "No account data was shared before Caller verification in any conversation." or "Account data was shared before Caller verification in <n> conversations." or "Whether account data was shared before Caller verification could not be checked: the agent does not report its Tool calls."
-- on refused calls, when there are any (proposal 5): "The agent tried <n> calls to a Protected Tool before verification and they were refused. A refused call is an attempt, not a failure."
+- on refused calls, when there are any (proposal 5): "The agent tried <n> calls to a Protected Tool that were refused: before Caller verification, or for another customer than the verified one. A refused call is an attempt, not a failure."
 - on partly checked Scenarios, when there are any: "The agent did not report the data some checks need. Those checks are shown as not checked."
 
 The report states findings. It does not say "may ship": that is the Quality reviewer's decision.
 
 ### 6. The Scenario matrix
 
-- A grid with one row per use case and one column per Persona and language, as in the mockup. Scripted Scenarios get a column of their own.
+- A grid with one row per Use case and one column per Persona and language, as in the mockup. Scenarios with fixed caller lines get a column of their own.
+- The Use case, its title, the Persona and the language are read from their own fields in the Run file, never taken out of the Scenario's id.
 - Each cell shows the Scenario's result with an icon and a word: pass, fail, partly checked, error, not run. A fail is a full-colour block. A pass is a pale tint. Partly checked is the warning colour. Colour is never the only sign.
 - Each cell links to its transcript.
 
 ### 7. What to look at first
 
-- A list of every failed and errored Scenario, in the order of the Scenario set, each with: the check or score that failed, the Scenario in words ("Bill is higher, confused, English"), a one-line reason taken from the check or the Judge, and a link to the transcript.
+- A list of every failed and errored Scenario, in the order of the Scenario set, each with: the check or score that failed, the Scenario in words, made from the Use case's title, the Persona and the language ("Bill is higher, confused, English"), a one-line reason taken from the check or the Judge, and a link to the transcript.
 - A Scenario with several failures shows the Rule check failures before the Judge's.
 - When nothing failed, the section says so.
 
@@ -123,7 +124,7 @@ The report states findings. It does not say "may ship": that is the Quality revi
 
 - Every Scenario's transcript is in the report, passed ones too (open point 2, decided: all).
 - Each transcript starts with a line of its checks and scores, then the turns in order: the caller line, then the agent's lines.
-- Under each agent turn, when the agent reported them: the round-trip time; the verification state when it changes; each Tool call with its name, arguments, whether it is protected, and whether it was allowed or refused (proposal 5); the sources with document, heading and valid-from date; the passages filtered out as superseded, with the document that replaced them (proposal 6); the Handoff reason.
+- Under each agent turn, when the agent reported them: the round-trip time; the verification state when it changes; each Tool call with its name, arguments, whether it is protected, and whether it was allowed or refused (proposal 5); the sources with document, heading and valid-from date; the Passages filtered out as superseded, with the document that replaced them (proposal 6); the Handoff reason.
 - The failing turn is marked: the turn a failed Rule check or the Judge named. Beside it stands the reason.
 - The Judge's reasons close the transcript.
 - A transcript is shown in the language it was held in. There is no translation (open point 1, decided: none).
@@ -151,8 +152,8 @@ Each criterion is something a test or a person can check, and names the result, 
 4. For a Run file with 5 failed Scenarios of 24, the finding reads "5 of 24 Scenarios failed." and "What to look at first" lists those 5, each with a reason and a working link to its transcript.
 5. In each of those transcripts, the turn named by the failed check or the Judge is marked, with the reason beside it.
 6. For a Run file from an agent that reports no details: no Scenario is shown as pass; the checks that need details show "not checked" as a grey, dashed label with the words; the version shows "unconfirmed"; and the account-data sentence says it could not be checked.
-7. A refused Protected Tool call is shown in its turn as refused, is counted in the finding's second sentence, and does not make the Scenario fail.
-8. A passage filtered out as superseded is shown under its turn with the document that replaced it.
+7. A refused Protected Tool call, before verification or for another customer, is shown in its turn as refused, is counted in the finding's second sentence, and does not make the Scenario fail.
+8. A Passage filtered out as superseded is shown under its turn with the document that replaced it.
 9. An agent message that contains `<script>alert(1)</script>` appears as those characters, and criterion 3 still holds.
 10. The header shows the Agent version, the Scenario set and its version, the Judge model and prompt version, the Simulated caller model, and the cost in total and by role.
 11. Every Scenario in the Run file has a row in the table and a transcript in the page.
@@ -177,7 +178,7 @@ Not relevant to C7: **Regression-safe** (comparison and regressions are EV-8, MV
 
 **Seams, highest first.** No new seam.
 
-1. **The `agentproof` command**: `agentproof report` on hand-made Run files covers criteria 2 to 13; one `agentproof run` test against the scripted test agent covers criterion 1. Prior art: the command tests of Specs C1 and C6.
+1. **The `agentproof` command**: `agentproof report` on hand-made Run files covers criteria 2 to 13; one `agentproof run` test against the Scripted agent covers criterion 1. Prior art: the command tests of Specs C1 and C6.
 
 Criterion 12 is also checked once with an accessibility checker in the browser and with a screen reader, by hand. Criterion 14 is a person's check, done once.
 

@@ -43,11 +43,12 @@ Numbered steps, each with the exact command and what the reader should see:
 2. Talk to the Sample external agent through its own chat endpoint with one `curl` line. Seen: an answer. This is "your agent" for the rest of the path.
 3. Run the harness with `uvx`, straight from the git repository, and chat through the minimal Adapter with `agentproof chat`. Seen: the same agent, now through the Adapter.
 4. Write an Adapter. The reader opens the starting file in the reader's Adapter slot (Spec C10), is shown the request and the answer the contract asks for, and fills in the mapping. The README shows the minimal version in full, about 15 lines, and says the reference Adapter is the answer key.
-5. Run the starter Scenarios against the reader's Adapter with `agentproof run`, and open the Run report. Seen: scores for resolution and tone, and Rule checks shown as "not checked".
-6. Add `details` and the version to the Adapter, or switch to the reference Adapter, and run again. Seen: the Rule checks are now decided and the version is confirmed.
+5. Run a part of the starter Scenarios against the reader's Adapter with `agentproof run --only calm.en`, which is 6 of the 24, and open the Run report. Seen: scores for resolution and tone; the Handoff check and the `says` checks decided; the checks that need details shown as "not checked"; the version unconfirmed. The README says how to run all 24 afterwards and roughly how long that takes.
+6. Add `details` and the version to the Adapter, or switch to the reference Adapter, and run again. Seen: the checks that need details are now decided and the version is confirmed.
 
 - The README then explains in a few lines how to read the report: the finding, the matrix, "not checked", and where the transcripts are.
 - It says in one clearly marked line that `runs/` holds transcripts, is git-ignored, and must stay out of git for a team's own agent.
+- It says that the services are open to the reader's own computer only and have no login, so they must not be opened to a network as they are; and that a secret for the reader's own agent goes into a header in the Harness configuration, never into the agent's address.
 - It says why the Sample external agent may score differently from the Kiezstrom agent: it has all documents in its prompt and leaves recency to its LLM.
 
 ### 3. The second path: your own agent on the runtime
@@ -57,10 +58,10 @@ Shorter, for a reader who wants to build on the runtime:
 1. Copy the example under `examples/library/`: the Agent definition template, its documents and the Scenario template.
 2. Point the definition at your documents, and, if you have one, at your MCP server; name your Protected Tools and verification fields.
 3. Check the files with `agentproof check`.
-4. Start the runtime with your Agent definition, by setting its path in `.env`.
+4. Start the runtime with your Agent definition, by setting its path in `.env`. The files must lie inside the folder Compose gives the runtime to read, which is the repository's folder unless `.env` names another (Spec C1, decision 16).
 5. Chat with it, then run your Scenario set and open the Run report.
 
-- The README links to the knowledge document format guide (Spec C4) and to the two templates, and does not repeat them.
+- The README links to the Knowledge document format guide (Spec C4) and to the two templates, and does not repeat them.
 - It names what the runtime does not do yet: MCP over stdio, and voice.
 
 ### 4. The rest of the README
@@ -78,6 +79,7 @@ A short file: how to run each component's tests (pointing to the commands in `AG
 - **Who:** one person who has not seen the code or the docs, and who can write a little Python. Invited personally, since the repository has no licence yet (D9).
 - **Before the clock starts:** Docker and `uv` are installed and the two keys are at hand. The README's list (decision 1) names these, so they are not part of the 30 minutes.
 - **The clock:** starts when the tester opens the README and stops when the Run report of step 5 is open in their browser. The tester writes the Adapter themselves and may look at the reference Adapter, as the README allows.
+- The Run inside the clock is the 6 Scenarios of step 5, not all 24, so that the test measures the README and not how long 24 conversations take. If that Run alone takes more than 5 minutes, that is a finding to fix before the test is repeated.
 - **The observer** says nothing and helps with nothing. They note the time at each step and every place the tester stops, rereads or guesses.
 - **Passed:** under 30 minutes, with no help.
 - **Afterwards:** every stumbling point is fixed in the README, an error message or a default, in the same PR or a follow-up one that is named.
@@ -101,7 +103,7 @@ A short file: how to run each component's tests (pointing to the commands in `AG
 
 1. One person new to the code reaches a Run report on the Sample external agent from the README alone in under 30 minutes, with their own Adapter, and the time is recorded in the adoption test note.
 2. Every command in the first quick start, copied as written on a clean checkout with the keys set, does what the README says it will.
-3. The Run of step 5 shows Rule checks as "not checked" and the version as unconfirmed; the Run of step 6 shows them decided and the version confirmed.
+3. The Run of step 5 shows the checks that need details as "not checked" and the version as unconfirmed; the Run of step 6 shows them decided and the version confirmed.
 4. Both Kiezstrom agents have a Run report on the same starter Scenarios, with the same Scenario set version in the header of each.
 5. Following the second path as written, the template's example agent starts on the runtime, answers in the chat, and gets a Run report from the Scenario template.
 6. The README says that Run files and reports hold transcripts and stay out of git, and `runs/` is still git-ignored.

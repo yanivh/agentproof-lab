@@ -8,7 +8,7 @@ This is a short Spec, because C9 is a Small change.
 
 ## Problem Statement
 
-A person cannot talk to an agent. After C1 the only way to send a caller line is a scripted Scenario set, so an Agent engineer cannot try a question, follow up on the answer, or see what the agent did to produce it.
+A person cannot talk to an agent. After C1 the only way to send a caller line is a Scenario set with fixed caller lines, so an Agent engineer cannot try a question, follow up on the answer, or see what the agent did to produce it.
 
 The chat must work for any agent, not only for agents on the runtime. Otherwise an engineer in another team has no quick way to see whether their Adapter works.
 
@@ -24,7 +24,7 @@ The chat must work for any agent, not only for agents on the runtime. Otherwise 
 
 1. As an Agent engineer, I want to chat with any agent from the terminal and see its sources, Tool calls, verification state and Handoff reason under each answer, so that I can try a change in seconds and see what the agent did.
 2. As an Agent engineer in another team, I want the same command to work with my own Adapter and to name a wrong field in its answer, so that I can test the Adapter before a Run.
-3. As a reviewer, I want the chat tested against the scripted test agent, so that I can approve it without an LLM.
+3. As a reviewer, I want the chat tested against the Scripted agent, so that I can approve it without an LLM.
 
 ## Implementation Decisions
 
@@ -42,7 +42,7 @@ Shown only when the agent reported it, each on its own indented line, in this or
 - `verified` — once, in the turn in which verification first shows as true.
 - `tool` — one line per Tool call: its name, its arguments, and `refused` or the time it took. A Protected Tool is marked `protected`. Results are not printed, because they can be long; `--results` prints them.
 - `source` — one line per source: the document, the heading and the valid-from date.
-- `filtered` — one line per passage filtered out as superseded, with the document that replaced it.
+- `filtered` — one line per Passage filtered out as superseded, with the document that replaced it.
 - `handoff` — the Handoff reason.
 - The round-trip time of the turn.
 
@@ -67,7 +67,7 @@ When the agent reports no `details` at all, the first answer is followed once by
 
 ### 6. Nothing is stored
 
-- A chat writes no Run file and no transcript. The runtime still writes its own turn records for its own agents.
+- A chat writes no Run file and no transcript. The runtime still writes its own Turn records for its own agents.
 
 ### 7. Modules touched (described, not as file paths)
 
@@ -77,14 +77,14 @@ When the agent reports no `details` at all, the first answer is followed once by
 
 ## Acceptance criteria
 
-1. `agentproof chat` against the scripted test agent sends each typed line and prints the agent's lines.
-2. Sources, Tool calls (with `protected` and `refused`), filtered passages, the verification state and the Handoff reason are shown under the answer when the agent reports them.
+1. `agentproof chat` against the Scripted agent sends each typed line and prints the agent's lines.
+2. Sources, Tool calls (with `protected` and `refused`), filtered Passages, the verification state and the Handoff reason are shown under the answer when the agent reports them.
 3. Against an agent that reports no details, the answers are shown, with the one-line note of decision 2, and nothing else.
 4. With `--plain`, only the agent's lines are shown.
 5. When the agent returns `ended: "handoff"`, the chat prints the reason and exits with code 0.
 6. With no agent at the address, the chat prints the "Cannot reach the agent" message and exits with code 1.
 7. An answer with a wrong field is reported with the field named, and the chat goes on.
-8. A header named in the harness configuration is sent with every turn.
+8. A header named in the Harness configuration is sent with every turn.
 9. By hand: the same command chats with the Kiezstrom agent on the runtime and, once C10 is built, with the Sample external agent.
 
 **Quality goals (`docs/vision.md`), one criterion each:**
@@ -99,11 +99,11 @@ Not relevant to C9: **Grounded**, **Regression-safe** (the chat scores nothing),
 
 ## Testing Decisions
 
-**What makes a good test here.** A test runs the command with typed lines fed in, against the scripted test agent, and reads what is printed and the exit code. It checks which facts are shown, not the exact layout.
+**What makes a good test here.** A test runs the command with typed lines fed in, against the Scripted agent, and reads what is printed and the exit code. It checks which facts are shown, not the exact layout.
 
 **Seams, highest first.** No new seam.
 
-1. **The `agentproof` command against the scripted test agent**: criteria 1 to 8. Prior art: the `agentproof run` tests of Spec C1.
+1. **The `agentproof` command against the Scripted agent**: criteria 1 to 8. Prior art: the `agentproof run` tests of Spec C1.
 
 Criterion 9 is by hand.
 

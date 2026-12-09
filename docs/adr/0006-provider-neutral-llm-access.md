@@ -13,8 +13,8 @@ LLMs play three roles: the agent's model (in the TypeScript runtime), and the Si
 
 ## Decision
 
-- The runtime uses the Vercel AI SDK and the harness uses LiteLLM; both are libraries that offer one way of calling the models of many providers. Models are named as `provider:model` strings: in the Agent definition for the agent, and in the harness configuration for the Simulated caller and the Judge.
-- The Judge's model is set only in the harness configuration, and every Run report records it. A comparison with a Baseline scored by a different Judge model is marked not comparable.
+- The runtime uses the Vercel AI SDK and the harness uses LiteLLM; both are libraries that offer one way of calling the models of many providers. Models are named as `provider:model` strings: in the Agent definition for the agent, and in the Harness configuration for the Simulated caller and the Judge.
+- The Judge's model is set only in the Harness configuration, and every Run report records it. A comparison with a Baseline scored by a different Judge model is marked not comparable.
 - Where possible, the Judge comes from a different model family than the Agent under test. This reduces self-preference bias, the tendency of a model to rate answers like its own more highly. This is guidance, not a check.
 
 ## Options considered

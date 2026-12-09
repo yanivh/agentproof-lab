@@ -10,7 +10,7 @@ It is meant to be an open-source tool under the Apache 2.0 licence, which lets a
 
 **Kiezstrom** is a fictional Berlin electricity and gas supplier. It has synthetic documents and a mock CRM, a fake customer database with made-up accounts. The Kiezstrom agent is the Reference agent: it shows every check working end to end.
 
-> **Status:** the architecture is settled in ADRs 0001–0010 (architecture decision records). There is no code yet. MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/). The next step is to build C1, the Walking skeleton: the thinnest version that joins every part.
+> **Status:** the architecture is settled in ADRs 0001–0011 (architecture decision records). There is no code yet. MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/). The next step is to build C1, the Walking skeleton: the thinnest version that joins every part.
 
 ## Planned MVPs
 

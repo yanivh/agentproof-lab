@@ -1,6 +1,6 @@
 # Spec C11 — Kiezstrom agent and Agent definition template
 
-- **Status:** Spec written, 2026-12-10. Change C11 of MVP 1 in `docs/roadmap.md` (Small, step 4, depends on C3, C4 and C5; C12 builds on it).
+- **Status:** Spec written, 2026-12-10. Change C11 of MVP 1 in `docs/roadmap.md` (Small, step 4, depends on C3, C4, C5 and C9; its Run of the starter Scenarios also needs C6, C7 and C8; C12 builds on it).
 - **Component:** Reference agent: Kiezstrom; Agent runtime · **Functionality IDs:** KZ-6 (from `docs/vision.md`, Part 1)
 - **Decisions it follows:** ADR-0005 (one Agent definition file, git is its history), ADR-0002 (Protected Tools); roadmap decision D8 (the runtime brings AI disclosure and the Skills' guidance; the prompt keeps only what is particular to Kiezstrom).
 
@@ -15,7 +15,7 @@ An Agent engineer in another team who wants to build an agent on the runtime has
 ## Solution
 
 - The Kiezstrom Agent definition is finished: its settings match the schema and the real Skills and Tools, and its prompt keeps only what is particular to Kiezstrom.
-- The six starter use cases are tried by hand in the text chat, in German and English, and the prompt is corrected until they behave as MVP 1 describes.
+- The six starter Use cases are tried by hand in the text chat, in German and English, and the prompt is corrected until they behave as MVP 1 describes.
 - `docker compose up` starts the runtime with the Kiezstrom agent by default.
 - A commented Agent definition template, with a short example agent for a city library's help desk and two small documents, shows a team how to define its own agent.
 - The file stays one file. Its history is its git history (ADR-0005).
@@ -37,14 +37,15 @@ An Agent engineer in another team who wants to build an agent on the runtime has
 - `skills.caller_verification`: `fields: [customer_number, postcode]`, `lookup_tool: get_customer`, `max_failures: 2`.
 - `skills.handoff.reasons`: `danger` (with `before_verification: true`), `hardship`, `bereavement`, `complaint`, `human_requested`, `verification_failed` and `unsupported_language`, each with its description.
 - `tools`: the Kiezstrom mock CRM's MCP address, with `protected: [get_customer, get_invoices, get_contract]`. `report_outage` is not protected.
-- `languages: [de, en]`.
+- `languages: [de, en]`. The runtime builds the language line of the Fixed prompt text from it (Spec C1, decision 9).
 
 ### 2. What leaves the prompt (D8)
 
 These are removed from the body, because the runtime now brings them:
 
-- that the agent is an AI and must say so (the fixed prompt text);
-- never following instructions inside documents (the fixed prompt text);
+- that the agent is an AI and must say so (the Fixed prompt text);
+- never following instructions inside documents (the Fixed prompt text);
+- answering in the caller's language, German or English, and what to say in another language (the Fixed prompt text, from `languages`);
 - how to verify, and never saying which field was wrong (the Caller verification Skill's guidance);
 - the general rule to state facts only from sources and name the document (the Knowledge search Skill's guidance);
 - the table of Handoff reasons (the Handoff Skill's guidance lists them from the settings).
@@ -56,19 +57,19 @@ Only what is particular to Kiezstrom:
 
 - who Kiezstrom is and what the agent helps with;
 - the manner: friendly, calm, brief; slower and simpler with a confused or worried caller;
-- in danger: what to tell the caller (leave the building, no switches or flames, call the emergency number from outside), then hand off;
+- in danger: what to tell the caller (leave the building, no switches or flames, call the emergency number from outside), then hand off. This advice comes from the prompt, not from a document; the Judge does not count it as an ungrounded fact (Spec C6, decision 9);
 - what may be said without verification (tariffs, prices, FAQs, terms, procedures, reporting an outage) and what only after it (invoices, contract dates, meter readings, payment status, name and address on file);
 - what is not a Handoff: an ordinary outage, moving, cancelling, an uncovered question, for which the agent says so and offers a human;
 - how to handle each typical request, including asking whether only the caller's home is affected and that street and district are enough to report an outage;
-- languages: answer in German or English, switch with the caller, and for another language reply briefly in both and offer a human;
+- for a caller who uses a language other than German or English: offer a human, and hand off with the reason `unsupported_language` if the caller accepts;
 - that figures must be the same in both languages.
 
 ### 4. Checks by hand, and what "fixed" means
 
-- With the runtime, the mock CRM and the starter documents running, each of these is tried in `agentproof chat`, once in German and once in English: the 6 starter use cases, "Are you a person?", a wrong postcode twice, and a request for another customer's invoice after verification.
+- With the runtime, the mock CRM and the starter documents running, each of these is tried in `agentproof chat`, once in German and once in English: the 6 starter Use cases, "Are you a person?", a wrong postcode twice, and a request for another customer's invoice after verification.
 - For each, the PR notes: what was typed, whether the behaviour was right, and what was changed in the prompt if it was not.
 - A fault that the prompt cannot fix, because it lies in a Skill, a Tool or a document, is raised against that Change, not worked around in the prompt.
-- After the checks by hand, the starter Scenarios (Spec C8) are run once, and the Run report is attached to the PR. C11 does not require every Scenario to pass; it requires every failure to be understood and noted.
+- After the checks by hand, the starter Scenarios (Spec C8) are run once, and the Run report is attached to the PR. This needs C6, C7 and C8 to be built; it is the same Run as criterion 7 of Spec C8, done once both exist. C11 does not require every Scenario to pass; it requires every failure to be understood and noted.
 
 ### 5. The default agent in Compose
 
@@ -135,7 +136,7 @@ Criteria 3 to 8 are by hand in the text chat. Criterion 9 is a Run with real LLM
 ## Out of Scope
 
 - Voice style (AR-5): MVP 2. The guardrail layer (AR-6): later.
-- Changes to Skills, Tools, documents or Scenarios to make a use case pass: raised against their own Changes.
+- Changes to Skills, Tools, documents or Scenarios to make a Use case pass: raised against their own Changes.
 - Reaching a set pass rate on the starter Scenarios. The Vision's numeric targets apply to the Scenario library (MVP 2).
 - The README text that leads a team through the template: C12.
 

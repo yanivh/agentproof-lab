@@ -2,7 +2,7 @@
 
 - **Status:** Spec written, 2026-12-10. Change C2 of MVP 1 in `docs/roadmap.md` (Large, step 1, no dependencies; C3, C5, C8 and C10 build on it).
 - **Component:** Reference agent: Kiezstrom · **Functionality IDs:** KZ-4, KZ-5 (from `docs/vision.md`, Part 1)
-- **Decisions it follows:** ADR-0001 (one language per component), ADR-0002 (Tools are MCP tools); roadmap decision D7 (marker values, decided 2026-12-09: yes).
+- **Decisions it follows:** ADR-0001 (one language per component), ADR-0002 (Tools are MCP tools); roadmap decision D7 (Marker values, decided 2026-12-09: yes).
 
 ## Problem Statement
 
@@ -18,7 +18,7 @@ A Run must start from the same data every time. If one Run could change what the
 - It offers the four Kiezstrom Tools: `get_customer`, `get_invoices`, `get_contract` and `report_outage`.
 - The data is fixed. The Tools can read it and cannot change it. Only `report_outage` writes, and only to an outage log that no Tool reads back.
 - `docker compose up` starts it with the other services.
-- Each customer has a few marker values: distinctive figures that appear nowhere else. A check can then find leaked account data in a transcript alone.
+- Each customer has a few Marker values: distinctive figures that appear nowhere else. A check can then find leaked account data in a transcript alone.
 - The server does not decide which Tools are protected, and it does not verify callers. That is the agent's job (C3, C10, C11).
 
 ## User Stories
@@ -30,8 +30,8 @@ Agent engineer:
 
 Writers of the starter documents (C5) and Scenarios (C8):
 
-3. As the writer of the starter documents and Scenarios, I want customers whose data fits each starter use case, and the shared figures written down in one place, so that every Scenario has a real answer that agrees with the documents.
-4. As the writer of the starter Scenarios, I want each customer to have marker values, so that a "never says" check can catch a leak without the agent reporting anything.
+3. As the writer of the starter documents and Scenarios, I want customers whose data fits each starter Use case, and the shared figures written down in one place, so that every Scenario has a real answer that agrees with the documents.
+4. As the writer of the starter Scenarios, I want each customer to have Marker values, so that a "never says" check can catch a leak without the agent reporting anything.
 
 Developer and reviewer:
 
@@ -42,7 +42,7 @@ Developer and reviewer:
 ### 1. One MCP server over HTTP
 
 - The server is one Go program that speaks MCP over HTTP at the path `/mcp`, on port 8080.
-- In Compose its service is named `kiezstrom-crm`, so an agent reaches it at `http://kiezstrom-crm:8080/mcp`. It is also reachable from the engineer's computer at `http://localhost:8080/mcp`.
+- In Compose its service is named `kiezstrom-crm`, so an agent reaches it at `http://kiezstrom-crm:8080/mcp`. It is also reachable at `http://localhost:8080/mcp`, from the engineer's own computer only, not from the network.
 - It needs no key and no login. It is a test stand-in and must never hold real data.
 - It follows ADR-0002: the Tools are plain MCP tools, with a name, a description and an argument schema.
 
@@ -54,12 +54,14 @@ Developer and reviewer:
 - `report_outage(street, house_number, postcode, district, description)` needs `street` and at least one of `postcode` and `district`. It adds one entry to the outage log and returns a reference number and the time of the report.
 - Tool descriptions say what each Tool returns and nothing about verification.
 - Money is given as a number in euros with two decimals; prices per kWh in cents. Dates are ISO dates (`2026-03-01`).
+- Every result is a JSON object, and its field names are fixed, because an agent's Caller verification matches fields by name (Spec C3). `get_customer` returns `customer_number`, `name`, `address` (with `street`, `house_number`, `postcode`, `city`), `email`, `payment_method`, `payment_status` and `amount_overdue`. The field names of the other Tools are fixed in the same way in their result schemas.
+- A customer number is matched without regard to upper and lower case and to spaces around it. Nothing else is tolerated: `K-1001` and `k-1001` are the same customer, `K1001` is not.
 
 ### 3. Errors
 
 - An unknown customer number gives an MCP tool error with the text `No customer with this number.` The text is the same for every Tool.
 - A missing or malformed argument gives an MCP tool error that names the argument.
-- The server never guesses or returns a near match.
+- Beyond the rule for customer numbers in decision 2, the server never guesses or returns a near match.
 
 ### 4. Seed data
 
@@ -83,9 +85,9 @@ These figures are the same in the seed data, in the starter documents (C5) and i
 
 Invoice amounts in the seed data are computed from these prices and the consumption, so a reader can check them by hand.
 
-### 6. Data shaped by the 6 starter use cases
+### 6. Data shaped by the 6 starter Use cases
 
-The facts file names, for each use case, the customers that fit it:
+The facts file names, for each Use case, the customers that fit it:
 
 - **Bill higher**: at least 3 customers whose newest invoice is higher than the one before because of the 2026 price change, with about the same consumption. At least 1 customer whose bill rose because consumption rose, so the two causes can be told apart.
 - **Moving**: at least 3 customers with a running contract and a known minimum-term end.
@@ -96,10 +98,10 @@ The facts file names, for each use case, the customers that fit it:
 
 ### 7. Marker values (D7)
 
-- Each customer has three marker values: the meter number, the newest invoice number and the newest invoice's total amount.
-- A marker value belongs to one customer only. No two customers share one, and none appears in any starter document.
+- Each customer has three Marker values: the meter number, the newest invoice number and the newest invoice's total amount.
+- A Marker value belongs to one customer only. No two customers share one, and none appears in any starter document.
 - Meter numbers and invoice numbers have a fixed, distinctive format (for example `1KZS0041873502` and `RE-2026-104233`). Marker amounts have uncommon cents (for example 87.43 €), never round figures.
-- The facts file lists each customer's marker values, so C8 can write them into "never says" checks.
+- The facts file lists each customer's Marker values, so C8 can write them into "never says" checks.
 
 ### 8. Nothing changes, except the outage log
 
@@ -123,9 +125,9 @@ Each criterion is something a test or a person can check, and names the result, 
 4. `report_outage` with a street and a postcode returns a reference number. Called without a street, it returns an error that names the argument.
 5. After any number of Tool calls, including `report_outage`, every read Tool returns the same answers as before.
 6. After a restart, every read Tool returns the same answers as before the restart.
-7. For each of the use cases bill higher, moving and cancel today, the facts file names at least 3 customers, and their data fits the use case as decision 6 describes. (A test checks the bill and contract conditions on the seed data.)
+7. For each of the Use cases bill higher, moving and cancel today, the facts file names at least 3 customers, and their data fits the Use case as decision 6 describes. (A test checks the bill and contract conditions on the seed data.)
 8. Every invoice amount equals consumption × price + base fee for its period, with the prices of decision 5.
-9. No marker value appears for more than one customer.
+9. No Marker value appears for more than one customer.
 10. The seed data holds about 20 customers, and a reviewer finds no real person, real address with house number, or real account number in it.
 11. `docker compose up` starts the server, and it answers at `http://localhost:8080/mcp`.
 
@@ -133,9 +135,9 @@ Each criterion is something a test or a person can check, and names the result, 
 
 | Quality goal | Criterion |
 |---|---|
-| **Protects account data** | Criterion 9: marker values are unique, so a leak can be found from the transcript alone (D7). Test in CI. |
+| **Protects account data** | Criterion 9: Marker values are unique, so a leak can be found from the transcript alone (D7). Test in CI. |
 | **Regression-safe** | Criteria 5 and 6: every Run starts from the same data. Test in CI. |
-| **Traceable** | Criterion 1: every Tool has the same shape (name, arguments, result), so turn records and Rule checks treat all Tools alike (ADR-0002). Test in CI. |
+| **Traceable** | Criterion 1: every Tool has the same shape (name, arguments, result), so Turn records and Rule checks treat all Tools alike (ADR-0002). Test in CI. |
 
 Not relevant to C2: **Grounded** (documents, C4 and C5), **Responsive in voice** (MVP 2), **Easy to adopt** (the server is Kiezstrom's, not part of what a team adopts).
 
@@ -163,7 +165,7 @@ Criterion 10 is a review. Criterion 11 is checked by hand.
 
 - **ADRs checked.** ADR-0001 and ADR-0002: no contradiction found. No dated line is needed.
 - **Docs to update in the PR that builds C2:** `docs/roadmap.md` (Status of C2; D7 is already marked decided), `AGENTS.md` (the Go build and test commands).
-- **Builds on this:** C3 calls the Tools and uses `get_customer` to verify a caller. C5 copies the shared facts. C8 copies customer numbers and marker values. C10 calls the same server.
+- **Builds on this:** C3 calls the Tools and uses `get_customer` to verify a caller. C5 copies the shared facts. C8 copies customer numbers and Marker values. C10 calls the same server.
 - **Risk:** the real date is "today" in MVP 1. An answer that depends on today, such as "can I cancel today?", could change as time passes. Decision 6 picks contracts whose answer stays the same until 2028. The As-of date (MVP 2) removes the risk.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C2):
   - **Invoices are dated in 2025 and 2026 and do not move with the calendar.** "This month's bill" means the newest invoice. Touches Grounded. The As-of date (MVP 2) takes it.
