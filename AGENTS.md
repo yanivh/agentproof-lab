@@ -38,6 +38,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 ## Writing documentation
 
 - Write in plain language and sentence case, using the glossary's terms.
+- Keep `docs/vision.md` about the product only. It should change rarely, so it holds no dates, change notes, "decided on" remarks or progress. Git keeps the history, ADRs keep the decisions and their reasons, and `docs/roadmap.md` keeps the status of the work. When an open question is answered, remove it from the Vision and put the answer where it belongs.
 - Put a product question in the open questions of `docs/vision.md`. Put a technical decision that is hard to reverse in a new ADR (`docs/adr/NNNN-short-title.md`), following `docs/templates/adr.md` and naming the Quality goals it serves.
 - Mockups go in `docs/mockups/<name>/`, with a `README.md` that says which questions the mockup answers.
 

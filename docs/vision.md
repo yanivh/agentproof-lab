@@ -1,6 +1,6 @@
 # agentproof Vision
 
-> Draft, 2026-12-09, Yaniv. Refined on 2026-12-09 in a question-and-answer session that tested the plan. Capitalised terms are defined in `CONTEXT.md`.
+> Capitalised terms are defined in `CONTEXT.md`.
 >
 > Naming: the repository is `agentproof-lab`; the command-line tool and package are `agentproof` (for example `agentproof run`, `agentproof vk`, `agentproof baseline`).
 
@@ -8,7 +8,7 @@
 
 ### Purpose
 
-agentproof is an open-source tool that makes customer-service agents measurable. It is meant to be released under the Apache 2.0 licence, which lets anyone use and change it; the LICENSE file waits for roadmap decision D9. Every change to a prompt, a document or a model is tested against Simulated callers and scored before it ships. A Simulated caller is an LLM (a large language model, the kind of AI that writes text) that plays the customer.
+agentproof is an open-source tool that makes customer-service agents measurable. It is meant to be released under the Apache 2.0 licence, which lets anyone use and change it. Every change to a prompt, a document or a model is tested against Simulated callers and scored before it ships. A Simulated caller is an LLM (a large language model, the kind of AI that writes text) that plays the customer.
 
 It offers three things:
 
@@ -338,21 +338,16 @@ Product questions (answered by Yaniv):
 
 - [ ] Target dates per MVP.
 - [ ] How many Scenarios form the default CI set, and how many the nightly full set?
-- [ ] Check that nothing prevents Yaniv from releasing agentproof personally under Apache 2.0. The repository is already public, but has no LICENSE file yet (roadmap D9).
+- [ ] Check that nothing prevents Yaniv from releasing agentproof personally under Apache 2.0.
 
 Technical questions (for Architecture):
 
-- [x] The Adapter contract — one web address (an HTTP endpoint) that remembers each conversation between turns (ADR-0004).
-- [x] Text chat — command line in MVP 1, web page with voice in MVP 2.
-- [x] Installation — everything lives in one repository. Adopters run the harness straight from git with `uvx`, a Python tool runner; publishing it on PyPI, the Python package index, comes later. Kiezstrom, the runtime and the Sample external agent start together with `docker compose up`, which starts several programs in containers with one command. API keys go in a `.env` file that git ignores.
-- [x] Which voice framework — LiveKit Agents for Node.js (Node.js runs TypeScript and JavaScript programs), with our own turn logic (ADR-0003, Proposed).
 - [ ] Should a speech-to-speech model, which hears and answers audio directly, be compared against the cascaded pipeline, which goes from speech to text, to the LLM, and back to speech? (MVP 3)
 - [ ] Which reranker (a second ranking step for search results) fits the 300 ms search budget? (MVP 2)
 - [ ] How many repeat Runs per Scenario make Judge scores stable enough for a CI gate?
 - [ ] Azure or AWS (two cloud providers) for the cloud deployment? (not needed before MVP 3)
 - [ ] CI gate statistics: how many repeats per Scenario, and how large a drop in score fails the gate (MVP 2, set from MVP 1 Run data).
 - [ ] Confirm that LiveKit Agents for Node.js lets our own turn logic replace its LLM step (ADR-0003). This needs a spike, a short throwaway experiment, before MVP 2.
-- [ ] For the Spec: sending an API key in custom headers when calling an external agent; a cost limit that stops a Run; a trap document that contains a prompt injection.
 
 Technical decisions (each ADR explains the reasons):
 
@@ -364,12 +359,12 @@ Technical decisions (each ADR explains the reasons):
 | Adapter | One `POST /turn` endpoint that remembers the conversation, with optional details | ADR-0004 |
 | Agent definition | One Markdown file with YAML frontmatter (a block of settings at the top of the file), checked against a schema (a formal description of the allowed fields) | ADR-0005 |
 | LLM access | Vercel AI SDK and LiteLLM, two libraries that work with many LLM providers; the harness fixes which LLM acts as Judge | ADR-0006 |
-| Storage | JSON files + DuckDB (harness), SQLite (runtime); replaces the earlier plan of "pgvector in Postgres" (a database server) | ADR-0007 |
+| Storage | JSON files + DuckDB (harness), SQLite (runtime); no database server | ADR-0007 |
 | Knowledge search | Our own hybrid search; an embedding API (a service that turns text into numbers that capture its meaning); recency enforced in code; the agent still decides when to search | ADR-0008 |
 | Scoring | Judge + Rule checks; data the agent did not report counts as "not checked", never as passed | ADR-0004 |
 | Scenario sets | One YAML file (a plain text format for structured data) per set, expanded per Persona and language | ADR-0009 |
 | Own checks | Teams declare checks, Personas and Judge criteria in the Scenario set, not in code | ADR-0010 |
-| Packaging | One repository; harness via `uvx`; Docker Compose on the developer's machine; Terraform (a tool that sets up cloud servers from files) for the cloud later | Decided (installation above); Terraform with the cloud choice |
+| Packaging | One repository. Adopters run the harness straight from git with `uvx`, a Python tool runner; publishing it on PyPI, the Python package index, comes later. Kiezstrom, the runtime and the Sample external agent start together with `docker compose up`, which starts several programs in containers with one command. API keys go in a `.env` file that git ignores. Terraform, a tool that sets up cloud servers from files, comes with the cloud | Decided; Terraform with the cloud choice |
 | Traces | OpenTelemetry, a standard format for traces (MVP 3) | Favoured, not yet an ADR |
 
 Risks and mitigations:
@@ -418,7 +413,7 @@ Show two things. First, that the Kiezstrom agent answers billing and tariff ques
 
 - **Functionalities**:
   - **AR-1 Agent definitions** — the Reference agent as `kiezstrom/agents/kiezstrom.md`; its versions are its git history (example in ADR-0005).
-  - **AR-2 Text chat** — `agentproof chat <url>` on the command line. It talks to any agent through the Adapter, and shows the sources, Tool calls and Handoff reason under each answer. A web page follows in MVP 2, next to the browser call. The command ships with the harness rather than the runtime, because it talks to agents through the Adapter, as the harness does (ADR-0001).
+  - **AR-2 Text chat** — `agentproof chat <url>` on the command line. It talks to any agent through the Adapter, and shows the sources, Tool calls and Handoff reason under each answer. A web page follows in MVP 2, next to the browser call.
   - **AR-3 AI disclosure**.
 
 ##### Component Knowledge search
@@ -483,8 +478,7 @@ Left for MVP 2: verification failing twice, asking for a human twice, other lang
 
 #### Open questions
 
-- [x] The Adapter contract (ADR-0004).
-- [x] Text chat — command line in MVP 1, web page with voice in MVP 2.
+None open.
 
 #### Status
 
