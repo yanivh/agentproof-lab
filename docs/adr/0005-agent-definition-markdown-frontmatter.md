@@ -18,7 +18,7 @@ Agents are versioned files, not UI settings. An Agent definition holds a long pr
 - An agent has **one definition file, and git is its history**: the Reference agent's is `kiezstrom/agents/kiezstrom.md`. There are no copies per version (`kiezstrom-v1.md`, `kiezstrom-v2.md`). The version to test before release is the file on the pull-request branch; an older version is the same file at an earlier commit, identified by its Agent version hash (ADR-0004).
 - Each Handoff rule is a named **Handoff reason** with a description for the LLM and flags such as "before Caller verification". A Handoff reports its reason, and the Rule check "Handoff when required" compares it with the reason the Scenario expects.
 
-### Example: `kiezstrom/agents/kiezstrom.md`
+### Example: `kiezstrom/agents/kiezstrom.md` (abridged; the full draft is in that file)
 
 ```markdown
 ---
