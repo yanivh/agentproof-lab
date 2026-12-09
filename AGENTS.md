@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers through one Adapter and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled (ADRs 0001–0009). The next step is the MVP 1 Spec. There is no application code yet, so do not write any until a Spec or Ticket asks for it.
+**Stage:** the architecture is settled (ADRs 0001–0009). MVP 1 is cut into Changes in `docs/roadmap.md`; the next step is the Spec of C1, the Walking skeleton. There is no application code yet, so do not write any until a Spec or Ticket asks for it.
 
 ## Read before changing anything
 
@@ -14,6 +14,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 |---|---|
 | `CONTEXT.md` | The glossary. Use its terms exactly, in code, docs and messages, and never the words listed under _Avoid_. A new concept gets a glossary entry before it gets a name. |
 | `docs/vision.md` | What we build, the quality goals, the MVPs and the open questions |
+| `docs/roadmap.md` | The Changes of each MVP, what each depends on, their status and the open decisions. Update a Change's status in the PR that writes its Spec or finishes it. |
 | `docs/adr/` | Decisions that bind all work. Code that contradicts an ADR is wrong; to change course, write a new ADR that supersedes the old one. |
 | `docs/templates/` | Templates for ADRs, Specs, the roadmap, coding standards and PR descriptions |
 
@@ -50,6 +51,10 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 ### Issue tracker
 
 Issues, Specs and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Specs and Tickets
+
+`to-spec` writes the Spec in the shape of `docs/templates/spec.md`, not the skill's own template, and `to-tickets` names the Spec's numbered Implementation Decisions in each Ticket. Both apply the `ready-for-agent` label.
 
 ### Domain docs
 

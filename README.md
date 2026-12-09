@@ -10,7 +10,7 @@ It is an open-source tool (Apache 2.0) with three parts:
 
 **Kiezstrom**, a fictional Berlin electricity and gas supplier with synthetic documents and a mock CRM, is the reference agent that shows every check working end to end.
 
-> **Status:** architecture settled (ADRs 0001–0009); no code yet. Next stage: the MVP 1 Spec.
+> **Status:** architecture settled (ADRs 0001–0009); no code yet. MVP 1 is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md); next stage: the Spec of C1, the Walking skeleton.
 
 ## Planned MVPs
 
@@ -39,6 +39,7 @@ One monorepo, one folder per component:
 - [`docs/vision.md`](docs/vision.md) — the product, its components, quality goals and the MVPs
 - [`CONTEXT.md`](CONTEXT.md) — the glossary: one agreed word per concept
 - [`docs/adr/`](docs/adr/) — architecture decisions
+- [`docs/roadmap.md`](docs/roadmap.md) — the Changes of each MVP, their order and the open decisions
 - [`docs/mockups/run-report/`](docs/mockups/run-report/) — a mockup of the Run report, with screenshots
 - [`docs/templates/`](docs/templates/) — templates for the vision, ADRs, roadmap, Specs, coding standards and PR descriptions
 

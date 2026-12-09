@@ -174,6 +174,32 @@ _Avoid_: —
 The network transport that sends packets without retrying lost ones; fast and never stalls, so used for live audio, where a late packet is worse than a lost one.
 _Avoid_: —
 
+## Planning
+
+**Change**:
+One piece of work on the roadmap that delivers something you can see or use; it is either a Small change or a Large change.
+_Avoid_: Feature, epic, work package
+
+**Small change**:
+A Change that can be described in a few sentences and touches only one part of the project; it is built without a Spec.
+_Avoid_: Quick fix, chore, minor change
+
+**Large change**:
+A Change that needs a Spec before it is built.
+_Avoid_: Big feature, major change
+
+**Spec**:
+A GitHub issue that says what a Large change must do and how it is checked.
+_Avoid_: PRD, requirements, design doc
+
+**Ticket**:
+One slice of a Spec that can be built and checked on its own, as a GitHub issue.
+_Avoid_: Task, story, card
+
+**Walking skeleton**:
+The first Change of an MVP: the thinnest path through every part, joined by the real contracts, so that later Changes fill in the parts and can be checked end to end.
+_Avoid_: Spike, prototype, scaffold
+
 ## Scenario
 
 **Kiezstrom**:

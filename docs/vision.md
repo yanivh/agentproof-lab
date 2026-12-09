@@ -398,7 +398,7 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 
 - **Functionalities**:
   - **AR-1 Agent definitions** — the Reference agent as `kiezstrom/agents/kiezstrom.md`; its versions are its git history (example in ADR-0005).
-  - **AR-2 Text chat** — `agentproof chat <url>` on the command line; talks to any agent through the Adapter and shows sources, Tool calls and the Handoff reason under each answer. A web page follows in MVP 2, next to the browser call.
+  - **AR-2 Text chat** — `agentproof chat <url>` on the command line; talks to any agent through the Adapter and shows sources, Tool calls and the Handoff reason under each answer. A web page follows in MVP 2, next to the browser call. The command ships with the harness, since it is an Adapter client (ADR-0001).
   - **AR-3 AI disclosure**.
 
 ##### Component Knowledge search
