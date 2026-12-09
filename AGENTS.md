@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers through one Adapter and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled (ADRs 0001–0009). MVP 1 is cut into Changes in `docs/roadmap.md`; the next step is the Spec of C1, the Walking skeleton. There is no application code yet, so do not write any until a Spec or Ticket asks for it.
+**Stage:** the architecture is settled (ADRs 0001–0010). MVP 1 is cut into Changes in `docs/roadmap.md`; the next step is the Spec of C1, the Walking skeleton. There is no application code yet, so do not write any until a Spec or Ticket asks for it.
 
 ## Read before changing anything
 

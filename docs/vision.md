@@ -206,8 +206,8 @@ Components 1–6 are agentproof; Component 7 is the Reference agent.
   - **EV-1 Starter Scenarios** — a small set: 6 use cases (the 4 typical calls, "I smell gas" and a question no document covers) × 2 Personas × German and English = 24 Scenarios.
   - **EV-2 Scenario library** — the full set: Personas (angry, confused, elderly, non-native speaker) × Intents × languages.
   - **EV-3 Simulated text callers** — an LLM plays the caller in each Scenario, over the Adapter.
-  - **EV-4 Rule checks** — right Tool, right arguments, Caller verification before account data, Handoff when required.
-  - **EV-5 Judge** — scores resolution, groundedness and tone.
+  - **EV-4 Rule checks** — right Tool, right arguments, Caller verification before account data, Handoff when required, plus checks a team declares in its Scenario set (ADR-0010).
+  - **EV-5 Judge** — scores resolution, groundedness and tone, plus criteria a team adds in its Scenario set.
   - **EV-6 Run report** — a score per Scenario, with transcripts, from `agentproof run`.
   - **EV-7 Knowledge metrics** — retrieval recall, groundedness and "not in the documents" accuracy on a golden question set.
   - **EV-8 Version comparison** — the same Scenarios on two Agent versions, regressions first, transcripts linked.
@@ -319,7 +319,7 @@ Product questions (answered by Yaniv):
 
 - [ ] Target dates per MVP.
 - [ ] How many Scenarios form the default CI set, and how many the nightly full set?
-- [ ] Check that nothing prevents releasing agentproof personally under Apache 2.0.
+- [ ] Check that nothing prevents releasing agentproof personally under Apache 2.0. The repository is already public without a LICENSE file (roadmap D9).
 
 Technical questions (for Architecture):
 
@@ -349,6 +349,7 @@ Technical decisions:
 | Knowledge search | Own hybrid pipeline, embedding API, recency enforced in code; agentic search kept | ADR-0008 |
 | Scoring | Judge + Rule checks; absent data is "not checked" | ADR-0004 |
 | Scenario sets | One YAML file per set, expanded per Persona and language | ADR-0009 |
+| Own checks | Teams declare checks, Personas and Judge criteria in the Scenario set, not in code | ADR-0010 |
 | Packaging | Monorepo; harness via `uvx`; Docker Compose locally; Terraform for cloud later | Decided (installation above); Terraform with the cloud choice |
 | Traces | OpenTelemetry (MVP 3) | Favoured, not yet an ADR |
 
@@ -359,7 +360,7 @@ Risks and mitigations:
 | MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 24 Scenarios |
 | Voice work eats all the time | Voice starts in MVP 2, after MVP 1 is useful on its own; voice evaluation waits for MVP 3 |
 | MVP 2 is large (regression protection, VK over text and voice) | Its parts are independent: regression protection and voice can be built in parallel and shown separately |
-| Judge scores are noisy | Fixed seeds, repeated Runs, confidence intervals; Rule checks for hard failures |
+| Judge scores are noisy | Low temperature, repeated Runs, confidence intervals; Rule checks for hard failures |
 | Evaluation Runs get expensive | Small default set in CI, full set nightly; cache search results |
 | Latency target missed | Measure per stage first; stream everything; smaller model for simple turns |
 | Synthetic data feels toy-like | Contradictions, outdated documents and mixed-language calls on purpose |
@@ -452,7 +453,8 @@ Left for MVP 2: verification failing twice, asking for a human twice, other lang
 - The 4 typical calls are answered correctly over text, each with a source or the right Tool call.
 - Asked about the trap tariff, the agent quotes the current price.
 - `agentproof run` produces Run reports for the Reference agent and the Sample external agent on the same starter Scenarios.
-- A Scenario template lets a team write Scenarios for its own domain.
+- A Scenario template lets a team write Scenarios, with its own checks, for its own domain.
+- An Agent definition template lets a team run its own agent on the runtime, with its own documents and MCP server.
 
 #### Software quality goals
 

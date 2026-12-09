@@ -10,7 +10,7 @@ It is an open-source tool (Apache 2.0) with three parts:
 
 **Kiezstrom**, a fictional Berlin electricity and gas supplier with synthetic documents and a mock CRM, is the reference agent that shows every check working end to end.
 
-> **Status:** architecture settled (ADRs 0001–0009); no code yet. MVP 1 is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md); next stage: the Spec of C1, the Walking skeleton.
+> **Status:** architecture settled (ADRs 0001–0010); no code yet. MVP 1 is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md); next stage: the Spec of C1, the Walking skeleton.
 
 ## Planned MVPs
 

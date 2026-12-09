@@ -19,4 +19,5 @@ Scenarios are the harness's main input and, like the Adapter, a format other tea
 
 ## Consequences
 
-- The Scenario set file is versioned like the Adapter: additive changes only within a major version.
+- The Scenario set file is versioned like the Adapter: additive changes only within a major version, from the MVP 1 release on (version 0 may still break before it).
+- *2026-12-09:* ADR-0010 adds Personas with descriptions and optional checks per use case to the file.

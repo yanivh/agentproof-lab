@@ -9,7 +9,7 @@ Any customer-service agent that agentproof evaluates, built on any stack.
 _Avoid_: Bot, assistant, target
 
 **Agent version**:
-One identifiable state of an Agent under test (prompt, skills, guardrails, model, knowledge), which is what gets scored, compared and baselined; changing any of these, even one document, makes a new Agent version. A version the agent does not report itself, only labelled by the engineer, is unconfirmed.
+One identifiable state of an Agent under test (prompt, skills, tools, guardrails, model, knowledge, and for an agent on the Agent runtime the runtime's version), which is what gets scored, compared and baselined; changing any of these, even one document, makes a new Agent version. A version the agent does not report itself, only labelled by the engineer, is unconfirmed.
 _Avoid_: Release, build, revision
 
 **Adapter**:
@@ -83,7 +83,7 @@ A named group of use cases, each expanded into one Scenario per Persona and lang
 _Avoid_: Test suite, dataset, scenario file
 
 **Persona**:
-The kind of caller a Simulated caller plays, such as angry, confused, elderly or non-native speaker.
+The kind of caller a Simulated caller plays, such as angry, confused, elderly or non-native speaker, described in the Scenario set so a team can add its own.
 _Avoid_: User type, profile, character
 
 **Intent**:
@@ -107,15 +107,15 @@ The result of a Run: a score per Scenario, with the transcripts behind each scor
 _Avoid_: Eval report, results, scorecard
 
 **Rule check**:
-A fixed pass/fail check on a conversation, such as "Caller verification before account data" or "Handoff when required".
+A fixed pass/fail check on a conversation, either built in, such as "Caller verification before account data" or "Handoff when required", or declared by a team for a use case in its Scenario set, such as "never says the old price".
 _Avoid_: Assertion, hard check, deterministic test
 
 **Judge**:
-An LLM that scores a conversation for resolution, groundedness and tone.
+An LLM that scores a conversation for resolution, groundedness and tone, and for any criteria a team adds in its Scenario set.
 _Avoid_: Grader, evaluator, LLM-as-judge
 
 **Baseline**:
-The stored scores of one Agent version, against which later versions are compared; a comparison is valid only when the same Scenarios were scored by the same Judge model.
+The stored scores of one Agent version, against which later versions are compared; a comparison is valid only when the same Scenarios were scored by the same Judge, meaning the same Judge model and the same Judge prompt version.
 _Avoid_: Benchmark, reference run, golden run
 
 **Voight-Kampff suite**:
