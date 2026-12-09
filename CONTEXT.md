@@ -181,15 +181,15 @@ One piece of work on the roadmap that delivers something you can see or use. It 
 _Avoid_: Feature, epic, work package
 
 **Small change**:
-A Change that can be described in a few sentences and touches only one part of the project. It is built without a Spec.
+A Change that can be described in a few sentences and touches only one part of the project. It gets a short Spec.
 _Avoid_: Quick fix, chore, minor change
 
 **Large change**:
-A Change that needs a Spec before it is built.
+A Change that touches several parts of the project or needs many decisions. It gets a full Spec before it is built.
 _Avoid_: Big feature, major change
 
 **Spec**:
-A GitHub issue that says what a Large change must do and how it is checked.
+A document in `docs/specs/` that says what a Change must do and how it is checked. A Large change gets a full Spec, a Small change a short one.
 _Avoid_: PRD, requirements, design doc
 
 **Ticket**:

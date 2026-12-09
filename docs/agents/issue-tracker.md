@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and Specs for this repo are GitHub issues. Use the `gh` command-line tool for all operations.
+Issues and Tickets for this repo are GitHub issues. Use the `gh` command-line tool for all operations. Specs are not issues: they are files in `docs/specs/`.
 
 ## Conventions
 

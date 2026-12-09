@@ -12,7 +12,7 @@
 
 ## Spec and Tickets
 
-<!-- Link the Spec and the Tickets. A Small change has no Spec, so link its entry in docs/roadmap.md; a Bug links its Summary in the Ticket tracker. -->
+<!-- Link the Spec and the Tickets. A Small change has a short Spec; a Bug links its Summary in the Ticket tracker. -->
 
 ## Checks
 

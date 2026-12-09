@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers (AI models that play the customer) through one Adapter, the documented connection to the agent, and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled in ADRs 0001–0010 (architecture decision records, in `docs/adr/`). MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. The next step is the Spec of C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Spec or Ticket asks for it.
+**Stage:** the architecture is settled in ADRs 0001–0010 (architecture decision records, in `docs/adr/`). MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`. The next step is to build C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Ticket asks for it.
 
 ## Read before changing anything
 
@@ -16,6 +16,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 | `docs/vision.md` | What we build, the quality goals, the MVPs and the open questions |
 | `docs/roadmap.md` | The Changes of each MVP, what each depends on, their status and the open decisions. Update a Change's status in the PR that writes its Spec or finishes it. |
 | `docs/adr/` | Decisions that bind all work. Code that contradicts an ADR is wrong. To change course, write a new ADR that replaces (supersedes) the old one. |
+| `docs/specs/` | One Spec per Change: what it must do, its numbered Implementation Decisions and its acceptance criteria. Code that contradicts its Spec is wrong; change the Spec first, with a dated line. |
 | `docs/templates/` | Templates for ADRs, Specs, the roadmap, coding standards and PR descriptions |
 
 ## Rules that come from the ADRs
@@ -51,11 +52,11 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 
 ### Issue tracker
 
-Issues, Specs and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`. Specs are files in `docs/specs/`, one per Change, named `C<n>-<short-title>.md`.
 
 ### Specs and Tickets
 
-`to-spec` writes the Spec in the shape of `docs/templates/spec.md`, not the skill's own template, and `to-tickets` names the Spec's numbered Implementation Decisions in each Ticket. Both apply the `ready-for-agent` label.
+`to-spec` writes the Spec as a file in `docs/specs/`, in the shape of `docs/templates/spec.md`, not the skill's own template, and does not publish it as an issue. `to-tickets` names the Spec's numbered Implementation Decisions in each Ticket and applies the `ready-for-agent` label.
 
 ### Domain docs
 
