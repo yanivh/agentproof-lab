@@ -125,6 +125,8 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 **Dependencies.** None; it speaks MCP, not an agentproof contract.
 
+**Open decisions.** D7 (marker values in the seed data).
+
 **Later-MVP boundary.** A second company (KZ-7) must be possible by adding data, not by rewriting the server.
 
 **Position.** Step 1, in parallel with C1. Unblocks C3, C8, C10.
@@ -249,7 +251,7 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 **Dependencies.** C1. It can be built against the bare skeleton agent before Tools and Knowledge search exist.
 
-**Open decisions.** D2 (when a Scenario passes, Judge scales, check states); D5 (cost ceiling).
+**Open decisions.** D2 (when a Scenario passes, Judge scales, check states); D5 (cost ceiling); D7 (a leak check on marker values, from the transcript alone).
 
 **Later-MVP boundary.** Repeat Runs per Scenario and Baseline comparison (EV-8 … EV-10); Interrogators for the Voight-Kampff suite reuse the Simulated callers (EV-11).
 
@@ -510,6 +512,7 @@ Recorded so that no Change silently assumes an answer.
 | D4 | How the Sample external agent searches the documents (all documents in its prompt, or a plain keyword search) | C10's Spec | — | Yaniv, in C10's Spec |
 | D5 | Custom headers (an API key) for calling an external agent, and a cost ceiling that aborts a Run | C1's Spec (headers), C6's Spec (cost ceiling) | — | Yaniv, in those Specs |
 | D6 | Whether the starter documents include a prompt-injection trap document | C5 | — | Yaniv, before C5 |
+| D7 | Whether each mock CRM customer holds a few marker values (distinctive figures, such as an unusual invoice amount or meter number), so that a Rule check can find account data in the agent's messages before Caller verification from the transcript alone. It would make the leak check work for an agent that reports no `details`, instead of showing it as not checked | C2 (seed data), C6's Spec | — | Yaniv, before C2's Spec |
 
 ## Later
 
