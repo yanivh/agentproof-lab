@@ -17,8 +17,8 @@ Each component is written in exactly one language, and components meet only at p
 
 | Component | Language |
 |---|---|
-| Agent runtime (AR, KS, CH), text chat, runtime side of the Adapter | TypeScript on Node.js |
-| Evaluation harness and the `agentproof` CLI | Python |
+| Agent runtime (AR, KS, CH), runtime side of the Adapter | TypeScript on Node.js |
+| Evaluation harness and the `agentproof` CLI, including the text chat `agentproof chat` | Python |
 | Sample external agent (MVP1-W5) | Python with FastAPI |
 | Kiezstrom mock CRM and Kiezstrom Tools | Go, as an MCP server |
 
@@ -34,4 +34,5 @@ Each component is written in exactly one language, and components meet only at p
 
 - No library is shared across languages. The Adapter contract and the turn record are defined as language-neutral schemas, and each side generates or writes its own types.
 - Docker Compose is required from MVP 1 to start the runtime, the Go MCP server and the sample agent with one command.
+- *2026-12-09, amended at the Roadmap stage:* the text chat (AR-2) moved from the runtime to the harness, as `agentproof chat`, because it is an Adapter client like a Simulated caller and must reach any agent, as the Vision says. The one-language-per-component decision is unchanged.
 - Voice (MVP 2) runs in the TypeScript runtime, which narrows the choice of voice framework to ones with good Node.js support or a thin custom layer.
