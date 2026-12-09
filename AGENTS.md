@@ -45,6 +45,16 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 - Work on a branch off `main` and open a pull request; never commit to `main` directly.
 - Use the PR template in `docs/templates/pr-description.md`.
 
+## Agent skills
+
+### Issue tracker
+
+Issues, Specs and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: the glossary is `CONTEXT.md` and the ADRs are in `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Commands
 
 None yet. Add the build, test and run commands for each component here when its code exists.
