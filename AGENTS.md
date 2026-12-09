@@ -51,6 +51,10 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 
 Issues, Specs and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Specs and Tickets
+
+`to-spec` writes the Spec in the shape of `docs/templates/spec.md`, not the skill's own template, and `to-tickets` names the Spec's numbered Implementation Decisions in each Ticket. Both apply the `ready-for-agent` label.
+
 ### Domain docs
 
 Single-context: the glossary is `CONTEXT.md` and the ADRs are in `docs/adr/`. See `docs/agents/domain.md`.
