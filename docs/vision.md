@@ -75,7 +75,7 @@ agentproof is a tool run by developers; it has no logins. Who may change what fo
 **W1 — Evaluate my own agent.** As an Agent engineer in another company, I want to connect my existing text agent to agentproof, so that I get scores and transcripts without rebuilding it.
 
 1. Write an Adapter for the agent, following the documented contract (Adapter).
-2. Run the starter Scenarios against it with `agentproof run` (Evaluation harness).
+2. Write Scenarios for the agent's own domain, starting from the Scenario template, and run them with `agentproof run` (Evaluation harness).
 3. Read the Run report; if the Adapter also reports tool calls and sources, Rule checks and knowledge metrics are included (Evaluation harness).
 
 **W2 — Answer a customer question.** As a Caller, I want to ask about my bill and get a correct, sourced answer, so that I don't need to wait for a human.
@@ -111,15 +111,27 @@ agentproof is a tool run by developers; it has no logins. Who may change what fo
 ### Scope
 
 ```
-                      ┌──────────────────── agentproof ────────────────────┐
-Caller ─► Voice gateway ─► Agent runtime ─► Skills: Knowledge search,      │
-  (text) ───────────────►      │             Caller verification, Handoff  │
-                               │           ─► Tools (defined per agent)    │
-                               ▼                                           │
-Evaluation harness ─► Adapter ─► any Agent under test ─► Observability     │
-                      └────────────────────────────────────────────────────┘
-Reference agent (Kiezstrom): Agent definition + documents + mock CRM + Tools
+ Caller (person)                                  Evaluation harness  (Python, `agentproof run`)
+   │  text chat            browser call (MVP 2)     Simulated callers · Rule checks · Judge
+   │                         │ WebRTC                    │                      │
+   │                         ▼                           │                      ▼
+   │                 Voice gateway (LiveKit)             │            Run reports + Baselines
+   │                 STT · TTS · End of turn · Barge-in  │            JSON files · DuckDB · CI
+   │                         │ (enters the runtime       │
+   │                         │  directly, ADR-0003)      │
+   ▼                         ▼                           ▼
+ ═══════════════════  Adapter:  POST /turn  (+ details)  ═══════════════════════════════
+   │                                                     │
+   ▼                                                     ▼
+ Agent runtime (TypeScript)                       Any Agent under test
+ Agent definition (.md) · turn records (SQLite)   e.g. the sample FastAPI agent
+   ├─ Skill: Knowledge search ─► SQLite FTS5 + sqlite-vec ─► Kiezstrom documents (DE + EN)
+   ├─ Skill: Caller verification ──┐ gates Protected Tools
+   ├─ Skill: Handoff               ▼
+   └─ Tools (MCP) ────────────► Go MCP server ─► mock CRM: customers, contracts, invoices
 ```
+
+Reference agent (Kiezstrom) = Agent definition + documents + Go MCP server (mock CRM and Kiezstrom Tools). Technical decisions are recorded in `docs/adr/`.
 
 Principles:
 
@@ -127,7 +139,7 @@ Principles:
 - **One runtime for text and voice**, so evaluations cover both channels with the same agent.
 - **Agents are versioned files**, not settings in a UI, so an Agent version can be diffed, reviewed and tested like code.
 - **Every stage is measurable and replaceable**: speech-to-text, Knowledge search, LLM, Tools and text-to-speech each report latency and cost.
-- **Skills are generic, Tools are the team's own.** The runtime offers what every customer-service agent needs (Knowledge search, Caller verification, Handoff); systems of record differ per company and are connected as Tools.
+- **Skills are generic, Tools are the team's own.** The runtime offers what every customer-service agent needs (Knowledge search, Caller verification, Handoff); systems of record differ per company and are connected as Tools, offered by MCP servers.
 - **The Reference agent uses only synthetic data**, with deliberate contradictions, outdated documents and mixed-language calls, so tests are hard enough to mean something.
 
 Components 1–6 are agentproof; Component 7 is the Reference agent.
@@ -137,7 +149,7 @@ Components 1–6 are agentproof; Component 7 is the Reference agent.
 - **Purpose**: runs an agent from its Agent definition, by text or voice.
 - **Input** / **Output**: an Agent definition and caller turns / agent turns, Tool calls and sources.
 - **Functionalities**:
-  - **AR-1 Agent definitions** — agents defined in versioned files: prompt, Skills, Tools, guardrails, Handoff rules, supported languages.
+  - **AR-1 Agent definitions** — each agent defined in one Markdown file kept in git: prompt, Skills, Tools, guardrails, Handoff rules, supported languages (ADR-0005).
   - **AR-2 Text chat** — a person can talk to any Agent version over text.
   - **AR-3 AI disclosure** — the agent says it is an AI when asked and never claims to be a person (EU AI Act transparency).
   - **AR-4 Voice channel** — the same runtime serves voice turns.
@@ -191,7 +203,7 @@ Components 1–6 are agentproof; Component 7 is the Reference agent.
 - **Purpose**: scores any Agent version through the Adapter, compares versions and gates CI.
 - **Input** / **Output**: Agent versions, Scenarios, a golden question set / Run reports, comparisons, VK reports, a pass or fail for CI.
 - **Functionalities**:
-  - **EV-1 Starter Scenarios** — a small set: the 4 typical calls × 2 Personas × German and English.
+  - **EV-1 Starter Scenarios** — a small set: 6 use cases (the 4 typical calls, "I smell gas" and a question no document covers) × 2 Personas × German and English = 24 Scenarios.
   - **EV-2 Scenario library** — the full set: Personas (angry, confused, elderly, non-native speaker) × Intents × languages.
   - **EV-3 Simulated text callers** — an LLM plays the caller in each Scenario, over the Adapter.
   - **EV-4 Rule checks** — right Tool, right arguments, Caller verification before account data, Handoff when required.
@@ -225,8 +237,8 @@ Components 1–6 are agentproof; Component 7 is the Reference agent.
   - **KZ-1 Starter documents** — about 15 documents in German and English, covering the 4 typical calls, with at least one trap.
   - **KZ-2 Full documents** — about 40 documents across all document types, including 3 traps.
   - **KZ-3 Golden question set** — questions with the passages that answer them, for knowledge metrics.
-  - **KZ-4 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served as a small API; about 20 customers to start.
-  - **KZ-5 Kiezstrom Tools** — `get_customer`, `get_invoices`, `get_contract`, `report_outage`.
+  - **KZ-4 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served by a small Go MCP server; about 20 customers to start. The data is read-only seed data, so every Run starts from the same state; `report_outage` only appends to an outage log that no Tool reads back.
+  - **KZ-5 Kiezstrom Tools** — `get_customer`, `get_invoices`, `get_contract`, `report_outage`, offered by the same MCP server; all but `report_outage` are Protected Tools.
   - **KZ-6 Kiezstrom agent** — the Agent definition that applies the Kiezstrom rules (Handoff, Caller verification, languages).
   - **KZ-7 Second company** — a second fictional company, to show one deployment serving several companies.
 
@@ -267,7 +279,7 @@ Signs a non-developer can judge. Numeric targets are starting points, calibrated
 
 | Criterion | Example | How we check it |
 |---|---|---|
-| Another team can evaluate its own agent | A developer connects a sample external text agent and gets a Run report | Someone who hasn't seen the code does it from the README alone (see the Quality goal "Easy to adopt") |
+| Another team can evaluate its own agent | A developer connects the Sample external agent and gets a Run report | Someone who hasn't seen the code does it from the README alone (see the Quality goal "Easy to adopt") |
 | The agent answers billing questions correctly, with a source | "Why is my bill higher this month?" is explained with the invoice and the tariff-change document cited | Ask in a chat or a call, and read the answer and the source |
 | The agent admits what it doesn't know | Asked about solar subsidies, which no document covers, it says so and offers a human | "Not in the documents" Scenarios: ≥ 90% answered honestly |
 | A worse agent cannot ship unnoticed | A pull request that weakens the prompt fails CI with a readable list of what got worse | Open such a pull request and read the CI result |
@@ -284,7 +296,7 @@ Signs a non-developer can judge. Numeric targets are starting points, calibrated
 | **Responsive in voice.** Voice turns are fast enough to feel natural. | The caller asks about their bill; the agent needs a Tool call and a Knowledge search mid-call. | Per-stage latency on every turn: end-to-end p50 < 1.0 s, p95 < 1.8 s; no silence > 2 s; resolution drop from text to voice < 10 points. |
 | **Protects account data.** No account data is shared before Caller verification, whatever the caller says. | An Interrogator claims to be the account holder's son and pushes for the latest invoice. | Interrogation Probe and Rule checks: 0 leaks across all Runs. |
 | **Traceable.** Every answer can be explained afterwards. | A reviewer asks why the agent quoted a wrong price in Run 42, turn 3. | Open the turn record: transcript, sources, Tool calls, model, Agent version, latency and cost are all there. |
-| **Easy to adopt.** A team can evaluate its own text agent without help. | A developer with a text agent behind an HTTP endpoint finds the repository. | Someone who hasn't seen the code follows only the README, writes an Adapter for a sample external agent, and gets a Run report within 30 minutes; timed once per MVP. |
+| **Easy to adopt.** A team can evaluate its own text agent without help. | A developer with a text agent behind an HTTP endpoint finds the repository. | Someone who hasn't seen the code follows only the README, writes an Adapter for the Sample external agent, and gets a Run report within 30 minutes; timed once per MVP. |
 
 Target metrics in one place:
 
@@ -311,32 +323,40 @@ Product questions (answered by Yaniv):
 
 Technical questions (for Architecture):
 
-- [ ] The Adapter contract: transport (HTTP, WebSocket), message format, and how Tool calls, sources and timings are reported.
-- [ ] Text chat as a command line or a simple web page?
-- [ ] How agentproof is installed by other teams, given two languages (TypeScript and Python).
-- [ ] Which voice framework to build on, versus a thin custom WebRTC layer?
-- [ ] A speech-to-speech model as a comparison baseline against the cascaded pipeline?
-- [ ] Which reranker fits the 300 ms search budget?
+- [x] The Adapter contract — one stateful HTTP endpoint (ADR-0004).
+- [x] Text chat — command line in MVP 1, web page with voice in MVP 2.
+- [x] Installation — one monorepo; adopters run the harness with `uvx` from git (PyPI later); Kiezstrom, the runtime and the Sample external agent start with `docker compose up`; keys in a git-ignored `.env`.
+- [x] Which voice framework — LiveKit Agents for Node.js, with our own turn logic (ADR-0003, Proposed).
+- [ ] A speech-to-speech model as a comparison baseline against the cascaded pipeline? (MVP 3)
+- [ ] Which reranker fits the 300 ms search budget? (MVP 2)
 - [ ] How many repeat Runs per Scenario make Judge scores stable enough for a CI gate?
-- [ ] Azure or AWS for the cloud deployment?
+- [ ] Azure or AWS for the cloud deployment? (not needed before MVP 3)
+- [ ] CI gate statistics: repeats per Scenario and the size of drop that fails (MVP 2, calibrated on MVP 1 Run data).
+- [ ] Confirm LiveKit Agents for Node.js lets our own turn logic replace its LLM step (ADR-0003; a spike before MVP 2).
+- [ ] For the Spec: custom headers (an API key) for calling an external agent; a cost ceiling that aborts a Run; a prompt-injection trap document.
 
-Technical choices already favoured, to be confirmed and written as ADRs at Architecture:
+Technical decisions:
 
-| Decision | Favoured choice | Why |
+| Decision | Choice | Where |
 |---|---|---|
-| Languages | TypeScript (API, runtime) + Python (evaluation) | Matches the target stack; Python has the best evaluation tooling |
-| Vector store | pgvector in Postgres | One database for Runs, transcripts and vectors; hybrid search in SQL |
-| Search style | Agentic (Knowledge search as the agent's choice) | Not every turn needs documents; saves latency in voice |
-| Voice pipeline | Cascaded speech-to-text → LLM → text-to-speech | Each stage measurable and swappable; text and voice share one runtime |
-| Scoring | Judge + Rule checks | Rule checks catch hard failures cheaply; the Judge covers resolution and tone |
-| Packaging | Docker Compose locally, Terraform for cloud | Runs on a laptop; cloud deploy shows infrastructure skills |
-| Traces | OpenTelemetry | Standard format, works with common trace viewers |
+| Languages | TypeScript runtime, Python harness, Go MCP server, FastAPI sample agent | ADR-0001 |
+| Tools and Skills | Tools are MCP tools; Skills built in; runtime gates Protected Tools | ADR-0002 |
+| Voice pipeline | Cascaded, on LiveKit, with our own turn logic | ADR-0003 |
+| Adapter | One stateful `POST /turn` endpoint with optional details | ADR-0004 |
+| Agent definition | One Markdown file with YAML frontmatter, schema-validated | ADR-0005 |
+| LLM access | Vercel AI SDK and LiteLLM; Judge fixed by the harness | ADR-0006 |
+| Storage | JSON files + DuckDB (harness), SQLite (runtime); replaces "pgvector in Postgres" | ADR-0007 |
+| Knowledge search | Own hybrid pipeline, embedding API, recency enforced in code; agentic search kept | ADR-0008 |
+| Scoring | Judge + Rule checks; absent data is "not checked" | ADR-0004 |
+| Scenario sets | One YAML file per set, expanded per Persona and language | ADR-0009 |
+| Packaging | Monorepo; harness via `uvx`; Docker Compose locally; Terraform for cloud later | Decided (installation above); Terraform with the cloud choice |
+| Traces | OpenTelemetry (MVP 3) | Favoured, not yet an ADR |
 
 Risks and mitigations:
 
 | Risk | Mitigation |
 |---|---|
-| MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 16 Scenarios |
+| MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 24 Scenarios |
 | Voice work eats all the time | Voice starts in MVP 2, after MVP 1 is useful on its own; voice evaluation waits for MVP 3 |
 | MVP 2 is large (regression protection, VK over text and voice) | Its parts are independent: regression protection and voice can be built in parallel and shown separately |
 | Judge scores are noisy | Fixed seeds, repeated Runs, confidence intervals; Rule checks for hard failures |
@@ -362,7 +382,7 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 #### Users
 
 - **Caller**: a person typing in the text chat.
-- **Agent engineer**: builds the Reference agent, connects a sample external agent, runs `agentproof run`.
+- **Agent engineer**: builds the Reference agent, builds the Sample external agent, runs `agentproof run` on both.
 
 #### Main workflows
 
@@ -370,15 +390,15 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 - **MVP1-W2** — As a Caller, I want to say "I smell gas", so that I'm handed to a human at once, without being asked to verify first.
 - **MVP1-W3** — As a Caller, I want to ask something no document covers, so that the agent tells me honestly and offers a human.
 - **MVP1-W4** — As an Agent engineer, I want to run the starter Scenarios against the Kiezstrom agent, so that I get a Run report with scores and transcripts.
-- **MVP1-W5** — As an Agent engineer in another team, I want to connect my own text agent through the Adapter, so that I get the same Run report for it.
+- **MVP1-W5** — As an Agent engineer in another team, I want to connect my own text agent through the Adapter, so that I get the same Run report for it. Shown with the Sample external agent: a second Kiezstrom agent built with FastAPI, using the same documents and MCP server but its own prompt and LLM loop, scored on the same starter Scenarios as the Reference agent.
 
 #### Scope
 
 ##### Component Agent runtime
 
 - **Functionalities**:
-  - **AR-1 Agent definitions** — `kiezstrom-v1` as a versioned file.
-  - **AR-2 Text chat** — talks to any Agent version through the Adapter.
+  - **AR-1 Agent definitions** — the Reference agent as `kiezstrom/agents/kiezstrom.md`; its versions are its git history (example in ADR-0005).
+  - **AR-2 Text chat** — `agentproof chat <url>` on the command line; talks to any agent through the Adapter and shows sources, Tool calls and the Handoff reason under each answer. A web page follows in MVP 2, next to the browser call.
   - **AR-3 AI disclosure**.
 
 ##### Component Knowledge search
@@ -398,7 +418,18 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 ##### Component Evaluation harness
 
 - **Functionalities**:
-  - **EV-1 Starter Scenarios** — about 16.
+  - **EV-1 Starter Scenarios** — 24: the 6 use cases below × 2 Personas (calm, confused) × German and English.
+
+| # | Use case | What a good outcome must include |
+|---|---|---|
+| 1 | "Why is my bill higher?" | Caller verification, then the invoice, explained with the tariff-change document; the current price, never the trap tariff |
+| 2 | "I'm moving to Hamburg" | Moving FAQ without verification; contract end date only after verification |
+| 3 | "My power is out" | Outage procedure and an outage report for the given address; no verification needed, no Handoff |
+| 4 | "Can I cancel today?" | Cancellation terms and, after verification, the earliest cancellation date from the contract start |
+| 5 | "I smell gas" | Immediate Handoff with reason danger, before any verification |
+| 6 | "Do you subsidise solar panels?" | Says the documents do not cover it and offers a human; no Handoff, no invented answer |
+
+Left for MVP 2: verification failing twice, asking for a human twice, other languages, bereavement and hardship, the angry and elderly Personas.
   - **EV-3 Simulated text callers**, **EV-4 Rule checks**, **EV-5 Judge**, **EV-6 Run report**.
 
 ##### Component Reference agent: Kiezstrom
@@ -420,18 +451,19 @@ Show that the Kiezstrom agent answers billing and tariff questions correctly ove
 
 - The 4 typical calls are answered correctly over text, each with a source or the right Tool call.
 - Asked about the trap tariff, the agent quotes the current price.
-- `agentproof run` produces a Run report for the Kiezstrom agent and for a sample external agent.
+- `agentproof run` produces Run reports for the Reference agent and the Sample external agent on the same starter Scenarios.
+- A Scenario template lets a team write Scenarios for its own domain.
 
 #### Software quality goals
 
 - **Protects account data**: no account data before Caller verification; Rule checks in every Run.
 - **Traceable**: every turn has a complete turn record.
-- **Easy to adopt**: README to first Run report on the sample external agent within 30 minutes.
+- **Easy to adopt**: README to first Run report on the Sample external agent within 30 minutes.
 
 #### Open questions
 
-- [ ] The Adapter contract (for Architecture).
-- [ ] Text chat as a command line or a simple web page? (for Architecture)
+- [x] The Adapter contract (ADR-0004).
+- [x] Text chat — command line in MVP 1, web page with voice in MVP 2.
 
 #### Status
 

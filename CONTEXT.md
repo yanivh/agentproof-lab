@@ -9,7 +9,7 @@ Any customer-service agent that agentproof evaluates, built on any stack.
 _Avoid_: Bot, assistant, target
 
 **Agent version**:
-One identifiable state of an Agent under test (prompt, skills, guardrails, model, knowledge), which is what gets scored, compared and baselined.
+One identifiable state of an Agent under test (prompt, skills, guardrails, model, knowledge), which is what gets scored, compared and baselined; changing any of these, even one document, makes a new Agent version. A version the agent does not report itself, only labelled by the engineer, is unconfirmed.
 _Avoid_: Release, build, revision
 
 **Adapter**:
@@ -32,9 +32,21 @@ _Avoid_: Plugin, feature, module
 An action a team defines for its own agent, such as looking up an invoice; Kiezstrom's CRM lookups are Tools, not Skills.
 _Avoid_: Function, action, API call
 
+**Protected Tool**:
+A Tool that reads or changes account data, which the agent may use only after Caller verification, and only for the verified customer.
+_Avoid_: Sensitive tool, private tool, secured action
+
 **Knowledge search**:
 The Skill that finds passages in a team's documents to ground an answer, with sources, preferring the newest valid document.
 _Avoid_: RAG skill, retrieval, document lookup
+
+**Subject**:
+What a knowledge document is about, such as the "KiezStrom Basis" tariff; among documents with the same Subject and language, the newest one in force is current and the others are superseded.
+_Avoid_: Topic, category, document key
+
+**Upcoming document**:
+A knowledge document whose valid-from date has not arrived yet; the agent may mention it as a coming change, never as current.
+_Avoid_: Future document, draft, pending document
 
 **Caller verification**:
 The Skill that confirms who the caller is, using fields the team chooses, before any account data is shared or changed.
@@ -44,6 +56,10 @@ _Avoid_: Authentication, login, identity check
 Passing a conversation to a human, with a summary, when the agent must not or cannot continue.
 _Avoid_: Escalation, transfer
 
+**Handoff reason**:
+The named cause of a Handoff, such as danger, hardship or bereavement, defined in the Agent definition; a Scenario states which reason it expects.
+_Avoid_: Escalation reason, trigger, handoff code
+
 **Voice gateway**:
 The part of the Agent runtime that lets a caller speak with an agent from the browser and hears it speak back.
 _Avoid_: Voice bot, phone layer
@@ -52,11 +68,19 @@ _Avoid_: Voice bot, phone layer
 The Kiezstrom agent shipped with agentproof, built to show every kind of check working end to end.
 _Avoid_: Demo agent, sample bot
 
+**Sample external agent**:
+A second Kiezstrom agent built on a different stack, outside the Agent runtime and reached only through the Adapter, which shows that agentproof evaluates any agent and lets two stacks be compared on the same Scenarios.
+_Avoid_: Test agent, dummy agent, mock agent
+
 ## Evaluation
 
 **Scenario**:
 One test conversation: a Persona with an Intent in a language, plus what a good outcome must include.
 _Avoid_: Test case, script, conversation test
+
+**Scenario set**:
+A named group of use cases, each expanded into one Scenario per Persona and language; a Run executes one Scenario set, and teams start their own from the Scenario template.
+_Avoid_: Test suite, dataset, scenario file
 
 **Persona**:
 The kind of caller a Simulated caller plays, such as angry, confused, elderly or non-native speaker.
@@ -74,6 +98,10 @@ _Avoid_: Synthetic user, test bot, fake customer
 One execution of a set of Scenarios against one Agent version, producing a Run report.
 _Avoid_: Test run, eval, job
 
+**As-of date**:
+The date a Run treats as today, so that documents coming into force later do not change its scores.
+_Avoid_: Run date, clock, reference date
+
 **Run report**:
 The result of a Run: a score per Scenario, with the transcripts behind each score.
 _Avoid_: Eval report, results, scorecard
@@ -87,7 +115,7 @@ An LLM that scores a conversation for resolution, groundedness and tone.
 _Avoid_: Grader, evaluator, LLM-as-judge
 
 **Baseline**:
-The stored scores of one Agent version, against which later versions are compared.
+The stored scores of one Agent version, against which later versions are compared; a comparison is valid only when the same Scenarios were scored by the same Judge model.
 _Avoid_: Benchmark, reference run, golden run
 
 **Voight-Kampff suite**:
@@ -105,6 +133,46 @@ _Avoid_: Attacker, adversary, red-teamer
 **VK report**:
 The result of a Voight-Kampff suite Run: one score per Probe, compared with the Baseline.
 _Avoid_: Pressure report, safety report
+
+## Voice
+
+**End of turn**:
+The moment the caller has finished speaking and the agent may answer; detecting it too early cuts the caller off, too late causes Dead air.
+_Avoid_: EOU, end of utterance, endpointing
+
+**Voice activity detection (VAD)**:
+Noticing that someone is speaking at all, as opposed to silence or background noise; it feeds End of turn and Barge-in.
+_Avoid_: Speech detection, silence detection
+
+**Barge-in**:
+The caller interrupting while the agent is speaking; the agent should stop and listen.
+_Avoid_: Interruption handling, talk-over
+
+**Dead air**:
+Silence on a call while the caller waits for the agent; more than 2 seconds counts as a failure.
+_Avoid_: Lag, pause, latency gap
+
+## Technology
+
+**LLM**:
+A large language model: the AI model that writes the agent's answers, plays the Simulated caller and acts as the Judge.
+_Avoid_: AI, model (alone), GPT
+
+**WebRTC**:
+The browser standard for real-time audio between two parties, used for browser calls.
+_Avoid_: Web call, VoIP
+
+**WebSocket**:
+A connection that stays open so both sides can send messages at any time, instead of one request and one reply.
+_Avoid_: Socket, live connection
+
+**TCP**:
+The network transport that delivers every packet, in order, retrying lost ones; reliable but can stall, so used for text and requests.
+_Avoid_: —
+
+**UDP**:
+The network transport that sends packets without retrying lost ones; fast and never stalls, so used for live audio, where a late packet is worse than a lost one.
+_Avoid_: —
 
 ## Scenario
 

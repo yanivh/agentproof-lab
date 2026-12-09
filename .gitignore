@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# agentproof: Run files may hold transcripts with an external team's customer data (ADR-0007)
+runs/
