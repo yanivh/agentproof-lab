@@ -70,6 +70,27 @@ def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_a
     assert agentproof("check", file).returncode == 0
 
 
+def test_a_late_answer_ends_its_scenario_in_error_and_the_turn_is_not_sent_again(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"What do I owe?": Step(say("You owe 84.20 euros."), delay_seconds=1.5)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text("turn_time_limit_seconds: 0.3\n")
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml")
+
+    assert result.returncode == 1
+    message = "Turn 2: the agent did not answer within 0.3 seconds."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    # The late turn is sent once, the rest of its conversation is not sent, and the Run goes on.
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    file, run = run_file(tmp_path / "runs")
+    late, went_through = run["scenarios"]
+    assert (late["result"], late["stop_rule"], late["message"]) == ("error", "error", message)
+    assert [turn["caller_line"] for turn in late["turns"]] == ["Hello."]
+    assert 300 <= late["duration_ms"] < 1400
+    assert went_through["result"] == "partly checked"
+    assert agentproof("check", file).returncode == 0
+
+
 def test_every_wrong_field_of_an_answer_is_named(agentproof, scripted_agent, tmp_path):
     agent = scripted_agent({"Hello.": Step({"messages": "Hello!", "details": {"verified": "yes"}})})
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)

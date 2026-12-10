@@ -48,8 +48,11 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
     except urllib.error.HTTPError as error:
         raise TurnFailed(f"the agent answered with HTTP status {error.code}") from error
     except (OSError, ValueError) as error:
-        # No agent at the address, an address that is none, or no answer in time.
-        raise TurnFailed(str(getattr(error, "reason", None) or error)) from error
+        cause = getattr(error, "reason", None) or error
+        if isinstance(cause, TimeoutError):
+            raise TurnFailed(f"the agent did not answer within {time_limit_seconds:g} seconds") from error
+        # No agent at the address, or an address that is none.
+        raise TurnFailed(str(cause)) from error
     round_trip_ms = round((time.perf_counter() - started) * 1000, 1)
     try:
         body = json.loads(sent)
