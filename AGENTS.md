@@ -84,14 +84,14 @@ Run these inside `harness/`:
 Run these inside `runtime/`:
 
 - Install the libraries: `npm ci`
-- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. They call no LLM and need no API key.
+- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. An agent with Tools gets the stand-in MCP server of `runtime/tests/stand-in-mcp.ts`, on this computer. They call no LLM and need no API key.
 - Check the types: `npm run typecheck`
 - Build into `runtime/dist/`: `npm run build`
 - Build the container: `docker build -t agentproof-runtime runtime/`, from the top of the repository.
 
 Run it from the folder that holds the Agent definition, because every path is read relative to the folder the runtime is started from. From the top of the repository, after a build:
 
-- Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment.
+- Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment. At start it asks every MCP server in the Agent definition for its Tools, for up to 30 seconds, so those servers must be running, and each environment variable that a server's `headers` name must be set. It prints the Agent version.
 - Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
 - Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
 
