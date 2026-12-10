@@ -6,7 +6,7 @@
 
 **Blocked by:** 01 (The Scenario set, Run file and Harness configuration contracts, and `agentproof check`), 02 (The Adapter and Agent definition contracts), 03 (The runtime loads one Agent definition and answers a turn).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] On every pull request, GitHub Actions run: the runtime's tests, the harness's tests, and a schema job.
 - [ ] The schema job runs `agentproof check` on every Agent definition: each `.md` file in a folder named `agents`, and the one under `examples/`.
