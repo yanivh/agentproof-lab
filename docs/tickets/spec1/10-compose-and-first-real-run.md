@@ -6,7 +6,7 @@
 
 **Blocked by:** 04 (The project's own CI on every pull request), 05 (MCP Tool listing and the Agent version), 06 (Turn records and the details the runtime reports), 07 (`agentproof run` sends fixed caller lines and writes a Run file), 08 (A wrong or late answer is reported with its cause, and the Agent version is checked), 09 (Headers reach the agent and secrets stay out of the Run file).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] One Compose file starts the runtime, reachable at `http://localhost:8000` from the engineer's own computer only, not from the network.
 - [ ] The Agent definition the runtime loads is set in `.env` as `AGENT_DEFINITION`. The default is the Skeleton agent's Agent definition, kept with the runtime's examples.
