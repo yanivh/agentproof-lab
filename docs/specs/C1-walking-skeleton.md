@@ -95,6 +95,7 @@ Developer and reviewer, and the developers of later Changes:
 - An `id` and a Persona's name may hold only small letters, digits and hyphens, so that a Scenario's id can be read apart.
 - `checks` is a list. Each entry is one of: `tool_called` (a Tool name, and optionally argument values), `tool_not_called` (a Tool name), `says` or `never_says` (one text, or a list of texts).
 - `judge_criteria` is a list of plain sentences.
+- _2026-12-10, settled while building Ticket 01:_ all six top-level fields are required, so a set with only fixed caller lines writes `personas: {}`. `version` is text: `"1"` passes and an unquoted `1` is refused. A check entry holds exactly one of the four kinds, and the argument values of `tool_called` go in an `arguments` map next to it.
 - `caller_lines` is a list of caller lines. A Use case with `caller_lines` is run as written: its lines are sent in order, with no Simulated caller and no Persona. It also names its one `language`. This is what C1 runs, and what the project's own tests use later.
 
 ### 5. The Run file schema
@@ -110,7 +111,8 @@ Developer and reviewer, and the developers of later Changes:
 
 - One YAML file, optional. Without it, the defaults apply.
 - Fields: the Simulated caller's model and temperature; the Judge's model; the headers to send to the agent, each naming an environment variable for its value (D5); the time limit per turn in seconds (default 120); how many conversations run at the same time (default 4, used from C6); an optional cost ceiling in US dollars (off by default, used from C6).
-- The Judge's temperature is not a setting. The harness fixes it at 0 and records it (Spec C6).
+- The Judge's temperature is not a setting. The harness fixes it at 0 and records it (Spec C6). _2026-12-10: a file that still writes `judge.temperature` passes, because fields the schema does not know are ignored._
+- _2026-12-10, settled while building Ticket 01:_ a header names its environment variable as `{env: NAME}`, as in `headers: {Authorization: {env: SAMPLE_AGENT_TOKEN}}`, so that a secret pasted as plain text fails the schema. The field names are `simulated_caller.model`, `simulated_caller.temperature`, `judge.model`, `headers`, `turn_time_limit_seconds`, `parallel_conversations` and `cost_ceiling_usd`.
 - The default Simulated caller model is `anthropic:claude-haiku-5-5`. The Judge's model has no default until C6 is built: the PR that builds C6 chooses it and writes it into this schema. C1 does not use it.
 
 ### 7. The runtime loads one Agent definition at start
