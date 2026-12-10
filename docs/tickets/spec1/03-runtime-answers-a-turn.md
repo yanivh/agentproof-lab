@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (The Adapter and Agent definition contracts).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] An Agent definition with a wrong field stops the runtime with a message that names the file, the field and the reason, and a non-zero exit code (criterion 4).
 - [ ] At start the runtime prints the `description`. It does not send it to the LLM.
