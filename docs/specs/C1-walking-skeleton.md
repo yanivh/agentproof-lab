@@ -190,6 +190,7 @@ Developer and reviewer, and the developers of later Changes:
 
 - GitHub Actions run on every pull request: the runtime's tests, the harness's tests, and a schema job.
 - The schema job runs `agentproof check` on every Agent definition (each `.md` file in a folder named `agents`, and the one under `examples/`), on every Scenario set (each `.yaml` file in a folder named `scenarios`, and the one under `examples/`), and on every schema's example files. A valid example must pass and an invalid one must fail.
+- _2026-12-10, settled while building Ticket 04:_ the schema job is one script, `scripts/schema-job.py`, that a person can also run. It does not search `docs/` (so `docs/agents/` is not taken for Agent definitions), hidden folders, `node_modules` or `schemas/`. What does not exist yet is printed as "Not checked", never as passed.
 - No job calls an LLM or needs an API key.
 
 ### 16. Docker Compose and keys
@@ -292,4 +293,10 @@ Checked by hand with real LLMs, once before C1 is called done: criteria 1 and 6.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C1):
   - **Cost is recorded in US dollars, and the Vision's target is in euros** ("< €2 per Run"). Touches Regression-safe. To settle when the CI gate is built (MVP 2).
   - **The price list must be kept up to date by hand.** A model that is missing shows an empty cost. Touches Traceable.
+  - _Found while building, 2026-12-10:_
+    - **An agent that repeats a secret header value in its own answer** puts it into the transcript, and so into the Run file. The harness does not alter a transcript. Run files are git-ignored. Touches Traceable. To settle with C10, the first agent that needs a header.
+    - **The harness reads header values from the environment, not from `.env`** (D5 says `.env`). `uv run --env-file .env agentproof run ...` covers it.
+    - **Claude Haiku 5.5 costs more for a prompt above 100,000 tokens.** The price list holds the lower price, so the cost of such a turn is understated. It holds no OpenAI prices yet. Touches Traceable.
+    - **YAML merge keys (`<<`)** are read differently by the harness and the runtime. No example covers them. Touches criterion 20.
+    - **`node:sqlite` is still marked experimental in Node 24.** The container switches the warning off.
   - **A changed document needs a restart** before it counts. Fine for MVP 1; the Knowledge editor's workflow (W6) may want a reload later.
