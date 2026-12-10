@@ -44,15 +44,35 @@ def _json_problems(contract):
     return problems
 
 
+def _agent_definition_problems(text):
+    """The frontmatter is checked against the contract. The body is the prompt."""
+    # A line of --- opens the frontmatter and the next line of --- closes it. Spaces
+    # after the dashes and Windows line endings do not count.
+    lines = [line.rstrip() for line in text.removeprefix("﻿").split("\n")]
+    if lines[0] != "---":
+        return ["the frontmatter is missing. The file must start with a line of ---, then the settings, then ---."]
+    try:
+        closing = lines.index("---", 1)
+    except ValueError:
+        return ["the frontmatter is not closed. A line of --- must end it."]
+    try:
+        # The empty first line stands for the opening ---, so a line number is the line in the file.
+        data = plain_yaml.read("\n".join(["", *lines[1:closing]]))
+    except plain_yaml.NotYaml as error:
+        return [f"the frontmatter is not valid YAML: {error}."]
+    problems = contracts.problems("agent-definition", data)
+    if not any(lines[closing + 1 :]):
+        problems.append("the body must not be empty. It is the agent's prompt.")
+    return problems
+
+
 # The key of a kind is also the name of its folder in `schemas/` and its `--kind` value.
 KINDS = {
     "scenario-set": Kind("Scenario set", _yaml_problems("scenario-set")),
     "harness-configuration": Kind("Harness configuration", _yaml_problems("harness-configuration")),
     "run-file": Kind("Run file", _json_problems("run-file")),
+    "agent-definition": Kind("Agent definition", _agent_definition_problems),
 }
-
-# Kinds the rule can tell but this version cannot check yet. Such a file never passes.
-_NOT_BUILT_YET = {"agent-definition": "Agent definition"}
 
 
 class UnknownKind(Exception):
@@ -118,8 +138,5 @@ def check_file(file, forced_kind=None):
         choices = ", ".join(KINDS)
         return Checked(file, "unknown kind", [*unreadable, f"{error} Give --kind, one of: {choices}."])
 
-    if key in _NOT_BUILT_YET:
-        name = _NOT_BUILT_YET[key]
-        return Checked(file, name, [f"this version of agentproof cannot check an {name} yet."])
     kind = KINDS[key]
     return Checked(file, kind.name, unreadable or kind.problems(text))

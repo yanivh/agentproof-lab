@@ -61,6 +61,7 @@ _PATTERN_WORDS = {
     "^[a-z0-9-]+$": "may hold only small letters, digits and hyphens",
     "^[^:\\s]+:\\S+$": "must name a model as provider:model",
     "^[A-Za-z_][A-Za-z0-9_]*$": "must be the name of an environment variable",
+    "^https?://\\S+$": "must be an HTTP address such as http://localhost:8080/mcp",
     "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$": (
         "must be a time in UTC such as 2026-12-10T09:30:00Z"
     ),
