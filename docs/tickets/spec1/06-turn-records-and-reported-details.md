@@ -6,7 +6,7 @@
 
 **Blocked by:** 03 (The runtime loads one Agent definition and answers a turn), 05 (MCP Tool listing and the Agent version).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] After a turn, the runtime's SQLite file holds a Turn record with the conversation id, the turn's number, the time, the caller line, the agent's lines, `ended`, the model, the Agent version, the timings by stage, the token usage and the cost (criterion 7).
 - [ ] The SQLite file is in WAL mode.
