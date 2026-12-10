@@ -127,7 +127,7 @@ def test_a_file_with_another_ending_is_a_problem_of_its_own(agentproof, tmp_path
     assert result.stdout.splitlines() == [
         "set.txt: unknown kind, 1 problem",
         'set.txt: cannot tell the kind of a file ending in ".txt". '
-        "Give --kind, one of: scenario-set, harness-configuration, run-file, agent-definition.",
+        "Give --kind, one of: scenario-set, harness-configuration, run-file, agent-definition, adapter.",
     ]
 
 
@@ -156,7 +156,7 @@ def test_a_kind_that_does_not_exist_is_a_wrong_command_line(agentproof, tmp_path
     result = agentproof("check", "--kind", "recipe", "agentproof.yaml")
 
     assert result.returncode == 2
-    assert "scenario-set, harness-configuration, run-file, agent-definition" in result.stderr
+    assert "scenario-set, harness-configuration, run-file, agent-definition, adapter" in result.stderr
 
 
 def test_a_md_file_is_checked_as_an_agent_definition(agentproof, tmp_path):

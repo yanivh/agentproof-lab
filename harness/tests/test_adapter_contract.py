@@ -1,9 +1,9 @@
 """The Adapter contract (Spec C1, decision 2) and its example files.
 
-The Adapter is not a kind of file an Agent engineer writes, so `agentproof check`
-does not know it (decision 13). The harness checks an agent's answers against it
-during a Run. Until `agentproof run` exists, these tests ask the contract directly,
-the way the Run will. An example file holds one turn: the `request` and the `answer`.
+The harness checks an agent's answers against the contract during a Run. These tests
+ask the contract directly, the way the Run does. An example file holds one turn: the
+`request` and the `answer`. `agentproof check --kind adapter` checks such a file
+(decision 13); `test_check_adapter.py` and the schema job cover that.
 """
 
 import copy

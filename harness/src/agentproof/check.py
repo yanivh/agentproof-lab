@@ -72,6 +72,8 @@ KINDS = {
     "harness-configuration": Kind("Harness configuration", _yaml_problems("harness-configuration")),
     "run-file": Kind("Run file", _json_problems("run-file")),
     "agent-definition": Kind("Agent definition", _agent_definition_problems),
+    # One turn, a request and its answer. `kind_of` never returns it: a .json file is a Run file.
+    "adapter": Kind("Adapter turn", _json_problems("adapter")),
 }
 
 
