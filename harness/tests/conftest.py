@@ -24,3 +24,20 @@ def agentproof(tmp_path):
         )
 
     return run
+
+
+@pytest.fixture
+def scripted_agent():
+    """Start a Scripted agent with this script. Every agent is stopped after the test."""
+    from scripted_agent import DEFAULT_AGENT_VERSION, ScriptedAgent
+
+    started = []
+
+    def start(script=None, agent_version=DEFAULT_AGENT_VERSION):
+        agent = ScriptedAgent(script or {}, agent_version).start()
+        started.append(agent)
+        return agent
+
+    yield start
+    for agent in started:
+        agent.stop()

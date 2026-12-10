@@ -1,0 +1,56 @@
+"""The Adapter client: sends one caller line to an Agent under test (ADR-0004; Spec C1, decision 2).
+
+This is the harness's only way to an agent, the Reference agent included.
+"""
+
+import json
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+
+# The value of the header `Agentproof-Adapter`: 0 until the MVP 1 release, 1 from then on.
+ADAPTER_VERSION = "0"
+
+
+class TurnFailed(Exception):
+    """The agent gave no answer that can be read. The message says why, without a full stop."""
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What came back for one turn."""
+
+    body: object
+    """The answer as the agent sent it, read from JSON. It is not checked against the contract here."""
+    round_trip_ms: float
+    """The time from sending the caller line to receiving the answer."""
+
+
+def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_seconds=120):
+    """Send `POST <base address>/turn` once and return the answer.
+
+    A turn is never sent twice, because the agent keeps state. `headers` are sent
+    as they are, next to the Adapter's own.
+    """
+    request = urllib.request.Request(
+        base_address.rstrip("/") + "/turn",
+        data=json.dumps({"conversation_id": conversation_id, "text": text}).encode("utf-8"),
+        headers={**(headers or {}), "Content-Type": "application/json", "Agentproof-Adapter": ADAPTER_VERSION},
+        method="POST",
+    )
+    started = time.perf_counter()
+    try:
+        with urllib.request.urlopen(request, timeout=time_limit_seconds) as response:
+            sent = response.read()
+    except urllib.error.HTTPError as error:
+        raise TurnFailed(f"the agent answered with HTTP status {error.code}") from error
+    except (OSError, ValueError) as error:
+        # No agent at the address, an address that is none, or no answer in time.
+        raise TurnFailed(str(getattr(error, "reason", None) or error)) from error
+    round_trip_ms = round((time.perf_counter() - started) * 1000, 1)
+    try:
+        body = json.loads(sent)
+    except ValueError as error:
+        raise TurnFailed("the answer is not valid JSON") from error
+    return Answer(body, round_trip_ms)

@@ -76,6 +76,8 @@ Run these inside `harness/`:
 - Install the package and its test tools: `uv sync`
 - Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
 - Check files against their contracts: `uv run agentproof check <file>...`
+- Run a Scenario set against an agent: `uv run agentproof run <Scenario set> --agent <base address>`, with the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It writes one Run file.
+- The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture.
 
 ### Schemas (`schemas/`)
 

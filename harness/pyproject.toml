@@ -12,7 +12,10 @@ dependencies = [
 agentproof = "agentproof.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "duckdb>=2.0.1",
+    "pytest>=8",
+]
 
 [build-system]
 requires = ["hatchling"]
