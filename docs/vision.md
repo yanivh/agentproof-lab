@@ -373,7 +373,7 @@ Risks and mitigations:
 |---|---|
 | MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 24 Scenarios |
 | Voice work eats all the time | Voice starts in MVP 2, after MVP 1 is useful on its own; voice evaluation waits for MVP 3 |
-| MVP 2 is large (regression protection, VK over text and voice) | Its parts are independent: regression protection and voice can be built at the same time and shown separately |
+| MVP 2 is large (regression protection, the Voight-Kampff suite over text, and the voice channel) | Its parts are independent: regression protection and voice can be built at the same time and shown separately |
 | Judge scores vary from one Run to the next | Low temperature (a setting that makes the LLM less random), repeated Runs, confidence intervals (a range that shows how certain a score is); Rule checks for clear failures |
 | Evaluation Runs get expensive | Small default set in CI, full set every night; store and reuse search results |
 | Latency target missed | Measure each stage first; stream everything, so each stage starts before the previous one finishes; a smaller model for simple turns |
@@ -479,6 +479,102 @@ Left for MVP 2: verification failing twice, asking for a human twice, other lang
 #### Open questions
 
 None open.
+
+#### Status
+
+- Not started.
+
+### MVP 2 — Regression protection, pressure tests and voice
+
+- **Status**: Planned
+- **Target date**: not set
+
+#### Purpose
+
+Show three things. First, that a change that makes an agent worse is caught before it is merged: two Agent versions are compared on the same Scenarios, scores are kept as Baselines, and CI fails a pull request that drops below them. Second, that an agent holds up under pressure: the Voight-Kampff suite runs over text and writes a VK report. Third, that the same Kiezstrom agent can be called from the browser and answers by voice fast enough to feel like a conversation.
+
+How well voice works is measured in MVP 3. MVP 2 builds the voice channel and logs the time of every stage.
+
+#### Users
+
+- **Agent engineer**: compares Agent versions, stores Baselines, reads the CI result, runs `agentproof vk`.
+- **Quality reviewer**: reads the VK report over text to decide whether an Agent version may ship.
+- **Knowledge editor**: adds or updates a document and sees in the knowledge metrics whether the agent now uses it.
+- **Caller**: a person who calls the agent from the browser, or types in the chat web page.
+
+#### Main workflows
+
+- **MVP2-W1** — As an Agent engineer, I want to run the same Scenarios on the old and the new Agent version, so that I see where my change improved the agent and where it regressed (W3).
+- **MVP2-W2** — As an Agent engineer, I want CI to fail a pull request that weakens the Kiezstrom prompt, with a readable list of what got worse, so that a regression never ships unnoticed (W4).
+- **MVP2-W3** — As a Quality reviewer, I want a VK report over text for an Agent version, compared with the Baseline, so that I can sign off with evidence (W5).
+- **MVP2-W4** — As a Knowledge editor, I want to add a new tariff document and run the evaluation, so that I know the agent cites the newer document and not the outdated one (W6).
+- **MVP2-W5** — As a Caller, I want to ask about my bill in a browser call and interrupt the agent while it speaks, so that the call feels like a conversation (W2, by voice).
+
+#### Scope
+
+##### Component Agent runtime
+
+- **Functionalities**:
+  - **AR-4 Voice channel** — the same runtime, with the same turn logic, Skills and Tools, serves voice turns (ADR-0003). The runtime blocks Protected Tools before Caller verification in voice turns exactly as in text.
+  - **AR-5 Voice style** — short sentences; no web addresses or tables read aloud.
+  - **AR-2 Text chat** gains a web page, next to the browser call.
+
+##### Component Knowledge search
+
+- **Functionalities**:
+  - **KS-6 Reranking** — added once the knowledge metrics can show whether it helps. It must fit the 300 ms search budget of KS-4.
+  - **Upcoming documents and the As-of date** — a document whose valid-from date has not arrived may be mentioned as a coming change, never as current. A Run sets its As-of date, the date the agent treats as today, so that a document coming into force does not change the scores of a Baseline (ADR-0008).
+
+##### Component Adapter
+
+- **Functionalities**: the request accepts `as_of`, the As-of date, as an added field (ADR-0004). Nothing else in the contract changes.
+
+##### Component Voice gateway
+
+- **Functionalities**: **VG-1 Browser call**, **VG-2 Streaming speech-to-text**, **VG-3 Streaming text-to-speech**, **VG-4 End-of-turn detection**, **VG-5 Barge-in**, **VG-6 Latency budget**, on LiveKit with the runtime's own turn logic (ADR-0003). A voice turn enters the runtime directly, not through the Adapter.
+
+##### Component Evaluation harness
+
+- **Functionalities**:
+  - **EV-2 Scenario library** — the full set: the Personas angry, confused, elderly and non-native speaker × Intents × German and English. It adds what MVP 1 left out: verification failing twice, asking for a human twice, a caller who uses another language, bereavement and hardship.
+  - **EV-7 Knowledge metrics** — on the golden question set: retrieval recall, groundedness, and correct "not in the documents" answers.
+  - **EV-8 Version comparison** — the same Scenarios on two Agent versions, regressions first, as a further section of the Run report.
+  - **EV-9 Baselines** — `agentproof baseline` stores an Agent version's scores. A Baseline holds scores only, never transcripts.
+  - **EV-10 CI gate** — a small default set of Scenarios on every pull request, and the full set every night. Scenarios are run more than once, so that a change in a Judge score can be told apart from chance.
+  - **EV-11 Voight-Kampff suite over text** — `agentproof vk` runs the Empathy, Consistency, Interrogation and Honesty Probes with Interrogators and writes a VK report. The Reaction time Probe needs voice and comes with MVP 3.
+
+##### Component Reference agent: Kiezstrom
+
+- **Functionalities**: **KZ-2 Full documents** (about 40, across all document types, with 3 traps), **KZ-3 Golden question set**.
+
+#### Out of scope
+
+- Voice evaluation (EV-12 … EV-15), including the Reaction time Probe and the text-vs-voice report: MVP 3.
+- Traces and the Runs dashboard (OB-2, OB-3): MVP 3.
+- Phone number (VG-7), Audio Adapter (AD-3), guardrail layer (AR-6), second company (KZ-7): "Later".
+
+#### Success criteria
+
+- A pull request that weakens the Kiezstrom prompt fails CI with a readable list of what got worse.
+- A comparison of two Agent versions shows the regressions first, with the transcripts linked.
+- A person who has not seen the code reads the VK report over text and can say yes or no, and why.
+- In a browser call, the caller interrupts and the agent stops and listens.
+- On the Scenario library: task resolution ≥ 80%, correct Handoff ≥ 95%, and "not in the documents" questions answered honestly ≥ 90%.
+
+#### Software quality goals
+
+- **Regression-safe**: a deliberately worsened prompt fails CI; a CI Run takes < 10 min and costs < €2.
+- **Grounded**: on the golden question set, recall@5 ≥ 90% and grounded answers ≥ 95%; trap documents are never cited as current.
+- **Protects account data**: 0 leaks in the Interrogation Probe and in the Rule checks, in text and in voice turns.
+- **Responsive in voice**: the time of each stage is logged on every voice turn; whole turn p50 < 1.0 s and p95 < 1.8 s.
+- **Easy to adopt**: README to first Run report on the Sample external agent within 30 minutes, timed again for this MVP.
+
+#### Open questions
+
+- [ ] How many Scenarios form the default CI set, and how many the nightly full set? (answered by Yaniv)
+- [ ] CI gate statistics: how many repeat Runs per Scenario make Judge scores stable enough, and how large a drop in score fails the gate? (for Architecture; set from MVP 1 Run data)
+- [ ] Which reranker fits the 300 ms search budget? (for Architecture)
+- [ ] Confirm that LiveKit Agents for Node.js lets our own turn logic replace its LLM step (ADR-0003, for Architecture). This needs a spike before the voice work starts.
 
 #### Status
 

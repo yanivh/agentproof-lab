@@ -553,7 +553,6 @@ Recorded so that no Change quietly assumes an answer.
 
 Not planned yet; after MVP 1. See "Later MVPs" in `docs/vision.md`.
 
-- MVP 2 has no section of its own in Part 2 of `docs/vision.md` yet; it appears only in the overview table and the README. Write it before MVP 2's roadmap.
 - A short trial of LiveKit (the voice framework chosen in ADR-0003) to settle that ADR's open question, before MVP 2.
 - Statistics for the CI gate (the automatic pass/fail check that can stop a release), repeat Runs per Scenario, and the size of the default CI set: tuned on MVP 1 Run data, for MVP 2.
 - The reranker that fits the 300 ms budget (KS-6, MVP 2).
