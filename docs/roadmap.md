@@ -3,7 +3,7 @@
 > New project, 2026-12-09; aligned with `docs/vision.md` and `CONTEXT.md` on 2026-12-09.
 >
 > The product is described in Part 1 of `docs/vision.md`. Part 2 cuts it into a series of MVPs (minimum viable products: small releases, each usable on its own).
-> **MVP 1 — Grounded agent, evaluated through the Adapter** is Planned: nothing is built yet. This file cuts it into 12 Changes, and each has its Spec in `docs/specs/`.
+> **MVP 1 — Grounded agent, evaluated through the Adapter** is In progress: C1, the Walking skeleton, is built except for two checks by hand, and C2 to C12 are left. This file cuts it into 12 Changes, and each has its Spec in `docs/specs/`.
 > MVP 1 starts with a Walking skeleton (C1) instead of building each component on its own. That way the contracts between components are tested against real code first, and the components can then be built in parallel.
 
 ## How to read this
@@ -55,7 +55,7 @@ Status values: *Planned* · *Spec written (link)* · *In progress* · *Done*.
 
 | # | Change | Owns | Functionality IDs | Track | Depends on | Status |
 |---|---|---|---|---|---|---|
-| C1 | Walking skeleton | The five contracts, the project's own CI, and the thinnest path from `agentproof run` through the Adapter to a runtime agent and back into a Run file | AR-1, AR-3, AD-1, AD-2, OB-1 | Large | — | [Spec written](specs/C1-walking-skeleton.md) |
+| C1 | Walking skeleton | The five contracts, the project's own CI, and the thinnest path from `agentproof run` through the Adapter to a runtime agent and back into a Run file | AR-1, AR-3, AD-1, AD-2, OB-1 | Large | — | In progress ([Spec](specs/C1-walking-skeleton.md)) |
 | C2 | Kiezstrom mock CRM and Tools | The Go MCP server, its ~20 synthetic customers and the four Kiezstrom Tools | KZ-4, KZ-5 | Large | — | [Spec written](specs/C2-kiezstrom-mock-crm-and-tools.md) |
 | C3 | Tools, Caller verification and Handoff in the runtime | Calling MCP Tools, blocking Protected Tools until verification, Handoff with a Handoff reason | CH-1, CH-2 | Large | C1, C2 | [Spec written](specs/C3-tools-caller-verification-handoff.md) |
 | C4 | Knowledge search | Reading documents in, searching by keyword and meaning, newest document per Subject, sources; the Knowledge document format | KS-1 … KS-5 | Large | C1, C3 (its Spec: the loop of LLM calls, built by whichever comes first) | [Spec written](specs/C4-knowledge-search.md) |
@@ -74,7 +74,7 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 ### C1 · Walking skeleton (Large)
 
-**Status:** [Spec written](specs/C1-walking-skeleton.md)
+**Status:** In progress (2026-12-10: all ten Tickets of its [Spec](specs/C1-walking-skeleton.md) are built; two checks by hand with a real LLM are still open, criteria 1 and 6, and a person makes them with [`docs/guides/first-real-run.md`](guides/first-real-run.md))
 
 **Problem.** Four components in three languages meet only through contracts that do not exist yet. If they were built separately, they would first meet at the end, when a wrong contract is expensive to change. The Vision names the Adapter contract as a risk.
 

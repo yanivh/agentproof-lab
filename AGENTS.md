@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers (AI models that play the customer) through one Adapter, the documented connection to the agent, and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. The next step is to build C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Ticket asks for it.
+**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. C1, the Walking skeleton, is built: the five schemas, the runtime, the harness with `agentproof run` and `agentproof check`, the project's own CI and the Compose file. Two checks of C1 are made by hand with a real LLM and may still be open: see the Status of C1 in `docs/roadmap.md`. C2 to C12 are not built. Write application code only when a Ticket asks for it.
 
 ## Read before changing anything
 
@@ -96,6 +96,17 @@ Run it from the folder that holds the Agent definition, because every path is re
 - The cost of a turn comes from the price list in `runtime/src/prices.ts`, which is kept up to date by hand. For a model that is not on it, the runtime says so at start and reports no cost.
 - Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
 - Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
+
+### Compose (`compose.yaml`, `.env.example`, `examples/`)
+
+Run these from the top of the repository:
+
+- Start the runtime with the Skeleton agent: `docker compose up --build`. It needs `ANTHROPIC_API_KEY` in `.env` and answers at `http://localhost:8000`, from this computer only. Keep the port published as `127.0.0.1:8000:8000`: `POST /turn` has no login.
+- Stop it: `docker compose down`. With `--volumes` it also deletes the volume `agentproof_runtime-data`, which holds the runtime's SQLite file.
+- Settings in `.env`, each with a default: `AGENT_DEFINITION` (default `examples/agents/skeleton.md`), `AGENTPROOF_FOLDER` (the one folder the runtime may read and is started in; default the top of the repository, mounted read-only) and `TURN_RECORD_DAYS` (default 30).
+- Run the example Scenario set against it: `uv run --project harness agentproof run examples/scenarios/skeleton.yaml --agent http://localhost:8000`. This calls a real LLM, so it is never part of the tests or of CI. The steps for a person, and what they should see, are in `docs/guides/first-real-run.md`.
+- `examples/agents/` and `examples/scenarios/` hold the Skeleton agent's Agent definition and the example Scenario set. The schema job checks every `.md` and `.yaml` file in them, so keep a README out of both.
+- Never print `.env`. `docker compose config` prints the keys it resolved; use `docker compose config --no-interpolate`.
 
 ### Schemas (`schemas/`)
 
