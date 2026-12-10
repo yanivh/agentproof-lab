@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harness configuration",
+  "description": "The optional YAML file that sets how the Evaluation harness runs. Without it, or without a field, the default applies. The Judge's temperature is not a setting: the harness fixes it at 0 and records it. Fields this schema does not know are ignored.",
+  "version": 0,
+  "type": "object",
+  "properties": {
+    "simulated_caller": {
+      "description": "The LLM that plays the Caller.",
+      "type": "object",
+      "properties": {
+        "model": {
+          "description": "As provider:model.",
+          "type": "string",
+          "pattern": "^[^:\\s]+:\\S+$",
+          "default": "anthropic:claude-haiku-5-5"
+        },
+        "temperature": {
+          "description": "How much the Simulated caller's lines vary. The default lets callers vary a little, as people do (Spec C6).",
+          "type": "number",
+          "minimum": 0,
+          "default": 0.7
+        }
+      }
+    },
+    "judge": {
+      "description": "The LLM that scores a conversation.",
+      "type": "object",
+      "properties": {
+        "model": {
+          "description": "As provider:model. It has no default until Spec C6 is built; the PR that builds C6 writes the default here.",
+          "type": "string",
+          "pattern": "^[^:\\s]+:\\S+$"
+        }
+      }
+    },
+    "headers": {
+      "description": "The headers to send to the agent with every turn: a map from a header's name to where its value comes from. A value is never written in this file and never written to a Run file.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["env"],
+        "properties": {
+          "env": {
+            "description": "The name of the environment variable that holds the header's value.",
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "turn_time_limit_seconds": {
+      "description": "How long the harness waits for the agent's answer to one turn.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 120
+    },
+    "parallel_conversations": {
+      "description": "How many conversations run at the same time. Used from Spec C6.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 4
+    },
+    "cost_ceiling_usd": {
+      "description": "A Run whose total cost in US dollars passes this starts no new conversation. Off when the field is absent. Used from Spec C6.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}
