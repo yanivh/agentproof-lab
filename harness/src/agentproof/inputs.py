@@ -6,6 +6,7 @@ Each is checked against its contract before anything is read from it
 
 import hashlib
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -72,5 +73,33 @@ def read_harness_configuration(file=None, environment=os.environ):
     defaults = HarnessConfiguration()
     return HarnessConfiguration(
         turn_time_limit_seconds=data.get("turn_time_limit_seconds", defaults.turn_time_limit_seconds),
-        headers={name: environment[source["env"]] for name, source in data.get("headers", {}).items()},
+        headers=_header_values(file, data.get("headers", {}), environment),
     )
+
+
+def _header_values(file, headers, environment):
+    """Each header with the value of the environment variable it names.
+
+    A header that cannot be sent is refused here, before the first turn. The
+    lines name the header and the variable and never repeat a value.
+    """
+    values, lines = {}, []
+    for name, source in headers.items():
+        variable = source["env"]
+        value = environment.get(variable, "")
+        if not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name):
+            lines.append(f"{file}: headers.{name} is not a name a header can have.")
+        elif not value:
+            lines.append(
+                f"{file}: headers.{name} names the environment variable {variable}, which is not set or is empty."
+            )
+        elif not re.fullmatch(r"[\t\x20-\x7e\xa0-\xff]+", value):
+            lines.append(
+                f"{file}: headers.{name} cannot be sent: the value of the environment variable {variable} "
+                "holds a line break or another character that a header cannot hold."
+            )
+        else:
+            values[name] = value
+    if lines:
+        raise InvalidInput(lines)
+    return values

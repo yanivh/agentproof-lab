@@ -108,6 +108,75 @@ def test_a_header_value_is_nowhere_when_the_run_fails_part_way(agentproof, scrip
     assert "made-up-token" not in written + result.stdout + result.stderr
 
 
+def test_a_header_whose_environment_variable_is_not_set_stops_the_run_before_the_first_turn(
+    agentproof, scripted_agent, tmp_path
+):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text(CONFIGURATION)
+
+    result = agentproof(
+        "run",
+        "set.yaml",
+        "--agent",
+        agent.base_address,
+        "--config",
+        "agentproof.yaml",
+        # The other header's variable is set, and its value must not show up in the refusal.
+        env={"SAMPLE_AGENT_TOKEN": SECRET, "SAMPLE_AGENT_TEAM": ""},
+    )
+
+    assert result.returncode == 2
+    assert result.stderr.splitlines() == [
+        "agentproof.yaml: headers.X-Team names the environment variable SAMPLE_AGENT_TEAM, which is not set or is empty.",
+    ]
+    assert result.stdout == ""
+    assert agent.requests == []
+    assert not (tmp_path / "runs").exists()
+
+
+def test_a_header_value_that_cannot_be_sent_is_refused_without_being_printed(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text(CONFIGURATION)
+
+    result = agentproof(
+        "run",
+        "set.yaml",
+        "--agent",
+        agent.base_address,
+        "--config",
+        "agentproof.yaml",
+        # As when a file's last line break is read into the variable.
+        env={"SAMPLE_AGENT_TOKEN": SECRET + "\n", "SAMPLE_AGENT_TEAM": "made-up-team-42"},
+    )
+
+    assert result.returncode == 2
+    assert result.stderr.splitlines() == [
+        "agentproof.yaml: headers.Authorization cannot be sent: the value of the environment variable "
+        "SAMPLE_AGENT_TOKEN holds a line break or another character that a header cannot hold.",
+    ]
+    assert result.stdout == ""
+    assert "made-up" not in result.stdout + result.stderr
+    assert agent.requests == []
+    assert not (tmp_path / "runs").exists()
+
+
+def test_a_header_name_that_cannot_be_sent_is_refused_before_the_first_turn(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text("headers:\n  X Team:\n    env: SAMPLE_AGENT_TEAM\n")
+
+    result = agentproof(
+        "run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml", env=ENVIRONMENT
+    )
+
+    assert result.returncode == 2
+    assert result.stderr.splitlines() == ["agentproof.yaml: headers.X Team is not a name a header can have."]
+    assert agent.requests == []
+    assert not (tmp_path / "runs").exists()
+
+
 def test_an_api_key_in_the_environment_is_not_written_to_the_run_file(agentproof, scripted_agent, tmp_path):
     agent = scripted_agent()
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)
