@@ -156,7 +156,9 @@ def test_a_kind_that_does_not_exist_is_a_wrong_command_line(agentproof, tmp_path
     result = agentproof("check", "--kind", "recipe", "agentproof.yaml")
 
     assert result.returncode == 2
-    assert "scenario-set, harness-configuration, run-file, agent-definition, adapter" in result.stderr
+    # How the kinds are listed is argparse's wording, which differs between Python versions.
+    for kind in ("scenario-set", "harness-configuration", "run-file", "agent-definition", "adapter"):
+        assert kind in result.stderr
 
 
 def test_a_md_file_is_checked_as_an_agent_definition(agentproof, tmp_path):
