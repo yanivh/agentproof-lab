@@ -70,7 +70,9 @@ test("a Skill that is switched on but not built yet gives one notice, and the ag
 test("an agent with no Skills gives no notice", async () => {
   const runtime = await start(fakeLlm());
 
-  expect(runtime.printed).toHaveLength(2);
+  expect(runtime.printed.filter((line) => line.includes("switched on"))).toEqual([]);
+  // The description, the Agent version and where it answers.
+  expect(runtime.printed).toHaveLength(3);
 });
 
 test("a path in the Agent definition is read relative to the folder the runtime is started from", async () => {

@@ -4,9 +4,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { loadAgentDefinition, type Agent } from "./agent-definition.ts";
+import { agentVersion, readDocuments, RUNTIME_VERSION } from "./agent-version.ts";
 import { problems } from "./contracts.ts";
 import { Conversations } from "./conversations.ts";
 import type { LlmAccess } from "./llm.ts";
+import { listTools, ToolsNotListed, type OfferedTools } from "./mcp.ts";
 import { buildPrompt, skillNotices } from "./prompt.ts";
 import { ConversationEnded, LlmUnavailable, turnLogic, type TurnLogic } from "./turn.ts";
 
@@ -17,6 +19,12 @@ export type RuntimeOptions = {
   folder: string;
   /** Finds the LLM that the Agent definition names. */
   llm: LlmAccess;
+  /** The environment variables. The headers of the MCP servers take their values from them. */
+  environment?: Record<string, string | undefined>;
+  /** How long to keep trying an MCP server that cannot be reached, in milliseconds. */
+  mcpTimeLimitMs?: number;
+  /** How long to wait before trying an MCP server again, in milliseconds. */
+  mcpRetryDelayMs?: number;
   /** Takes each line the runtime says at start. */
   print: (line: string) => void;
   /** The port to listen on. 0 takes any free port. */
@@ -36,6 +44,10 @@ export type Runtime = {
   address: string;
   /** The agent it serves. */
   agent: Agent;
+  /** The Agent version, computed once at start. Every `/turn` answer carries it. */
+  agentVersion: string;
+  /** The Tools each MCP server offered at start. They are not offered to the LLM before C3. */
+  tools: OfferedTools[];
   /** The turn logic that `POST /turn` uses. Voice will read its pieces as they come. */
   turn: TurnLogic;
   close: () => Promise<void>;
@@ -47,12 +59,16 @@ export class CannotStart extends Error {}
 /** An LLM call is tried again up to 3 times (decision 9), after these waits. */
 const RETRY_DELAYS_MS = [500, 1000, 2000];
 const LLM_TIME_LIMIT_MS = 30_000;
+/** An MCP server is tried for up to 30 seconds (decision 7), once a second. */
+const MCP_TIME_LIMIT_MS = 30_000;
+const MCP_RETRY_DELAY_MS = 1000;
 /** No caller line is this long. A longer request is not read to its end. */
 const LONGEST_REQUEST_BYTES = 1_000_000;
 
 /**
  * Load the Agent definition and start serving it. An invalid Agent definition throws
- * `InvalidAgentDefinition`; an LLM that cannot be found throws `CannotStart`.
+ * `InvalidAgentDefinition`; an LLM that cannot be found, or
+ * an MCP server that cannot be reached, throws `CannotStart`.
  */
 export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   const agent = loadAgentDefinition(options.agentDefinition, options.folder);
@@ -67,6 +83,34 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   } catch (error) {
     throw new CannotStart(`${agent.file}: ${(error as Error).message}`);
   }
+
+  let tools: OfferedTools[];
+  try {
+    tools = await listTools(definition.tools ?? [], options.environment ?? {}, {
+      timeLimitMs: options.mcpTimeLimitMs ?? MCP_TIME_LIMIT_MS,
+      retryDelayMs: options.mcpRetryDelayMs ?? MCP_RETRY_DELAY_MS,
+      print: options.print,
+    });
+  } catch (error) {
+    if (!(error instanceof ToolsNotListed)) throw error;
+    throw new CannotStart(`${agent.file}: ${error.message}`);
+  }
+  for (const { server, tools: offered } of tools) {
+    const names = offered.map((tool) => tool.name).join(", ");
+    options.print(`${server} offers ${offered.length === 1 ? "1 Tool" : `${offered.length} Tools`}${names ? `: ${names}` : ""}.`);
+  }
+
+  // Computed once, here. A changed definition, document or Tool counts from the next start.
+  const version = agentVersion({
+    name: definition.name,
+    definition: agent.text,
+    documents: readDocuments(agent.documentsFolder),
+    model: definition.model,
+    runtimeVersion: RUNTIME_VERSION,
+    tools: tools.flatMap((server) => server.tools),
+  });
+  options.print(`Agent version: ${version}`);
+
   const turn = turnLogic({
     model,
     prompt: buildPrompt(agent),
@@ -76,7 +120,7 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   });
 
   const server = createServer((request, response) => {
-    answerRequest(request, turn).then(
+    answerRequest(request, turn, version).then(
       ({ status, body }) => send(response, status, body),
       (error) => send(response, 500, { error: `The Agent runtime failed: ${error?.message ?? error}` }),
     );
@@ -93,6 +137,8 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   return {
     address,
     agent,
+    agentVersion: version,
+    tools,
     turn,
     close: () =>
       new Promise((resolve) => {
@@ -109,7 +155,7 @@ function send(response: ServerResponse, status: number, body: object): void {
   response.end(JSON.stringify(body));
 }
 
-async function answerRequest(request: IncomingMessage, turn: TurnLogic): Promise<Answer> {
+async function answerRequest(request: IncomingMessage, turn: TurnLogic, agentVersion: string): Promise<Answer> {
   const path = new URL(request.url ?? "/", "http://runtime").pathname;
   if (request.method !== "POST" || path !== "/turn") {
     return { status: 404, body: { error: "The Agent runtime answers POST /turn only." } };
@@ -131,7 +177,7 @@ async function answerRequest(request: IncomingMessage, turn: TurnLogic): Promise
     const { pieces, outcome } = turn(conversation_id, text);
     for await (const _ of pieces);
     const { messages, ended } = await outcome;
-    return { status: 200, body: { messages, ended } };
+    return { status: 200, body: { messages, ended, agent_version: agentVersion } };
   } catch (error) {
     if (error instanceof ConversationEnded) return { status: 409, body: { error: error.message } };
     if (error instanceof LlmUnavailable) return { status: 503, body: { error: error.message } };

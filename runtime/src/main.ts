@@ -14,6 +14,8 @@ const USAGE = `Usage: agentproof-runtime <Agent definition> [--show-prompt] [--p
 
   <Agent definition>  The path of the one Agent definition to serve. It, and every path in
                       it, is read relative to the folder the command is started from.
+                      Every MCP server it names must be running: the runtime asks each
+                      for its Tools at start, for up to 30 seconds.
   --show-prompt       Print the full prompt the LLM would be sent, and stop.
   --port <number>     The port to listen on. Default: 8000.
   --host <address>    The address to listen on. Default: 127.0.0.1, this computer only.
@@ -61,6 +63,7 @@ try {
       agentDefinition,
       folder,
       llm: providerLlm(process.env),
+      environment: process.env,
       print: (line) => process.stdout.write(line + "\n"),
       port,
       host: values.host,

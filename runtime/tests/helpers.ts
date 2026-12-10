@@ -43,6 +43,8 @@ export type FakeLlmCall = {
   prompt: string;
   /** The conversation so far, ending with the caller line of this turn. */
   conversation: { role: string; text: string }[];
+  /** The names of the Tools the LLM was offered. */
+  tools: string[];
 };
 
 export type FakeLlm = {
@@ -75,7 +77,7 @@ export function fakeLlm(...script: Step[]): FakeLlm {
           conversation.push({ role: message.role, text });
         }
       }
-      calls.push({ prompt, conversation });
+      calls.push({ prompt, conversation, tools: (options.tools ?? []).map((tool) => tool.name) });
 
       const step = steps.shift();
       if (step === undefined) throw new Error("The Fake LLM was called more often than its script has steps.");
@@ -173,6 +175,8 @@ export async function start(
   return {
     address: runtime.address,
     agent: runtime.agent,
+    agentVersion: runtime.agentVersion,
+    tools: runtime.tools,
     close: runtime.close,
     turnLogic: runtime.turn,
     printed,
