@@ -61,6 +61,7 @@ try {
       agentDefinition,
       folder,
       llm: providerLlm(process.env),
+      environment: process.env,
       print: (line) => process.stdout.write(line + "\n"),
       port,
       host: values.host,

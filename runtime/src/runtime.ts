@@ -7,6 +7,7 @@ import { loadAgentDefinition, type Agent } from "./agent-definition.ts";
 import { problems } from "./contracts.ts";
 import { Conversations } from "./conversations.ts";
 import type { LlmAccess } from "./llm.ts";
+import { listTools, ToolsNotListed, type OfferedTools } from "./mcp.ts";
 import { buildPrompt, skillNotices } from "./prompt.ts";
 import { ConversationEnded, LlmUnavailable, turnLogic, type TurnLogic } from "./turn.ts";
 
@@ -17,6 +18,12 @@ export type RuntimeOptions = {
   folder: string;
   /** Finds the LLM that the Agent definition names. */
   llm: LlmAccess;
+  /** The environment variables. The headers of the MCP servers take their values from them. */
+  environment?: Record<string, string | undefined>;
+  /** How long to keep trying an MCP server that cannot be reached, in milliseconds. */
+  mcpTimeLimitMs?: number;
+  /** How long to wait before trying an MCP server again, in milliseconds. */
+  mcpRetryDelayMs?: number;
   /** Takes each line the runtime says at start. */
   print: (line: string) => void;
   /** The port to listen on. 0 takes any free port. */
@@ -36,6 +43,8 @@ export type Runtime = {
   address: string;
   /** The agent it serves. */
   agent: Agent;
+  /** The Tools each MCP server offered at start. They are not offered to the LLM before C3. */
+  tools: OfferedTools[];
   /** The turn logic that `POST /turn` uses. Voice will read its pieces as they come. */
   turn: TurnLogic;
   close: () => Promise<void>;
@@ -47,12 +56,16 @@ export class CannotStart extends Error {}
 /** An LLM call is tried again up to 3 times (decision 9), after these waits. */
 const RETRY_DELAYS_MS = [500, 1000, 2000];
 const LLM_TIME_LIMIT_MS = 30_000;
+/** An MCP server is tried for up to 30 seconds (decision 7), once a second. */
+const MCP_TIME_LIMIT_MS = 30_000;
+const MCP_RETRY_DELAY_MS = 1000;
 /** No caller line is this long. A longer request is not read to its end. */
 const LONGEST_REQUEST_BYTES = 1_000_000;
 
 /**
  * Load the Agent definition and start serving it. An invalid Agent definition throws
- * `InvalidAgentDefinition`; an LLM that cannot be found throws `CannotStart`.
+ * `InvalidAgentDefinition`; an LLM that cannot be found, or
+ * an MCP server that cannot be reached, throws `CannotStart`.
  */
 export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   const agent = loadAgentDefinition(options.agentDefinition, options.folder);
@@ -67,6 +80,22 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   } catch (error) {
     throw new CannotStart(`${agent.file}: ${(error as Error).message}`);
   }
+
+  let tools: OfferedTools[];
+  try {
+    tools = await listTools(definition.tools ?? [], options.environment ?? {}, {
+      timeLimitMs: options.mcpTimeLimitMs ?? MCP_TIME_LIMIT_MS,
+      retryDelayMs: options.mcpRetryDelayMs ?? MCP_RETRY_DELAY_MS,
+    });
+  } catch (error) {
+    if (!(error instanceof ToolsNotListed)) throw error;
+    throw new CannotStart(`${agent.file}: ${error.message}`);
+  }
+  for (const { server, tools: offered } of tools) {
+    const names = offered.map((tool) => tool.name).join(", ");
+    options.print(`${server} offers ${offered.length === 1 ? "1 Tool" : `${offered.length} Tools`}${names ? `: ${names}` : ""}.`);
+  }
+
   const turn = turnLogic({
     model,
     prompt: buildPrompt(agent),
@@ -93,6 +122,7 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   return {
     address,
     agent,
+    tools,
     turn,
     close: () =>
       new Promise((resolve) => {

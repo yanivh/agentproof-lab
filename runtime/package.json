@@ -19,6 +19,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",
     "@ai-sdk/openai": "^4.0.133",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.1.4",
     "ajv": "^8.20.0",
     "yaml": "^2.9.1"
