@@ -9,8 +9,9 @@ import { problems } from "./contracts.ts";
 import { Conversations } from "./conversations.ts";
 import type { LlmAccess } from "./llm.ts";
 import { listTools, ToolsNotListed, type OfferedTools } from "./mcp.ts";
+import { PRICES, type PriceList } from "./prices.ts";
 import { buildPrompt, skillNotices } from "./prompt.ts";
-import { ConversationEnded, LlmUnavailable, turnLogic, type TurnLogic } from "./turn.ts";
+import { ConversationEnded, LlmUnavailable, turnLogic, type TurnLogic, type TurnOutcome } from "./turn.ts";
 
 export type RuntimeOptions = {
   /** The path of the one Agent definition to serve. */
@@ -37,6 +38,8 @@ export type RuntimeOptions = {
   llmTimeLimitMs?: number;
   /** The clock, in milliseconds. Conversations go idle by it. */
   now?: () => number;
+  /** What each model costs. The default is the price list that ships with the runtime. */
+  prices?: PriceList;
 };
 
 export type Runtime = {
@@ -111,8 +114,19 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   });
   options.print(`Agent version: ${version}`);
 
+  const prices = options.prices ?? PRICES;
+  const price = Object.hasOwn(prices, definition.model) ? prices[definition.model] : undefined;
+  // Said once, here. Each turn then leaves the cost out: an unknown cost is never 0.
+  if (price === undefined) {
+    options.print(
+      `The price list has no price for the model ${definition.model}, so no turn of this agent reports a cost.`,
+    );
+  }
+
   const turn = turnLogic({
     model,
+    modelId: definition.model,
+    price,
     prompt: buildPrompt(agent),
     conversations: new Conversations(options.now ?? Date.now),
     retryDelaysMs: options.retryDelaysMs ?? RETRY_DELAYS_MS,
@@ -176,13 +190,39 @@ async function answerRequest(request: IncomingMessage, turn: TurnLogic, agentVer
     // The Adapter answers a turn whole, so the pieces are only read to their end here.
     const { pieces, outcome } = turn(conversation_id, text);
     for await (const _ of pieces);
-    const { messages, ended } = await outcome;
-    return { status: 200, body: { messages, ended, agent_version: agentVersion } };
+    const turned = await outcome;
+    const { messages, ended } = turned;
+    return { status: 200, body: { messages, ended, agent_version: agentVersion, details: detailsOf(turned) } };
   } catch (error) {
     if (error instanceof ConversationEnded) return { status: 409, body: { error: error.message } };
     if (error instanceof LlmUnavailable) return { status: 503, body: { error: error.message } };
     return { status: 502, body: { error: (error as Error).message } };
   }
+}
+
+/**
+ * What the runtime reports behind an answer (Spec C1, decision 8). The three lists are
+ * always there, empty when there was nothing: an agent on the runtime is never "not
+ * checked" for lack of them. `usage` is left out when the provider did not report the tokens.
+ */
+function detailsOf(turned: TurnOutcome): object {
+  const { inputTokens, outputTokens } = turned.usage;
+  return {
+    tool_calls: [],
+    sources: [],
+    filtered_sources: [],
+    timings: turned.timings,
+    ...(inputTokens === undefined || outputTokens === undefined
+      ? {}
+      : {
+          usage: {
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            model: turned.model,
+            ...(turned.cost === undefined ? {} : { cost: turned.cost }),
+          },
+        }),
+  };
 }
 
 async function textOf(request: IncomingMessage): Promise<string> {

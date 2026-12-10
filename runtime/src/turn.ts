@@ -5,6 +5,7 @@
 import type { LanguageModel } from "ai";
 import type { Conversations } from "./conversations.ts";
 import { passingFailure, streamAnswer, type Usage } from "./llm.ts";
+import { costOf, type Price } from "./prices.ts";
 
 /** What a turn came to, known once its last piece has been handed out. */
 export type TurnOutcome = {
@@ -12,7 +13,14 @@ export type TurnOutcome = {
   messages: string[];
   /** In C1 always `null`. */
   ended: null | "handoff" | "completed";
+  /** The tokens the provider reported for this turn. A number it did not report is absent. */
   usage: Usage;
+  /** The id of the model that answered, as the Agent definition names it. */
+  model: string;
+  /** In US dollars. Absent when the price is not known: an unknown cost is never 0. */
+  cost?: number;
+  /** Times in milliseconds, by stage name. `total_ms` is the whole turn. */
+  timings: Record<string, number>;
 };
 
 export type Turn = {
@@ -39,6 +47,10 @@ function reasonOf(error: unknown): string {
 
 export function turnLogic(the: {
   model: LanguageModel;
+  /** The id of the model, as the Agent definition names it. */
+  modelId: string;
+  /** What the model costs. Absent when its price is not known. */
+  price?: Price;
   /** The full prompt: Fixed prompt text, Skills' guidance, body of the Agent definition. */
   prompt: string;
   conversations: Conversations;
@@ -81,6 +93,7 @@ export function turnLogic(the: {
   }
 
   async function* run(conversationId: string, callerLine: string): AsyncGenerator<string, TurnOutcome> {
+    const startedAt = performance.now();
     const conversation = the.conversations.open(conversationId);
     const leave = await the.conversations.enter(conversation);
     try {
@@ -103,9 +116,19 @@ export function turnLogic(the: {
         yield next.value;
       }
       if (text.trim() === "") throw new LlmFailed("The LLM call failed: the LLM gave an empty answer.");
+      const cost = costOf(usage, the.price);
+      const outcome: TurnOutcome = {
+        messages: [text],
+        ended: conversation.ended,
+        usage,
+        model: the.modelId,
+        ...(cost === undefined ? {} : { cost }),
+        // The whole turn, with the wait behind an earlier turn of the same conversation.
+        timings: { total_ms: Math.round(performance.now() - startedAt) },
+      };
       // Only a whole turn is added: a failed turn leaves the conversation as it was.
       conversation.history.push({ role: "user", content: callerLine }, { role: "assistant", content: text });
-      return { messages: [text], ended: conversation.ended, usage };
+      return outcome;
     } finally {
       leave();
     }

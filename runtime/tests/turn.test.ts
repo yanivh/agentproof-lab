@@ -18,6 +18,7 @@ test("a turn is answered with the agent's line, and the conversation goes on", a
     messages: ["Hello. How can I help?"],
     ended: null,
     agent_version: runtime.agentVersion,
+    details: expect.any(Object),
   });
 });
 
