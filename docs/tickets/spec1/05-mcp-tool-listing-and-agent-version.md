@@ -6,7 +6,7 @@
 
 **Blocked by:** 03 (The runtime loads one Agent definition and answers a turn).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] At start the runtime asks every MCP server in the Agent definition for its Tools, and keeps trying for up to 30 seconds.
 - [ ] An Agent definition that names an unreachable MCP server stops the runtime with a message that names the server (criterion 5).
