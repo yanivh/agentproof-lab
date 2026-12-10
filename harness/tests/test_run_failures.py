@@ -155,3 +155,73 @@ def test_an_answer_with_a_status_other_than_200_is_a_failed_turn_even_when_its_b
     assert (failed["result"], failed["message"]) == ("error", "Turn 2: the agent answered with HTTP status 201.")
     assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
     assert went_through["result"] == "partly checked"
+
+
+def test_without_a_label_the_agent_version_is_unknown_and_unconfirmed(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent(agent_version=None)
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 0, result.stderr
+    file, run = run_file(tmp_path / "runs")
+    assert (run["agent"]["version"], run["agent"]["version_confirmed"]) == ("unknown", False)
+    assert "-unknown-" in file.name
+    assert "Agent version: unknown (unconfirmed: the agent reported none)" in result.stdout
+
+
+WITH_A_USE_CASE_FOR_SIMULATED_CALLERS = SCENARIO_SET.replace(
+    "personas: {}", "personas:\n  calm:\n    description: Speaks slowly."
+) + """\
+  - id: bill-higher
+    intent: Understand why the bill went up.
+    caller_knows: {}
+    good_outcome:
+      - The agent explains the new price.
+    expected_handoff: none
+"""
+
+
+def test_an_agent_version_that_changes_during_the_run_fails_the_run(agentproof, scripted_agent, tmp_path):
+    changed = {**say("You owe 84.20 euros."), "agent_version": "scripted@000000000002"}
+    agent = scripted_agent({"What do I owe?": changed}, agent_version="scripted@000000000001")
+    (tmp_path / "set.yaml").write_text(WITH_A_USE_CASE_FOR_SIMULATED_CALLERS)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    change = "the Agent version changed from scripted@000000000001 to scripted@000000000002"
+    assert result.stderr == f"The Run failed: {change}. A Run tests one Agent version.\n"
+    # Nothing more is sent once the change is seen.
+    assert agent.caller_lines == ["Hello.", "What do I owe?"]
+    file, run = run_file(tmp_path / "runs")
+    assert agentproof("check", file).returncode == 0
+    assert run["agent"] == {
+        "base_address": agent.base_address,
+        "version": "scripted@000000000001",
+        "version_confirmed": True,
+    }
+    assert run["stopped_early"] is True
+    assert run["stopped_early_reason"] == f"At turn 2 of what-do-i-owe.fixed, {change}."
+    changed_in, never_started, for_simulated_callers = run["scenarios"]
+    assert (changed_in["result"], changed_in["stop_rule"]) == ("error", "error")
+    assert changed_in["message"] == f"Turn 2: {change}."
+    # The answer that carried the new version is kept: it shows what the agent said.
+    assert [turn["caller_line"] for turn in changed_in["turns"]] == ["Hello.", "What do I owe?"]
+    assert (never_started["id"], never_started["result"], never_started["turns"]) == ("opening-hours.fixed", "not run", [])
+    assert never_started["message"] == "Not run. The Run stopped early."
+    assert (for_simulated_callers["id"], for_simulated_callers["result"]) == ("bill-higher.calm.en", "not run")
+    assert for_simulated_callers["message"] == "Not run. The Run stopped early."
+    assert "opening-hours: not run. The Run stopped early." in result.stdout
+
+
+def test_the_same_agent_version_in_every_answer_is_no_change(agentproof, scripted_agent, tmp_path):
+    same = {**say("You owe 84.20 euros."), "agent_version": "scripted@000000000001"}
+    agent = scripted_agent({"What do I owe?": same}, agent_version="scripted@000000000001")
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 0, result.stderr
+    _, run = run_file(tmp_path / "runs")
+    assert run["stopped_early"] is False

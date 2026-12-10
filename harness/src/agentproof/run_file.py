@@ -28,7 +28,11 @@ def file_name(started, agent_version, run_id):
     return f"{started.strftime('%Y%m%dT%H%M%SZ')}-{label_of(agent_version)}-{run_id[:6]}.json"
 
 
-def run_record(*, run_id, started, ended, base_address, agent_version, version_confirmed, scenario_set, scenarios):
+def run_record(
+    *, run_id, started, ended, base_address, agent_version, version_confirmed, scenario_set, scenarios,
+    stopped_early_reason=None,
+):
+    """The record of the Run. `stopped_early_reason` is one sentence, given when the Run did not run every Scenario."""
     return {
         "run_file_version": RUN_FILE_VERSION,
         "run_id": run_id,
@@ -49,8 +53,8 @@ def run_record(*, run_id, started, ended, base_address, agent_version, version_c
         "simulated_caller": None,
         "judge": None,
         "cost": None,
-        "stopped_early": False,
-        "stopped_early_reason": None,
+        "stopped_early": stopped_early_reason is not None,
+        "stopped_early_reason": stopped_early_reason,
         "scenarios": scenarios,
     }
 
