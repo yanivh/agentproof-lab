@@ -67,16 +67,19 @@ _PATTERN_WORDS = {
 }
 
 
-def _got(value):
+def _got(value, hidden=False):
+    """Say what was found. A hidden value is named by its type only."""
     if value is None:
         return "nothing"
     if isinstance(value, bool):
-        return "true" if value else "false"
+        return "true or false" if hidden else "true" if value else "false"
     if isinstance(value, str):
+        if hidden:
+            return "text"
         shown = value if len(value) <= 60 else value[:57] + "..."
         return json.dumps(shown, ensure_ascii=False)
     if isinstance(value, (int, float)):
-        return repr(value)
+        return "a number" if hidden else repr(value)
     if isinstance(value, list):
         return "a list"
     if isinstance(value, dict):
@@ -94,6 +97,9 @@ def _sentences(error):
     steps = list(error.absolute_path)
     field = _field(steps) or "the file"
     rule, wanted, value = error.validator, error.validator_value, error.instance
+    # Whatever stands under `headers` may be a secret written there by mistake,
+    # so it is never repeated in a message (roadmap decision D5).
+    got = _got(value, hidden="headers" in steps)
 
     if "propertyNames" in error.absolute_schema_path:
         # The value is a name in a map, and the path ends at the map.
@@ -111,29 +117,32 @@ def _sentences(error):
         ]
     if rule == "type":
         kinds = [wanted] if isinstance(wanted, str) else wanted
-        reason = f"must be {_one_of([_TYPE_WORDS[kind] for kind in kinds])}, got {_got(value)}"
+        reason = f"must be {_one_of([_TYPE_WORDS[kind] for kind in kinds])}, got {got}"
     elif rule == "enum":
         allowed = ["empty" if item is None else json.dumps(item, ensure_ascii=False) for item in wanted]
-        reason = f"must be {_one_of(allowed)}, got {_got(value)}"
+        reason = f"must be {_one_of(allowed)}, got {got}"
     elif rule == "const":
-        reason = f"must be {json.dumps(wanted)}, got {_got(value)}"
+        reason = f"must be {json.dumps(wanted)}, got {got}"
     elif rule == "pattern":
         words = _PATTERN_WORDS.get(wanted, f"must match the pattern {wanted}")
-        reason = f"{words}, got {_got(value)}"
+        reason = f"{words}, got {got}"
     elif rule in ("minLength", "minItems", "minProperties") and wanted == 1:
         reason = "must not be empty"
     elif rule == "minItems":
         reason = f"must hold at least {wanted} entries"
     elif rule == "minimum":
-        reason = f"must be {wanted} or more, got {_got(value)}"
+        reason = f"must be {wanted} or more, got {got}"
     elif rule == "exclusiveMinimum":
-        reason = f"must be more than {wanted}, got {_got(value)}"
+        reason = f"must be more than {wanted}, got {got}"
     elif rule == "maximum":
-        reason = f"must be {wanted} or less, got {_got(value)}"
+        reason = f"must be {wanted} or less, got {got}"
     elif rule == "oneOf" and all(set(branch) == {"required"} for branch in wanted):
         names = [name for branch in wanted for name in branch["required"]]
         found = [name for name in names if isinstance(value, dict) and name in value]
         reason = f"must hold exactly one of {_one_of(names)}, got {' and '.join(found) or 'none of them'}"
+    elif "headers" in steps:
+        reason = f"is not valid, got {got}"
     else:
-        reason = error.message
+        # A rule without words of its own here: jsonschema's message, which repeats the value.
+        reason = error.message.rstrip(".")
     return [f"{field} {reason}."]
