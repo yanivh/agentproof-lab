@@ -13,8 +13,22 @@ from dataclasses import dataclass
 ADAPTER_VERSION = "0"
 
 
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: it would send the headers, secrets included, to another address."""
+
+    def redirect_request(self, *_):
+        return None  # The 3xx answer then comes back as a status that is not 200.
+
+
+_opener = urllib.request.build_opener(_NoRedirects)
+
+
 class TurnFailed(Exception):
     """The agent gave no answer that can be read. The message says why, without a full stop."""
+
+
+class AgentUnreachable(TurnFailed):
+    """Nothing answers at the Base address. The message is the cause, without a full stop."""
 
 
 @dataclass(frozen=True)
@@ -31,7 +45,8 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
     """Send `POST <base address>/turn` once and return the answer.
 
     A turn is never sent twice, because the agent keeps state. `headers` are sent
-    as they are, next to the Adapter's own.
+    as they are, next to the Adapter's own. A redirect is not followed: it is a
+    failed turn, like any other status that is not 200.
     """
     request = urllib.request.Request(
         base_address.rstrip("/") + "/turn",
@@ -41,13 +56,21 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
     )
     started = time.perf_counter()
     try:
-        with urllib.request.urlopen(request, timeout=time_limit_seconds) as response:
+        with _opener.open(request, timeout=time_limit_seconds) as response:
             sent = response.read()
+            if response.status != 200:
+                raise TurnFailed(f"the agent answered with HTTP status {response.status}")
     except urllib.error.HTTPError as error:
         raise TurnFailed(f"the agent answered with HTTP status {error.code}") from error
     except (OSError, ValueError) as error:
-        # No agent at the address, an address that is none, or no answer in time.
-        raise TurnFailed(str(getattr(error, "reason", None) or error)) from error
+        cause = getattr(error, "reason", None) or error
+        if isinstance(cause, TimeoutError):
+            raise TurnFailed(f"the agent did not answer within {time_limit_seconds:g} seconds") from error
+        why = getattr(cause, "strerror", None) or str(cause)
+        if isinstance(error, (urllib.error.URLError, ValueError)):
+            # The caller line was never handed over: no agent at the address, or an address that is none.
+            raise AgentUnreachable(why) from error
+        raise TurnFailed(why) from error
     round_trip_ms = round((time.perf_counter() - started) * 1000, 1)
     try:
         body = json.loads(sent)

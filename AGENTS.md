@@ -75,7 +75,7 @@ Run these inside `harness/`:
 
 - Install the package and its test tools: `uv sync`
 - Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
-- Check files against their contracts: `uv run agentproof check <file>...`
+- Check files against their contracts: `uv run agentproof check <file>...`. The kind is told from the file, and `--kind` forces it. One turn through the Adapter, a request and its answer in a JSON file, is checked only with `--kind adapter`.
 - Run a Scenario set against an agent: `uv run agentproof run <Scenario set> --agent <base address>`, with the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It writes one Run file.
 - The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture.
 
@@ -105,5 +105,17 @@ rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --ex
 ```
 
 A harness test and a runtime test each fail when their copy differs from `schemas/`.
+
+The schema job of CI is one script. Run it from the top of the repository before opening a pull request:
+
+```sh
+uv run --project harness python scripts/schema-job.py
+```
+
+It runs `agentproof check` on every Agent definition (each `.md` file in a folder named `agents`), every Scenario set (each `.yaml` file in a folder named `scenarios`) and every example file in `schemas/`, where a valid example must pass and an invalid one must fail. It also fails when a schema copy differs from `schemas/`. It does not search `docs/`, hidden folders or `node_modules`. What does not exist yet is printed as "Not checked", never as passed.
+
+### CI (`.github/workflows/ci.yml`)
+
+Every pull request runs three jobs: the runtime's tests (`npm ci`, `npm run typecheck`, `npm test`), the harness's tests (`uv sync --locked`, `uv run pytest`) and the schema job. No job calls an LLM or gets a secret or an API key; keep it so. Each action is pinned to the commit of a release.
 
 The harness and the runtime must give the same verdict on every example file in `schemas/`. An invalid Agent definition example is listed with its problem line in both `harness/tests/test_schema_examples.py` and `runtime/tests/schema-examples.test.ts`.
