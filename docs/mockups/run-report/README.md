@@ -8,7 +8,7 @@ Light mode, at 2× resolution. The page also has a dark mode that follows the co
 
 | | |
 |---|---|
-| ![The finding, the Scenario matrix and what to look at first](images/overview.jpg) | **Overview**: the one-sentence finding, the Scenario matrix (6 use cases × 4 callers), what to look at first, and a side column that identifies the Run: Agent version, Scenario set, models, cost |
+| ![The finding, the Scenario matrix and what to look at first](images/overview.jpg) | **Overview**: the one-sentence finding, the Scenario matrix (6 Use cases × 4 callers), what to look at first, and a side column that identifies the Run: Agent version, Scenario set, models, cost |
 | ![Pass rate per check](images/checks.jpg) | **How each check went**: pass rate per Rule check and Judge score, as a list of meters |
 | ![All Scenarios as a table](images/scenarios-table.jpg) | **All Scenarios**: the matrix's data as a table, so that screen-reader users get the same information as the matrix |
 | ![A failed transcript](images/transcript-failure.jpg) | **A failed transcript**: the failing turn marked, with Tool calls, sources, latency (how long the agent took to answer) and the Judge's reason |
@@ -33,7 +33,7 @@ Light mode, at 2× resolution. The page also has a dark mode that follows the co
 |---|---|---|
 | 1 | **When a Scenario passes**: every check that applies passes, it is fully resolved, and tone is at least 3 out of 5 | Note under the table |
 | 2 | **Judge scales**: resolved = yes, in part or no; grounded = yes or no; tone = 1–5 | Judge columns |
-| 3 | **Four states for a check**: passed, failed, not checked (data not reported), does not apply (not part of this use case) | Legend |
+| 3 | **Four states for a check**: passed, failed, not checked (data not reported), does not apply (not part of this Use case) | Legend |
 | 4 | **A Scenario with "not checked" checks is "partly checked"**, never "pass" | Comparison section |
 | 5 | **Refused calls to Protected Tools are shown and counted** next to the count of data leaks, but are not failures | Summary boxes at the top, moving · calm · de |
 | 6 | **Superseded documents that were filtered out are shown** in the turn details, so you can see how the agent handled the outdated tariff that the Scenario uses as a trap | bill-higher · calm · en |

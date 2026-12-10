@@ -4,22 +4,22 @@
 - **Date:** 2026-12-09
 - **Deciders:** Yaniv
 - **Related:** ADR-0002, ADR-0006, ADR-0007
-- **TL;DR:** The runtime finds passages by combining keyword search with search by meaning in SQLite, merges the two result lists by rank, and removes outdated passages before the agent sees them. It does this with a few steps of our own code, not with a ready-made framework.
-- **Quality goals:** **Grounded**: keyword search catches exact product names, embeddings that work across languages let German questions find English documents, and code removes superseded passages, so trap documents cannot be cited as current. **Traceable**: every stage (keyword, vector, merge, recency filter) is our own code and can report its own results and time taken. **Responsive in voice** pays a cost: calling the embedding service adds network time to each search.
+- **TL;DR:** The runtime finds Passages by combining keyword search with search by meaning in SQLite, merges the two result lists by rank, and removes outdated Passages before the agent sees them. It does this with a few steps of our own code, not with a ready-made framework.
+- **Quality goals:** **Grounded**: keyword search catches exact product names, embeddings that work across languages let German questions find English documents, and code removes superseded Passages, so trap documents cannot be cited as current. **Traceable**: every stage (keyword, vector, merge, recency filter) is our own code and can report its own results and time taken. **Responsive in voice** pays a cost: calling the embedding service adds network time to each search.
 
 ## Context
 
-Search by meaning works with embeddings: a model turns each passage, and each question, into a list of numbers (a vector) so that texts with similar meaning get similar numbers. "Hybrid" search combines this with ordinary keyword search, and a "pipeline" is a fixed series of steps.
+Search by meaning works with embeddings: a model turns each Passage, and each question, into a list of numbers (a vector) so that texts with similar meaning get similar numbers. "Hybrid" search combines this with ordinary keyword search, and a "pipeline" is a fixed series of steps.
 
 Knowledge search must be hybrid (KS-2), work across languages (KS-3), cite sources and prefer the newest valid document (KS-5), all within about 300 ms in voice (KS-4). Storage is SQLite with FTS5 (its built-in keyword search) and `sqlite-vec` (an add-on for vector search) (ADR-0007). Models are reached through the AI SDK (ADR-0006).
 
 ## Decision
 
-- No RAG framework, meaning no ready-made library for retrieval-augmented generation (finding passages and handing them to the LLM). Instead, a small pipeline in the TypeScript runtime.
-- Documents are split at each Markdown heading. Each passage is tagged with its document type, language, valid-from date and company.
-- Keyword search (FTS5, ranked with BM25, a standard formula for scoring keyword matches) and search by meaning (`sqlite-vec`) run side by side. Their results are merged with Reciprocal Rank Fusion, a simple method that ranks a passage higher the nearer it is to the top of each list.
+- No RAG framework, meaning no ready-made library for retrieval-augmented generation (finding Passages and handing them to the LLM). Instead, a small pipeline in the TypeScript runtime.
+- Documents are split at each Markdown heading. Each Passage is tagged with its document type, language, valid-from date and company.
+- Keyword search (FTS5, ranked with BM25, a standard formula for scoring keyword matches) and search by meaning (`sqlite-vec`) run side by side. Their results are merged with Reciprocal Rank Fusion, a simple method that ranks a Passage higher the nearer it is to the top of each list.
 - Embeddings come from an embedding service that works across languages, called through the AI SDK. The embedding model can be changed in the settings.
-- After merging, code removes passages that a newer valid document has superseded, before the agent sees them. Which document supersedes which is decided by **Subject**. Every document names its Subject in its frontmatter (the settings block at the top of the file). Among documents with the same Subject and language, the one with the newest valid-from date that is already in force wins.
+- After merging, code removes Passages that a newer valid document has superseded, before the agent sees them. Which document supersedes which is decided by **Subject**. Every document names its Subject in its frontmatter (the settings block at the top of the file). Among documents with the same Subject and language, the one with the newest valid-from date that is already in force wins.
 
 Rules by situation:
 

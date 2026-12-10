@@ -5,7 +5,7 @@
 - **Deciders:** Yaniv
 - **Related:** ADR-0002, ADR-0004
 - **TL;DR:** Each agent on the Agent runtime is a single Markdown file. Its header holds its settings, its body is its prompt, and the runtime checks it against a published format before the agent starts.
-- **Quality goals:** **Regression-safe**: one file per Agent version can be compared and reviewed like code, and its content goes into the Agent version hash (ADR-0004). **Traceable**: every turn record points at exactly one definition file. **Protects account data**: Protected Tools and Handoff rules are written as settings, so they can be enforced and checked instead of being hidden in the prompt text.
+- **Quality goals:** **Regression-safe**: one file per Agent version can be compared and reviewed like code, and its content goes into the Agent version hash (ADR-0004). **Traceable**: every Turn record points at exactly one definition file. **Protects account data**: Protected Tools and Handoff rules are written as settings, so they can be enforced and checked instead of being hidden in the prompt text.
 
 ## Context
 
@@ -82,3 +82,8 @@ The frontmatter is checked against the JSON Schema in `schemas/`, and the body i
 
 - The Adapter reports the Handoff reason with a Handoff, so Rule checks can judge the Handoffs of external agents in the same way.
 - If the settings grow too large for the frontmatter, the way out is to include a second file that is also checked against the schema, not to add a second format.
+- *2026-12-10, amended after the blind-spot pass on the Specs:*
+  - Caller verification names a `lookup_tool`: the Tool the runtime itself calls to look the caller up before it compares the fields. In the example above, that is `lookup_tool: get_customer`.
+  - An Agent definition holds no secrets. A header for an MCP server names an environment variable instead of holding the value.
+  - `languages` is not only a label: the runtime builds a line of its Fixed prompt text from it (ADR-0011). `description` is for people and is not sent to the LLM.
+  - The line "You are an AI…" in the example's prompt now comes from the runtime (ADR-0011) and leaves the Kiezstrom prompt when C11 is built.

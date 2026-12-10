@@ -34,7 +34,7 @@ The CLI is the command-line program that engineers type commands into. The mock 
 
 ## Consequences
 
-- No library is shared across languages. The Adapter contract and the turn record are defined as schemas that do not depend on any language, and each side generates or writes its own types from them.
-- Docker Compose, a tool that starts several programs together from one file, is required from MVP 1, so that the runtime, the Go MCP server and the sample agent start with one command.
+- No library is shared across languages. The Adapter contract and the Turn record are defined as schemas that do not depend on any language, and each side generates or writes its own types from them.
+- Docker Compose, a tool that starts several programs together from one file, is required from MVP 1, so that the runtime, the Go MCP server and the Sample external agent start with one command.
 - *2026-12-09, amended at the Roadmap stage:* the text chat (AR-2) moved from the runtime to the harness, as `agentproof chat`. It is a client of the Adapter, like a Simulated caller, and the Vision says it must be able to reach any agent. The decision of one language per component is unchanged.
 - Voice (MVP 2) runs in the TypeScript runtime. This limits the choice of voice framework to ones that work well with Node.js, or to a thin layer we write ourselves.
