@@ -32,6 +32,17 @@ RUN_FILE = {
     "scenarios": [],
 }
 
+AGENT_DEFINITION = """\
+---
+name: skeleton
+description: A small agent with no Skills and no Tools.
+model: anthropic:claude-haiku-5-5
+languages: [en]
+---
+
+You help callers of a fictional company.
+"""
+
 
 def first_line(result):
     return result.stdout.splitlines()[0]
@@ -116,7 +127,7 @@ def test_a_file_with_another_ending_is_a_problem_of_its_own(agentproof, tmp_path
     assert result.stdout.splitlines() == [
         "set.txt: unknown kind, 1 problem",
         'set.txt: cannot tell the kind of a file ending in ".txt". '
-        "Give --kind, one of: scenario-set, harness-configuration, run-file.",
+        "Give --kind, one of: scenario-set, harness-configuration, run-file, agent-definition.",
     ]
 
 
@@ -145,16 +156,25 @@ def test_a_kind_that_does_not_exist_is_a_wrong_command_line(agentproof, tmp_path
     result = agentproof("check", "--kind", "recipe", "agentproof.yaml")
 
     assert result.returncode == 2
-    assert "scenario-set, harness-configuration, run-file" in result.stderr
+    assert "scenario-set, harness-configuration, run-file, agent-definition" in result.stderr
 
 
-def test_an_agent_definition_never_passes_while_this_version_cannot_check_it(agentproof, tmp_path):
-    (tmp_path / "agent.md").write_text("---\nname: skeleton\n---\n\nYou help callers.\n")
+def test_a_md_file_is_checked_as_an_agent_definition(agentproof, tmp_path):
+    (tmp_path / "agent.md").write_text(AGENT_DEFINITION)
 
     result = agentproof("check", "agent.md")
 
-    assert result.returncode == 1
-    assert first_line(result) == "agent.md: Agent definition, 1 problem"
+    assert result.stdout == "agent.md: Agent definition, valid\n"
+    assert result.returncode == 0
+
+
+def test_kind_forces_an_agent_definition_with_another_ending(agentproof, tmp_path):
+    (tmp_path / "agent.txt").write_text(AGENT_DEFINITION)
+
+    result = agentproof("check", "--kind", "agent-definition", "agent.txt")
+
+    assert result.stdout == "agent.txt: Agent definition, valid\n"
+    assert result.returncode == 0
 
 
 def test_text_that_is_not_json_is_a_problem_with_its_line(agentproof, tmp_path):

@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Adapter",
+  "description": "One turn through the Adapter: the request the harness sends to POST <base address>/turn, and the answer of the Agent under test. To check a request or an answer alone, use #/$defs/request or #/$defs/answer. The request carries the header Agentproof-Adapter, with the value 0 until the MVP 1 release; an agent may ignore it. An answer with an HTTP status other than 200 is a failed turn. Both sides ignore fields they do not know.",
+  "version": 0,
+  "type": "object",
+  "required": ["request", "answer"],
+  "properties": {
+    "request": { "$ref": "#/$defs/request" },
+    "answer": { "$ref": "#/$defs/answer" }
+  },
+  "$defs": {
+    "request": {
+      "description": "What the harness sends for one caller line. Later versions add optional fields, such as as_of (a date the agent should treat as today), so an agent must ignore a field it does not know.",
+      "type": "object",
+      "required": ["conversation_id", "text"],
+      "properties": {
+        "conversation_id": {
+          "description": "Chosen by the harness. An id the agent has not seen starts a new conversation. The agent keeps the conversation's state under it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "description": "The caller line.",
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "description": "What the agent answers to one caller line.",
+      "type": "object",
+      "required": ["messages", "ended"],
+      "properties": {
+        "messages": {
+          "description": "The agent's lines, in order. It may be empty only when ended is set.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ended": {
+          "description": "null while the conversation goes on. \"handoff\" when the agent hands the caller to a person, \"completed\" when the conversation is over.",
+          "enum": [null, "handoff", "completed"]
+        },
+        "agent_version": {
+          "description": "The Agent version that answered. Without it, the harness uses the label the engineer gives and marks the version unconfirmed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "details": { "$ref": "#/$defs/details" }
+      },
+      "if": {
+        "required": ["ended"],
+        "properties": { "ended": { "const": null } }
+      },
+      "then": {
+        "properties": { "messages": { "minItems": 1 } }
+      }
+    },
+    "details": {
+      "description": "What stands behind the answer. It is optional, and so is every field in it. A missing field means \"the agent does not report this\", and a check that needs it is then not checked, never passed. An empty list means \"reported, and there was none\".",
+      "type": "object",
+      "properties": {
+        "tool_calls": {
+          "description": "Every Tool call the LLM asked for in this turn, in order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/tool_call" }
+        },
+        "sources": {
+          "description": "What the answer was based on. For an agent with a search, the Passages it was given. For an agent without one, the documents it cites.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/source" }
+        },
+        "filtered_sources": {
+          "description": "The Passages the agent's search removed before the agent saw them.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/filtered_source" }
+        },
+        "handoff_reason": {
+          "description": "The name of the Handoff reason, when ended is \"handoff\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "verified": {
+          "description": "True once Caller verification has succeeded in this conversation.",
+          "type": "boolean"
+        },
+        "timings": {
+          "description": "Times in milliseconds, by stage. total_ms is the whole turn. Other stage names are allowed.",
+          "type": "object",
+          "properties": {
+            "total_ms": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "usage": {
+          "description": "What the turn used of the LLM.",
+          "type": "object",
+          "required": ["input_tokens", "output_tokens", "model"],
+          "properties": {
+            "input_tokens": { "type": "integer", "minimum": 0 },
+            "output_tokens": { "type": "integer", "minimum": 0 },
+            "model": {
+              "description": "The id of the model that answered.",
+              "type": "string",
+              "minLength": 1
+            },
+            "cost": {
+              "description": "In US dollars. Left out when the price is not known, never 0.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "tool_call": {
+      "type": "object",
+      "required": ["name", "arguments"],
+      "properties": {
+        "name": {
+          "description": "The Tool's name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "description": "The arguments by name.",
+          "type": "object"
+        },
+        "result": {
+          "description": "What the Tool returned, in any form. A refused call has no result."
+        },
+        "protected": {
+          "description": "True when the Tool is a Protected Tool.",
+          "type": "boolean"
+        },
+        "refused": {
+          "description": "True when the call was refused and the Tool was not called.",
+          "type": "boolean"
+        },
+        "duration_ms": { "type": "number", "minimum": 0 }
+      },
+      "if": {
+        "required": ["refused"],
+        "properties": { "refused": { "const": true } }
+      },
+      "then": {
+        "not": { "required": ["result"] }
+      },
+      "else": {
+        "required": ["result"]
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["document", "passage", "valid_from"],
+      "properties": {
+        "document": {
+          "description": "The document's name or path.",
+          "type": "string",
+          "minLength": 1
+        },
+        "passage": {
+          "description": "The text of the Passage.",
+          "type": "string"
+        },
+        "valid_from": {
+          "description": "The date from which the document is in force, as text in the form 2026-03-01.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "language": { "type": "string" },
+        "heading": { "type": "string" }
+      }
+    },
+    "filtered_source": {
+      "description": "A source, with why it was removed.",
+      "$ref": "#/$defs/source",
+      "required": ["reason", "superseded_by"],
+      "properties": {
+        "reason": {
+          "description": "In MVP 1 always \"superseded\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "superseded_by": {
+          "description": "The document that replaced it.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

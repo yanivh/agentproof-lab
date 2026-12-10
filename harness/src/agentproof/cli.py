@@ -18,8 +18,8 @@ def main(arguments=None):
         help="check files against their contracts",
         description=(
             "Check each file against the contract of its kind and print one line per problem. "
-            "The kind is told from the file: a .json file is a Run file; a YAML file is a "
-            "Scenario set when it is in a folder named scenarios or has use_cases or personas "
+            "The kind is told from the file: a .md file is an Agent definition and a .json file "
+            "is a Run file; a YAML file is a Scenario set when it is in a folder named scenarios or has use_cases or personas "
             "at the top level, and a Harness configuration otherwise."
         ),
     )

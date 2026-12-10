@@ -16,14 +16,22 @@ from jsonschema import Draft202012Validator
 
 
 @cache
-def _validator(contract):
-    schema = resources.files("agentproof").joinpath("schemas", contract, "schema.json")
-    return Draft202012Validator(json.loads(schema.read_text(encoding="utf-8")))
+def _validator(contract, part=None):
+    file = resources.files("agentproof").joinpath("schemas", contract, "schema.json")
+    schema = json.loads(file.read_text(encoding="utf-8"))
+    if part is not None:
+        # The part keeps the whole schema's definitions, because it may refer to them.
+        schema = {"$schema": schema["$schema"], "$ref": f"#/$defs/{part}", "$defs": schema["$defs"]}
+    return Draft202012Validator(schema)
 
 
-def problems(contract, data):
-    """Return one sentence per problem of `data` under the contract, in file order."""
-    errors = sorted(_validator(contract).iter_errors(data), key=_position)
+def problems(contract, data, part=None):
+    """Return one sentence per problem of `data` under the contract, in file order.
+
+    `part` names one definition of the contract to check against in place of the
+    whole, such as the `answer` of the Adapter contract.
+    """
+    errors = sorted(_validator(contract, part).iter_errors(data), key=_position)
     sentences = []
     for error in errors:
         for sentence in _sentences(error):
@@ -61,6 +69,8 @@ _PATTERN_WORDS = {
     "^[a-z0-9-]+$": "may hold only small letters, digits and hyphens",
     "^[^:\\s]+:\\S+$": "must name a model as provider:model",
     "^[A-Za-z_][A-Za-z0-9_]*$": "must be the name of an environment variable",
+    "^https?://\\S+$": "must be an HTTP address such as http://localhost:8080/mcp",
+    "^[0-9]{4}-[0-9]{2}-[0-9]{2}$": "must be a date such as 2026-03-01",
     "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$": (
         "must be a time in UTC such as 2026-12-10T09:30:00Z"
     ),
@@ -105,6 +115,10 @@ def _sentences(error):
         # The value is a name in a map, and the path ends at the map.
         field = _field([*steps, value])
 
+    if rule == "not" and set(wanted) == {"required"}:
+        # Fields the schema forbids under a condition, such as the `result` of a refused
+        # Tool call. The value is not repeated: it could be account data.
+        return [f"{_field([*steps, name])} must be left out." for name in wanted["required"] if name in value]
     if rule == "required":
         return [f"{_field([*steps, name])} is missing." for name in wanted if name not in value]
     if rule == "dependentRequired":
@@ -117,6 +131,9 @@ def _sentences(error):
         ]
     if rule == "type":
         kinds = [wanted] if isinstance(wanted, str) else wanted
+        if set(kinds) <= {"object", "array"}:
+            # Where an object or a list is wanted, what was found is named by its type only.
+            got = _got(value, hidden=True)
         reason = f"must be {_one_of([_TYPE_WORDS[kind] for kind in kinds])}, got {got}"
     elif rule == "enum":
         allowed = ["empty" if item is None else json.dumps(item, ensure_ascii=False) for item in wanted]

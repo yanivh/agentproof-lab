@@ -17,6 +17,7 @@ KIND_NAMES = {
     "scenario-set": "Scenario set",
     "run-file": "Run file",
     "harness-configuration": "Harness configuration",
+    "agent-definition": "Agent definition",
 }
 
 # Every invalid example, with the one problem it was written to show.
@@ -51,6 +52,19 @@ INVALID_EXAMPLES = {
     "harness-configuration/examples/invalid/judge-model-without-provider.yaml": (
         'judge.model must name a model as provider:model, got "example-judge-model".'
     ),
+    "agent-definition/examples/invalid/name-with-capital-letters.md": (
+        'name may hold only small letters, digits and hyphens, got "Skeleton_Agent".'
+    ),
+    "agent-definition/examples/invalid/model-without-provider.md": (
+        'model must name a model as provider:model, got "claude-haiku-5-5".'
+    ),
+    "agent-definition/examples/invalid/max-failures-as-text.md": (
+        'skills.caller_verification.max_failures must be a whole number, got "two".'
+    ),
+    "agent-definition/examples/invalid/header-with-its-value.md": (
+        "tools[0].headers.Authorization must be an object, got text."
+    ),
+    "agent-definition/examples/invalid/empty-body.md": "the body must not be empty. It is the agent's prompt.",
 }
 
 
@@ -112,6 +126,19 @@ def test_one_valid_example_has_an_unquoted_date():
 
     assert "\nversion: 2026-12-10\n" in example
     assert "move_date: 2027-03-01\n" in example
+
+
+def test_one_valid_agent_definition_has_a_word_that_yaml_1_1_reads_as_false():
+    example = (SCHEMAS / "agent-definition/examples/valid/all-fields.md").read_text()
+
+    assert "\nlanguages: [no, en]\n" in example
+
+
+def test_the_kiezstrom_agent_definition_passes(agentproof):
+    result = agentproof("check", "kiezstrom/agents/kiezstrom.md", cwd=REPOSITORY)
+
+    assert result.stdout == "kiezstrom/agents/kiezstrom.md: Agent definition, valid\n"
+    assert result.returncode == 0
 
 
 def test_the_harness_package_carries_the_same_schema_files_as_schemas():
