@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, onTestFinished, test } from "vitest";
 import { problems } from "../src/contracts.ts";
+import { CannotStart } from "../src/runtime.ts";
 import { fakeLlm, refused, SKELETON, start, throwawayFolder, turnRecords } from "./helpers.ts";
 
 /** The Skeleton agent on a model that no price list names. */
@@ -197,6 +198,14 @@ test("unless a setting says otherwise, the SQLite file is .agentproof/runtime.sq
   expect(runtime.sqliteFile).toBe(join(startedFrom, ".agentproof", "runtime.sqlite"));
   expect(existsSync(join(startedFrom, "agents", "agent.md"))).toBe(true);
   expect(turnRecords(runtime.sqliteFile)).toHaveLength(1);
+});
+
+test("a SQLite file that cannot be opened stops the start with a message that names it", async () => {
+  // The folder it should be in is a file.
+  const started = start(fakeLlm(), { files: { "data": "Not a folder." }, sqliteFile: "data/runtime.sqlite" });
+
+  await expect(started).rejects.toBeInstanceOf(CannotStart);
+  await expect(started).rejects.toThrow(/^The SQLite file \S+\/data\/runtime\.sqlite cannot be opened: /);
 });
 
 test("the SQLite file is git-ignored where the runtime puts it, and so are the files SQLite keeps next to it", () => {
