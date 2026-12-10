@@ -8,7 +8,7 @@ Issues for this repo are GitHub issues. Use the `gh` command-line tool for all o
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
-- **Blocking**: use GitHub's **native issue dependencies**. They are the official record of which issue blocks which, and they show on the GitHub website. Add an edge with `gh issue create --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>` (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
+- **Blocking**: use GitHub's **native issue dependencies**. They are the official record of which issue blocks which, and they show on the GitHub website. Add an edge with `gh issue create --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>` (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. An issue is unblocked when every blocker is closed. For a Ticket, which is a file, see "fetch the relevant ticket" below.
 - **Count open blockers**: `gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by` (open blockers only; 0 means startable). `gh issue view <n> --json blockedBy` also lists closed blockers, so filter it: `--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
@@ -32,11 +32,17 @@ Issues and PRs share one set of numbers on GitHub, so `#42` on its own may be ei
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+- **A Ticket**: write it as a file in `docs/tickets/spec<n>/`, as `AGENTS.md` describes. Do not create a GitHub issue for it unless the user asks for one.
+- **Anything else**, such as a bug or a question: create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above.
+- **A Ticket**: read its file in `docs/tickets/spec<n>/`. Its blockers are the Tickets in its "Blocked by" line, and a blocker is finished when its Status line says `done`.
+- **An issue**: read it as in **Read an issue** above.
+
+## Tickets mirrored as issues
+
+The user may ask for a Ticket to be shown on the project board. It is then copied into a GitHub issue titled `C<n>-<NN>: <Ticket title>`, as a sub-issue of one issue for its Spec, with its blockers as native issue dependencies. The file stays the Ticket: change the file first, then the issue. The PR that finishes the Ticket closes the issue.
 
 ## Wayfinding operations
 

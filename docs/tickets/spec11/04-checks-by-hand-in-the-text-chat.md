@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (The prompt keeps only what is particular to Kiezstrom), 03 (`docker compose up` starts the Kiezstrom agent by default); Spec C9, Ticket 05 (A chat with an agent on the runtime, by hand).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] Each of these is tried once in German and once in English: the 6 starter Use cases, "Are you a person?", a wrong postcode twice, and a request for another customer's invoice after verification.
 - [ ] These chats are also the chat with the Kiezstrom agent that criterion 9 of Spec C9 asks for.

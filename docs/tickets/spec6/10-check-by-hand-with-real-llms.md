@@ -6,7 +6,7 @@
 
 **Blocked by:** 09 (The cost of a Run, and the cost ceiling); Spec C1, Ticket 10 (`docker compose up` and the first real Run).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] By hand, with real LLMs, against the Skeleton agent: a Run of a small Scenario set finishes (criterion 16).
 - [ ] The callers write in the right language and in character, and the Judge's reasons read sensibly (criterion 16).

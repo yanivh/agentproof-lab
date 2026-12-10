@@ -6,7 +6,7 @@
 
 **Blocked by:** 04 (The rest of the README, and CONTRIBUTING), 05 (The MVP 1 demo: a Run report for each Kiezstrom agent).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] The tester is invited personally, has not seen the code or the docs, and can write a little Python.
 - [ ] Before the clock starts, Docker and `uv` are installed and the two keys are at hand.

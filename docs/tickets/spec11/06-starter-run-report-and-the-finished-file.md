@@ -6,7 +6,7 @@
 
 **Blocked by:** 04 (The checks by hand in the text chat), 05 (The Agent definition template); Spec C8, Ticket 06 (The first full Run of the starter set against the Kiezstrom agent).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] The PR holds the notes of the checks by hand and a Run report of the starter Scenarios (criterion 9).
 - [ ] Every failed Scenario of that Run is noted with its cause: the prompt, a Skill, a Tool, a document or the Scenario.

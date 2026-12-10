@@ -1,6 +1,6 @@
 # 04: Search by meaning, merged with keyword search
 
-**Spec:** C4 — Knowledge search (`docs/specs/C4-knowledge-search.md`) · **Implementation Decisions:** 4 (embeddings and vectors), 5, 10 · **Acceptance criteria:** 7, 11, 12
+**Spec:** C4 — Knowledge search (`docs/specs/C4-knowledge-search.md`) · **Implementation Decisions:** 4 (embeddings and vectors), 5, 10 · **Acceptance criteria:** 6 (with the stand-in for embeddings), 7, 11, 12
 
 **What to build:** A question finds a Passage that shares no word with it, and a question in German can find a Passage that exists only in English. Each Passage gets an embedding from the embedding model named in the Agent definition, called through the Vercel AI SDK, and the vectors are kept in the runtime's SQLite file. A search looks by keyword and by meaning at once and merges the two result lists. The tests use a stand-in for the embedding model that returns fixed vectors for known texts.
 

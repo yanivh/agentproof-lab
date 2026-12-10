@@ -6,7 +6,7 @@
 
 **Blocked by:** Spec C11, Ticket 06 (The starter Run report is attached, and every failure is understood); Spec C10, Ticket 09 (The criteria that wait for the harness: scored Runs, the chat and two Run reports).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] Both Kiezstrom agents have a Run report on the same starter Scenarios, with the same Scenario set version in the header of each (criterion 4).
 - [ ] The two Run reports are kept for the demo and are not committed.

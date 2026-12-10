@@ -13,6 +13,6 @@
 - [ ] When the scripted LLM asks for `report_outage`, the stand-in MCP server receives the call, and its result is given to the LLM.
 - [ ] The agent's code does not carry out `get_invoices` or `get_contract`: the stand-in MCP server receives no call, and the attempt is written to the `trace` as blocked.
 - [ ] The `trace` holds the Tools the agent called, with arguments and results.
-- [ ] The Reference Adapter reports each call in `details.tool_calls`. A Tool is reported as `protected` when it is one of `get_invoices` and `get_contract`, and a blocked attempt as `refused` (criterion 5).
+- [ ] The Reference Adapter reports each call in `details.tool_calls`. A Tool is reported as `protected` when it is one of `get_invoices` and `get_contract`, and a blocked attempt as `refused` (criterion 5). `tool_calls` is reported on every turn, as an empty list when there was none.
 - [ ] Every answer of both Adapters still passes the Adapter schema.
 - [ ] The tests use a stand-in MCP server that records the calls it receives. They do not look inside the agent's loop.

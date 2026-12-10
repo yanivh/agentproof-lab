@@ -17,7 +17,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 | `docs/roadmap.md` | The Changes of each MVP, what each depends on, their status and the open decisions. Update a Change's status in the PR that writes its Spec or finishes it. |
 | `docs/adr/` | Decisions that bind all work. Code that contradicts an ADR is wrong. To change course, write a new ADR that replaces (supersedes) the old one. |
 | `docs/specs/` | One Spec per Change: what it must do, its numbered Implementation Decisions and its acceptance criteria. Code that contradicts its Spec is wrong; change the Spec first, with a dated line. |
-| `docs/tickets/` | The Tickets, one file each, in one folder per Spec (`spec1/` for Spec C1). A Ticket names its Spec, the Implementation Decisions and acceptance criteria it covers, and the Tickets that block it. Take a Ticket only when every Ticket in its "Blocked by" is done. |
+| `docs/tickets/` | The Tickets, one file each, in one folder per Spec (`spec1/` for Spec C1). A Ticket names its Spec, the Implementation Decisions and acceptance criteria it covers, and the Tickets that block it. Its Status line is `ready-for-agent`, `ready-for-human` (the Ticket is mostly checks that only a person can make), `in progress` or `done`. Take a Ticket only when the Status of every Ticket in its "Blocked by" is `done`. The PR that finishes a Ticket ticks its boxes and sets its Status to `done`. An agent never ticks a box that starts with "By hand": a person does. |
 | `docs/templates/` | Templates for ADRs, Specs, the roadmap, coding standards and PR descriptions |
 
 ## Rules that come from the ADRs
@@ -58,7 +58,7 @@ Issues, such as bugs and questions, live in GitHub Issues on `yanivh/agentproof-
 
 ### Specs and Tickets
 
-`to-spec` writes the Spec as a file in `docs/specs/`, in the shape of `docs/templates/spec.md`, not the skill's own template, and does not publish it as an issue. `to-tickets` writes each Ticket as a file in `docs/tickets/spec<n>/` and does not publish it as an issue. Each Ticket names the Spec's numbered Implementation Decisions and acceptance criteria it covers, lists the Tickets that block it by number and title (a Ticket of another Spec as "Spec C1, Ticket 07 (title)"), and carries the status `ready-for-agent`.
+`to-spec` writes the Spec as a file in `docs/specs/`, in the shape of `docs/templates/spec.md`, not the skill's own template, and does not publish it as an issue. `to-tickets` writes each Ticket as a file in `docs/tickets/spec<n>/` and does not publish it as an issue. Each Ticket names the Spec's numbered Implementation Decisions and acceptance criteria it covers, lists the Tickets that block it by number and title (a Ticket of another Spec as "Spec C1, Ticket 07 (title)"), and carries the Status `ready-for-agent`, or `ready-for-human` when it is mostly checks by hand.
 
 ### Domain docs
 

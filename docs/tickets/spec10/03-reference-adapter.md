@@ -12,7 +12,7 @@
 - [ ] It reports `agent_version` from the `trace`.
 - [ ] The documents the LLM cited appear in `details.sources` with their file path, their full text as the Passage and their valid-from date (criterion 9).
 - [ ] It reports `timings`, and `usage` with the token counts, when the provider's library gives them.
-- [ ] It reports `tool_calls`, `sources` and `verified` on every turn, with empty lists when there was nothing.
+- [ ] It reports `sources` on every turn, as an empty list when no document was cited. `tool_calls` and `verified` follow in Tickets 04 and 05, when the agent has them.
 - [ ] It carries comments that say, field by field, which check each reported field makes possible.
 - [ ] Every answer passes the Adapter schema, checked against the schema file from `schemas/`.
 - [ ] A line count in CI fails when the file has more than 50 lines, comments not counted (criterion 11, in part).

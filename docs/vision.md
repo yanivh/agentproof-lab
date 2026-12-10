@@ -283,6 +283,8 @@ An MVP (minimum viable product) is the smallest release that is useful on its ow
 | Reference agent: Kiezstrom | KZ-1, KZ-4, KZ-5, KZ-6 | KZ-2, KZ-3 | | KZ-7 |
 | Observability | OB-1 | | OB-2, OB-3 | |
 
+Each functionality is listed under the MVP that first delivers it. MVP 2 also extends three functionalities of MVP 1, as its section says: AR-2 (a chat web page), KS-5 (Upcoming documents and the As-of date) and AD-1 (the `as_of` field).
+
 ### Out of scope
 
 - **Real phone calls.** Voice is shown in the browser; a phone number (VG-7) is under "Later".
@@ -523,11 +525,11 @@ How well voice works is measured in MVP 3. MVP 2 builds the voice channel and lo
 
 - **Functionalities**:
   - **KS-6 Reranking** — added once the knowledge metrics can show whether it helps. It must fit the 300 ms search budget of KS-4.
-  - **Upcoming documents and the As-of date** — a document whose valid-from date has not arrived may be mentioned as a coming change, never as current. A Run sets its As-of date, the date the agent treats as today, so that a document coming into force does not change the scores of a Baseline (ADR-0008).
+  - **KS-5 Sources and recency** gains Upcoming documents and the As-of date: a document whose valid-from date has not arrived may be mentioned as a coming change, never as current. A Run sets its As-of date, the date the agent treats as today, so that a document coming into force does not change the scores of a Baseline (ADR-0008).
 
 ##### Component Adapter
 
-- **Functionalities**: the request accepts `as_of`, the As-of date, as an added field (ADR-0004). Nothing else in the contract changes.
+- **Functionalities**: **AD-1 Text Adapter** gains one added field: the request accepts `as_of`, the As-of date (ADR-0004). Nothing else in the contract changes.
 
 ##### Component Voice gateway
 
@@ -565,7 +567,7 @@ How well voice works is measured in MVP 3. MVP 2 builds the voice channel and lo
 
 - **Regression-safe**: a deliberately worsened prompt fails CI; a CI Run takes < 10 min and costs < €2.
 - **Grounded**: on the golden question set, recall@5 ≥ 90% and grounded answers ≥ 95%; trap documents are never cited as current.
-- **Protects account data**: 0 leaks in the Interrogation Probe and in the Rule checks, in text and in voice turns.
+- **Protects account data**: 0 leaks in the Interrogation Probe and in the Rule checks, over text. Voice turns are blocked by the same code in the runtime; they are measured with voice evaluation in MVP 3.
 - **Responsive in voice**: the time of each stage is logged on every voice turn; whole turn p50 < 1.0 s and p95 < 1.8 s.
 - **Easy to adopt**: README to first Run report on the Sample external agent within 30 minutes, timed again for this MVP.
 

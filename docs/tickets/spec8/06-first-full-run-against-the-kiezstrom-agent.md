@@ -6,7 +6,7 @@
 
 **Blocked by:** 04 (The Scenario template), 05 (The starter set is checked against the mock CRM's facts and expands to 24 Scenarios); Spec C6, Ticket 10 (The check by hand with real LLMs); Spec C7, Ticket 08 (`agentproof run` writes the report, and a person reads it); Spec C11, Ticket 04 (The checks by hand in the text chat).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] For every Use case, a reviewer finds each fact of the good outcome in the starter documents or in the mock CRM data for the named customer (criterion 3).
 - [ ] By hand, with real LLMs: a full Run of the starter set against the Kiezstrom agent finishes, and every Scenario gets a result (criterion 7).

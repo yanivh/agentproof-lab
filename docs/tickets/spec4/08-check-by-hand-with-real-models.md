@@ -6,7 +6,7 @@
 
 **Blocked by:** 06 (Subject warnings, and the check-only start), 07 (The time of every search stage is recorded); Spec C1, Ticket 10 (`docker compose up` and the first real Run).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] By hand, with a real embedding model: a German question finds a Passage that exists only in English (criterion 8).
 - [ ] By hand, with a real LLM, on test documents with a 2025 and a 2026 sheet: asked the price of "KiezStrom Basis", the agent states the 2026 price and names the 2026 sheet (criterion 15).

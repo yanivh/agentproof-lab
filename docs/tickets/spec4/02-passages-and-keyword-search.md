@@ -4,7 +4,7 @@
 
 **What to build:** The agent can read the team's documents. The runtime splits each document into Passages at every heading and keeps them, with a keyword index, in its one SQLite file. With Knowledge search switched on, the LLM is offered one extra step, `search_knowledge`, decides when to search, and is given the Passages that match. This Ticket makes the path work with keyword search alone; reporting the sources, search by meaning and the recency rule follow.
 
-**Blocked by:** 01 (The Knowledge document format, and a wrong document stops the runtime); Spec C1, Ticket 06 (Turn records and the details the runtime reports). It needs the loop of LLM calls with steps of Spec C3, decision 1: it reuses the loop when Spec C3, Ticket 01 (The runtime offers Tools to the LLM and calls them) is built, and builds it as that decision describes when it is not.
+**Blocked by:** 01 (The Knowledge document format, and a wrong document stops the runtime); Spec C1, Ticket 06 (Turn records and the details the runtime reports); Spec C3, Ticket 01 (The runtime offers Tools to the LLM and calls them), which builds the loop of LLM calls with steps that this Ticket reuses.
 
 **Status:** ready-for-agent
 

@@ -4,7 +4,7 @@
 
 **What to build:** A person can talk to any agent from the terminal. `agentproof chat <base address>` opens one conversation through the Adapter: the person types a line at `you> `, and the agent's lines are printed after `agent> `. The command reuses the harness's Adapter client, unchanged. A chat is not saved and not scored.
 
-**Blocked by:** Spec C1, Ticket 09 (Headers reach the agent and secrets stay out of the Run file).
+**Blocked by:** Spec C1, Ticket 08 (A wrong or late answer is reported with its cause, and the Agent version is checked) and Ticket 09 (Headers reach the agent and secrets stay out of the Run file).
 
 **Status:** ready-for-agent
 

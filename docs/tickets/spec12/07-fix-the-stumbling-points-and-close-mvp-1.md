@@ -6,7 +6,7 @@
 
 **Blocked by:** 06 (The adoption test).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] Every stumbling point from the adoption test is fixed in the README, an error message or a default, in the same PR or a follow-up one that is named, or is listed with the Change that takes it (criterion 9).
 - [ ] A missing piece that is larger than a small fix is raised against its own Change. No new functionality is added here.

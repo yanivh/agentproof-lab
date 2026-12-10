@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (What the agent reported, under each answer), 03 (The Agent version, and the agent ending the conversation), 04 (Errors in a chat); Spec C1, Ticket 10 (`docker compose up` and the first real Run).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [ ] By hand: `agentproof chat http://localhost:8000` chats with the agent on the runtime, and the answers, the round-trip times and the Agent version are shown (criterion 9, in part).
 - [ ] Sources and Tool calls appear only once C3 and C4 are built (a known gap of the Spec). They are seen in Spec C11, Ticket 04.

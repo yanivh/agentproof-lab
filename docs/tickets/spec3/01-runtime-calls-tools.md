@@ -12,7 +12,7 @@
 - [ ] When the Fake LLM asks for a Tool that is not protected, such as `report_outage`, the stand-in MCP server receives the call, and its result is given to the LLM and reported (criterion 9).
 - [ ] A Tool listed under `protected` is not called in this Ticket: the MCP server receives no call, the call is recorded with `protected: true`, `refused: true` and no result, and the LLM gets `Refused: this Tool needs Caller verification first.` Ticket 03 adds the calls after verification.
 - [ ] Within one turn the LLM may ask for Tools and Skill steps several times before it answers. After 8 rounds, or 90 seconds for the whole turn, the runtime asks the LLM for a final answer without Tools.
-- [ ] If Spec C4 was built first, the loop of LLM calls exists and this Ticket reuses it.
+- [ ] This Ticket builds the loop of LLM calls with steps. Spec C4, Ticket 02 waits for it and reuses it, so the loop is built once.
 - [ ] A Tool call that fails or takes longer than 10 seconds is given back to the LLM as an error, and recorded with the error as its result.
 - [ ] Two MCP servers that offer a Tool with the same name stop the runtime at start with a readable error (criterion 10, in part).
 - [ ] `details.tool_calls` lists every Tool call of the turn, in order, with `name`, `arguments`, `result`, `protected`, `refused` and `duration_ms`. It is an empty list when there was none.
