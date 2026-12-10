@@ -5,13 +5,15 @@ Nothing is scored yet. A conversation that went through gets the Scenario result
 It is never "pass", because absent means "not checked".
 """
 
+import sys
 import time
 import uuid
 from datetime import datetime, timezone
 
-from agentproof import adapter, run_file
+from agentproof import adapter, contracts, run_file
 
 NOT_RUN_NOTE = "It has no caller_lines, and Simulated callers arrive with C6."
+STOPPED_EARLY_NOTE = "The Run stopped early."
 
 _STOP_RULE_WORDS = {
     "lines_sent": "the last caller line was sent",
@@ -32,15 +34,33 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
 
     reported_versions = []
     scenarios = []
+    first_of_run = True
+    failure = None  # Why the Run failed and stopped early, when it did.
+    stopped_early_reason = None
     for use_case in scenario_set.use_cases:
-        if "caller_lines" in use_case:
-            scenario = _fixed_conversation(use_case, base_address, configuration, reported_versions)
+        if failure:
+            say(f"{use_case['id']}: not run. {STOPPED_EARLY_NOTE}")
+            scenarios.extend(_not_run(use_case, scenario_set, STOPPED_EARLY_NOTE))
+        elif "caller_lines" in use_case:
+            try:
+                scenario = _fixed_conversation(
+                    use_case, base_address, configuration, reported_versions, first_of_run=first_of_run
+                )
+            except adapter.AgentUnreachable as cause:
+                # Nothing was sent, so there is no transcript and no Run file to write.
+                print(f"Cannot reach the agent at {base_address}: {cause}. Is it running?", file=sys.stderr)
+                return 1
+            first_of_run = False
             turns = len(scenario["turns"])
             line = f"{scenario['id']}: {scenario['result']}, {turns} {'turn' if turns == 1 else 'turns'}"
             say(f"{line} ({_STOP_RULE_WORDS[scenario['stop_rule']]})")
             if scenario["message"]:
                 say(f"{scenario['id']}: {scenario['message']}")
             scenarios.append(scenario)
+            if reported_versions and _version_change(reported_versions):
+                # A Run tests one Agent version, so nothing more is sent to an agent that became another.
+                failure = _version_change(reported_versions)
+                stopped_early_reason = f"At turn {turns} of {scenario['id']}, {failure}."
         else:
             say(f"{use_case['id']}: not run. {NOT_RUN_NOTE}")
             scenarios.extend(_not_run(use_case, scenario_set))
@@ -56,18 +76,26 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
         version_confirmed=confirmed,
         scenario_set=scenario_set,
         scenarios=scenarios,
+        stopped_early_reason=stopped_early_reason,
     )
-    file = run_file.write(out, run_file.file_name(started, agent_version, run_id), record)
+    file =run_file.write(out, run_file.file_name(started, agent_version, run_id), record)
 
     reported = "reported by the agent" if confirmed else "unconfirmed: the agent reported none"
     say(f"Agent version: {agent_version} ({reported})")
     say("Nothing is scored yet: Rule checks and the Judge arrive with C6.")
     say(f"Run file: {file}")
+    if failure:
+        print(f"The Run failed: {failure}. A Run tests one Agent version.", file=sys.stderr)
+        return 1
     return 1 if any(scenario["result"] == "error" for scenario in scenarios) else 0
 
 
-def _fixed_conversation(use_case, base_address, configuration, reported_versions):
-    """Send a Use case's fixed caller lines in order, under a new conversation id."""
+def _fixed_conversation(use_case, base_address, configuration, reported_versions, first_of_run=False):
+    """Send a Use case's fixed caller lines in order, under a new conversation id.
+
+    In the first conversation of the Run, `adapter.AgentUnreachable` is passed on
+    when the first turn finds no agent, because no later turn would find one either.
+    """
     conversation_id = str(uuid.uuid4())
     turns = []
     result, message, stop_rule = "partly checked", None, "lines_sent"
@@ -78,14 +106,27 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
                 base_address,
                 conversation_id,
                 caller_line,
+                headers=configuration.headers,
                 time_limit_seconds=configuration.turn_time_limit_seconds,
             )
         except adapter.TurnFailed as failure:
+            if isinstance(failure, adapter.AgentUnreachable) and first_of_run and not turns:
+                raise
             result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
+            break
+        problems = _problems_of(answer.body)
+        if problems:
+            # A wrong answer is not kept as a turn: the transcript holds only what the contract allows.
+            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {' '.join(problems)}", "error"
             break
         turns.append(run_file.turn_record(caller_line, answer))
         if "agent_version" in answer.body:
             reported_versions.append(answer.body["agent_version"])
+            if _version_change(reported_versions):
+                # The answer is kept as a turn: it is a right answer, and it shows what the agent said.
+                result, stop_rule = "error", "error"
+                message = f"Turn {len(turns)}: {_version_change(reported_versions)}."
+                break
         if answer.body["ended"] is not None:
             stop_rule = "agent_ended"
             break
@@ -101,8 +142,36 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
     )
 
 
-def _not_run(use_case, scenario_set):
-    """The Scenarios a Use case without fixed caller lines expands into, one per Persona and language."""
+def _version_change(reported_versions):
+    """Say how the Agent version changed during the Run, or None when every answer reported the same one.
+
+    An answer that reports no version says nothing, so it is no change.
+    """
+    first, last = reported_versions[0], reported_versions[-1]
+    return None if first == last else f"the Agent version changed from {first} to {last}"
+
+
+def _problems_of(body):
+    """One sentence per problem of an answer under the Adapter contract, each naming its field."""
+    problems = contracts.problems("adapter", body, part="answer")
+    if not isinstance(body, dict):
+        # There is no field to name, and "the file" is not what an agent sends.
+        return [problem.replace("the file ", "the answer ", 1) for problem in problems]
+    return problems
+
+
+def _not_run(use_case, scenario_set, note=NOT_RUN_NOTE):
+    """The Scenarios of a Use case that was not run: one, or without fixed caller lines one per Persona and language."""
+    if "caller_lines" in use_case:
+        return [
+            run_file.scenario_record(
+                id=f"{use_case['id']}.fixed",
+                use_case=use_case,
+                language=use_case["language"],
+                result="not run",
+                message=f"Not run. {note}",
+            )
+        ]
     return [
         run_file.scenario_record(
             id=f"{use_case['id']}.{persona}.{language}",
@@ -110,7 +179,7 @@ def _not_run(use_case, scenario_set):
             persona=persona,
             language=language,
             result="not run",
-            message=f"Not run. {NOT_RUN_NOTE}",
+            message=f"Not run. {note}",
         )
         for persona in scenario_set.personas
         for language in scenario_set.languages

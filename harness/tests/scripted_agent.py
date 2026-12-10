@@ -13,13 +13,15 @@ with nothing odd about it:
         "What do I owe?": Step({"messages": "not a list", "ended": None}),   # a wrong field
         "Are you there?": Step(say("Yes."), delay_seconds=2),                # a late answer
         "Hello again": Step(say("Hi."), status=500),                         # a failed turn
+        "Where to?": Step(say("Moved."), status=302, headers={"Location": "http://127.0.0.1:1/turn"}),  # a redirect
         "Who are you?": {**say("An AI."), "agent_version": "other@000000000002"},  # a changed version
     })
 
 An answer is sent exactly as the script holds it, so it may break the Adapter
 contract on purpose. The agent adds its own `agent_version` to an answer that names
 none. Started with `agent_version=None`, it reports no version. A caller line that
-is not in the script is answered with `I heard: <caller line>`.
+is not in the script is answered with `I heard: <caller line>`. A GET request is
+recorded and answered like a POST, so a test can see a redirect that was followed.
 """
 
 import json
@@ -48,6 +50,8 @@ class Step:
     status: int = 200
     delay_seconds: float = 0
     """How long the agent waits before it answers."""
+    headers: dict = field(default_factory=dict)
+    """Headers sent with the answer, such as the `Location` of a redirect."""
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,7 @@ class Request:
     """One request the Scripted agent received."""
 
     path: str
+    method: str
     headers: dict
     """The headers, with their names in small letters."""
     body: object
@@ -79,7 +84,7 @@ class ScriptedAgent:
                 except json.JSONDecodeError:
                     body = text
                 headers = {name.lower(): value for name, value in self.headers.items()}
-                agent.requests.append(Request(self.path, headers, body))
+                agent.requests.append(Request(self.path, self.command, headers, body))
 
                 step = agent._step_for(body)
                 time.sleep(step.delay_seconds)
@@ -87,11 +92,15 @@ class ScriptedAgent:
                 self.send_response(step.status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(sent)))
+                for name, value in step.headers.items():
+                    self.send_header(name, value)
                 self.end_headers()
                 try:
                     self.wfile.write(sent)
                 except OSError:
                     pass  # The harness stopped waiting for a late answer.
+
+            do_GET = do_POST
 
             def log_message(self, *_):
                 pass
@@ -113,7 +122,7 @@ class ScriptedAgent:
         answer = step.answer
         if isinstance(answer, dict) and "agent_version" not in answer and self.agent_version is not None:
             answer = {**answer, "agent_version": self.agent_version}
-        return Step(answer, step.status, step.delay_seconds)
+        return Step(answer, step.status, step.delay_seconds, step.headers)
 
     @property
     def caller_lines(self):

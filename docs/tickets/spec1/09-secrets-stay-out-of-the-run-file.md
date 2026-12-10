@@ -6,10 +6,10 @@
 
 **Blocked by:** 07 (`agentproof run` sends fixed caller lines and writes a Run file).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A header named in the Harness configuration is sent to the agent on every turn, with its value read from the environment variable it names.
-- [ ] The header's value appears nowhere in the Run file (criterion 13). No API key is written to a Run file either.
-- [ ] A Base address that holds a user name, a password or a query part is refused, with a message that points to the headers of the Harness configuration.
-- [ ] Nothing of a refused Base address is written to a Run file (criterion 18).
-- [ ] The tests run the `agentproof` command against the Scripted agent, which records the headers it received, and search the Run file for the secret.
+- [x] A header named in the Harness configuration is sent to the agent on every turn, with its value read from the environment variable it names.
+- [x] The header's value appears nowhere in the Run file (criterion 13). No API key is written to a Run file either.
+- [x] A Base address that holds a user name, a password or a query part is refused, with a message that points to the headers of the Harness configuration.
+- [x] Nothing of a refused Base address is written to a Run file (criterion 18).
+- [x] The tests run the `agentproof` command against the Scripted agent, which records the headers it received, and search the Run file for the secret.

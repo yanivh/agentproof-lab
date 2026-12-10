@@ -44,9 +44,19 @@ def main(arguments=None):
         "--agent",
         required=True,
         metavar="<base address>",
-        help="the agent's Base address, such as http://localhost:8000; the harness adds /turn",
+        help=(
+            "the agent's Base address, such as http://localhost:8000; the harness adds /turn. "
+            "It must not hold a secret: a user name, a password or a query part is refused"
+        ),
     )
-    run_command.add_argument("--config", metavar="<file>", help="the Harness configuration, a YAML file")
+    run_command.add_argument(
+        "--config",
+        metavar="<file>",
+        help=(
+            "the Harness configuration, a YAML file. Its headers are sent to the agent with every turn; "
+            "each names the environment variable that holds its value, which is never written to the Run file"
+        ),
+    )
     run_command.add_argument(
         "--agent-version",
         metavar="<label>",
@@ -72,11 +82,12 @@ def _check(options):
 
 
 def _run(options):
-    """Exit code 2 when an input file is invalid, otherwise the exit code of the Run."""
+    """Exit code 2 when the Base address or an input file is invalid, otherwise the exit code of the Run."""
     try:
+        base_address = inputs.read_base_address(options.agent)
         scenario_set = inputs.read_scenario_set(options.scenario_set)
         configuration = inputs.read_harness_configuration(options.config)
     except inputs.InvalidInput as invalid:
         print("\n".join(invalid.lines), file=sys.stderr)
         return 2
-    return run.run(scenario_set, options.agent.rstrip("/"), configuration, options.agent_version, options.out)
+    return run.run(scenario_set, base_address, configuration, options.agent_version, options.out)
