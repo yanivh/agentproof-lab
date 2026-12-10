@@ -4,8 +4,12 @@ The runtime and the harness read the same files in two languages and must agree
 on every value. PyYAML alone follows YAML 1.1: it turns `2026-03-01` into a date
 and `no` and `on` into false and true. This loader follows the YAML 1.2 core
 schema instead, so those stay plain text. Only `true` and `false` are booleans.
+
+PyYAML alone also keeps the last value of a key that is written twice. The runtime's
+reader refuses such a file, so this loader refuses it too.
 """
 
+import json
 import re
 
 import yaml
@@ -13,6 +17,19 @@ import yaml
 
 class _PlainLoader(yaml.SafeLoader):
     """A SafeLoader whose untagged scalars follow the YAML 1.2 core schema."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = []
+        for key_node, _ in node.value:
+            if not isinstance(key_node, yaml.ScalarNode):
+                continue
+            key = self.construct_object(key_node)
+            # True and 1 are equal in Python and are still two keys.
+            if any(key == other and type(key) is type(other) for other in seen):
+                shown = json.dumps(key, ensure_ascii=False)
+                raise yaml.constructor.ConstructorError(None, None, f"the key {shown} is written twice", key_node.start_mark)
+            seen.append(key)
+        return super().construct_mapping(node, deep=deep)
 
 
 # Drop every YAML 1.1 rule for untagged scalars (dates, yes/no/on/off,
