@@ -1,0 +1,139 @@
+"""Checks data against a contract and says what is wrong in plain words.
+
+A contract is one JSON Schema. `schemas/` at the top of the repository is the one
+source; the package carries a copy in `agentproof/schemas/`, because the harness is
+installed from its own folder (Spec C1, decisions 1 and 18).
+
+Each problem is one sentence that starts with the field, such as
+`use_cases[0].id may hold only small letters, digits and hyphens, got "Bill_1".`
+"""
+
+import json
+from functools import cache
+from importlib import resources
+
+from jsonschema import Draft202012Validator
+
+
+@cache
+def _validator(contract):
+    schema = resources.files("agentproof").joinpath("schemas", contract, "schema.json")
+    return Draft202012Validator(json.loads(schema.read_text(encoding="utf-8")))
+
+
+def problems(contract, data):
+    """Return one sentence per problem of `data` under the contract, in file order."""
+    errors = sorted(_validator(contract).iter_errors(data), key=_position)
+    sentences = []
+    for error in errors:
+        for sentence in _sentences(error):
+            if sentence not in sentences:
+                sentences.append(sentence)
+    return sentences
+
+
+def _position(error):
+    return [(isinstance(step, int), step if isinstance(step, int) else 0, str(step)) for step in error.absolute_path]
+
+
+def _field(steps):
+    field = ""
+    for step in steps:
+        if isinstance(step, int):
+            field += f"[{step}]"
+        else:
+            field += f".{step}" if field else str(step)
+    return field
+
+
+_TYPE_WORDS = {
+    "string": "text",
+    "integer": "a whole number",
+    "number": "a number",
+    "boolean": "true or false",
+    "array": "a list",
+    "object": "an object",
+    "null": "empty",
+}
+
+# A pattern says little to a person, so each one a schema uses gets its own words.
+_PATTERN_WORDS = {
+    "^[a-z0-9-]+$": "may hold only small letters, digits and hyphens",
+    "^[^:\\s]+:\\S+$": "must name a model as provider:model",
+    "^[A-Za-z_][A-Za-z0-9_]*$": "must be the name of an environment variable",
+    "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$": (
+        "must be a time in UTC such as 2026-12-10T09:30:00Z"
+    ),
+}
+
+
+def _got(value):
+    if value is None:
+        return "nothing"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        shown = value if len(value) <= 60 else value[:57] + "..."
+        return json.dumps(shown, ensure_ascii=False)
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, list):
+        return "a list"
+    if isinstance(value, dict):
+        return "an object"
+    # Not a JSON value at all, such as a date from a YAML reader that guesses types.
+    return f"a {type(value).__name__}"
+
+
+def _one_of(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " or " + words[-1]
+
+
+def _sentences(error):
+    """Turn one jsonschema error into sentences of the form `<field> <reason>.`"""
+    steps = list(error.absolute_path)
+    field = _field(steps) or "the file"
+    rule, wanted, value = error.validator, error.validator_value, error.instance
+
+    if "propertyNames" in error.absolute_schema_path:
+        # The value is a name in a map, and the path ends at the map.
+        field = _field([*steps, value])
+
+    if rule == "required":
+        return [f"{_field([*steps, name])} is missing." for name in wanted if name not in value]
+    if rule == "dependentRequired":
+        return [
+            f"{_field([*steps, name])} is missing. It is needed with {trigger}."
+            for trigger, names in wanted.items()
+            if trigger in value
+            for name in names
+            if name not in value
+        ]
+    if rule == "type":
+        kinds = [wanted] if isinstance(wanted, str) else wanted
+        reason = f"must be {_one_of([_TYPE_WORDS[kind] for kind in kinds])}, got {_got(value)}"
+    elif rule == "enum":
+        allowed = ["empty" if item is None else json.dumps(item, ensure_ascii=False) for item in wanted]
+        reason = f"must be {_one_of(allowed)}, got {_got(value)}"
+    elif rule == "const":
+        reason = f"must be {json.dumps(wanted)}, got {_got(value)}"
+    elif rule == "pattern":
+        words = _PATTERN_WORDS.get(wanted, f"must match the pattern {wanted}")
+        reason = f"{words}, got {_got(value)}"
+    elif rule in ("minLength", "minItems", "minProperties") and wanted == 1:
+        reason = "must not be empty"
+    elif rule == "minItems":
+        reason = f"must hold at least {wanted} entries"
+    elif rule == "minimum":
+        reason = f"must be {wanted} or more, got {_got(value)}"
+    elif rule == "exclusiveMinimum":
+        reason = f"must be more than {wanted}, got {_got(value)}"
+    elif rule == "maximum":
+        reason = f"must be {wanted} or less, got {_got(value)}"
+    elif rule == "oneOf" and all(set(branch) == {"required"} for branch in wanted):
+        names = [name for branch in wanted for name in branch["required"]]
+        found = [name for name in names if isinstance(value, dict) and name in value]
+        reason = f"must hold exactly one of {_one_of(names)}, got {' and '.join(found) or 'none of them'}"
+    else:
+        reason = error.message
+    return [f"{field} {reason}."]
