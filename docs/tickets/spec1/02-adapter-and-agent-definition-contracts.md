@@ -6,7 +6,7 @@
 
 **Blocked by:** 01 (The Scenario set, Run file and Harness configuration contracts, and `agentproof check`).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] The two schemas are JSON Schema files (draft 2020-12) in `schemas/`. Each carries version 0 and has at least one valid and one invalid example file next to it.
 - [ ] The Adapter schema holds the request, with `conversation_id` and `text`, and every answer field of decision 2: `messages`, `ended`, `agent_version` and `details` with `tool_calls`, `sources`, `filtered_sources`, `handoff_reason`, `verified`, `timings` and `usage`.
