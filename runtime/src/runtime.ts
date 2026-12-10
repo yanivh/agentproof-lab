@@ -41,6 +41,9 @@ export type Runtime = {
   close: () => Promise<void>;
 };
 
+/** The runtime cannot start, for a reason other than an invalid Agent definition. The message says why. */
+export class CannotStart extends Error {}
+
 /** An LLM call is tried again up to 3 times (decision 9), after these waits. */
 const RETRY_DELAYS_MS = [500, 1000, 2000];
 const LLM_TIME_LIMIT_MS = 30_000;
@@ -49,7 +52,7 @@ const LONGEST_REQUEST_BYTES = 1_000_000;
 
 /**
  * Load the Agent definition and start serving it. An invalid Agent definition throws
- * `InvalidAgentDefinition`; an LLM that cannot be found throws an error with a readable message.
+ * `InvalidAgentDefinition`; an LLM that cannot be found throws `CannotStart`.
  */
 export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   const agent = loadAgentDefinition(options.agentDefinition, options.folder);
@@ -58,8 +61,14 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   options.print(`${definition.name}: ${definition.description}`);
   for (const notice of skillNotices(definition)) options.print(notice);
 
+  let model;
+  try {
+    model = options.llm(definition.model);
+  } catch (error) {
+    throw new CannotStart(`${agent.file}: ${(error as Error).message}`);
+  }
   const turn = turnLogic({
-    model: options.llm(definition.model),
+    model,
     prompt: buildPrompt(agent),
     conversations: new Conversations(options.now ?? Date.now),
     retryDelaysMs: options.retryDelaysMs ?? RETRY_DELAYS_MS,

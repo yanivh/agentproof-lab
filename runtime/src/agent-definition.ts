@@ -101,8 +101,8 @@ export function loadAgentDefinition(file: string, folder: string): Agent {
   try {
     text = readFileSync(resolve(folder, file), "utf8");
   } catch (error) {
-    const reason = (error as NodeJS.ErrnoException).code === "ENOENT" ? "there is no such file" : String(error);
-    throw new InvalidAgentDefinition([`${file}: cannot be read: ${reason} (looked in ${folder}).`]);
+    const reason = (error as NodeJS.ErrnoException).code === "ENOENT" ? "there is no such file" : `${(error as Error).message},`;
+    throw new InvalidAgentDefinition([`${file}: cannot be read: ${reason} in ${folder}.`]);
   }
   const { problems, definition, body } = readAgentDefinition(text);
   if (definition === undefined || body === undefined) {

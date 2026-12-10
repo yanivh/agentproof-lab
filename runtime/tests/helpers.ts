@@ -1,7 +1,7 @@
 // What every test of the runtime shares: a throwaway folder with an Agent definition, a
 // Fake LLM, and a runtime started on both (Spec C1, decision 14 and "Testing Decisions").
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { APICallError, type LanguageModel } from "ai";
@@ -21,7 +21,8 @@ You help the callers of a fictional company. Keep your answers short.
 
 /** A new folder that is removed when the test ends. `files` maps a path in it to the file's text. */
 export function throwawayFolder(files: Record<string, string> = {}): string {
-  const folder = mkdtempSync(join(tmpdir(), "agentproof-runtime-"));
+  // The real path, because a command started in the folder names it that way.
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "agentproof-runtime-")));
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
@@ -30,8 +31,11 @@ export function throwawayFolder(files: Record<string, string> = {}): string {
   return folder;
 }
 
-/** One step of the Fake LLM's script: the pieces of one answer, a failure, or a call that never answers. */
-export type Step = string[] | Error | "never answers";
+/**
+ * One step of the Fake LLM's script: the pieces of one answer, the same after a wait, a
+ * failure, or a call that never answers.
+ */
+export type Step = string[] | { pieces: string[]; afterMs: number } | Error | "never answers";
 
 /** What the Fake LLM was sent in one call. */
 export type FakeLlmCall = {
@@ -81,11 +85,13 @@ export function fakeLlm(...script: Step[]): FakeLlm {
           options.abortSignal?.addEventListener("abort", () => reject(options.abortSignal?.reason));
         });
       }
+      const pieces = Array.isArray(step) ? step : step.pieces;
+      if (!Array.isArray(step)) await new Promise((resolve) => setTimeout(resolve, step.afterMs));
       return {
         stream: new ReadableStream({
           start(controller) {
             controller.enqueue({ type: "text-start", id: "1" });
-            for (const piece of step) controller.enqueue({ type: "text-delta", id: "1", delta: piece });
+            for (const piece of pieces) controller.enqueue({ type: "text-delta", id: "1", delta: piece });
             controller.enqueue({ type: "text-end", id: "1" });
             controller.enqueue({
               type: "finish",
