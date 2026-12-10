@@ -6,7 +6,7 @@
 
 **Blocked by:** 07 (`agentproof run` sends fixed caller lines and writes a Run file).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] An Adapter answer with a wrong field gives the Scenario result "error", and the message names the turn and the field, such as `Turn 2: details.tool_calls[0].arguments must be an object, got text.` The Run goes on with the next Scenario and exits with code 1 (criterion 8).
 - [ ] An answer with an HTTP status other than 200 is a failed turn.
