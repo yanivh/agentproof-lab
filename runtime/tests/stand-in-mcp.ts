@@ -35,6 +35,8 @@ export type StandInMcp = {
   address: string;
   /** The headers of every request the server got. */
   requests: IncomingHttpHeaders[];
+  /** Offer these Tools from now on, as a server does after its team changed it. */
+  offer: (tools: OfferedTool[]) => void;
   close: () => Promise<void>;
 };
 
@@ -50,7 +52,8 @@ export type StandInMcp = {
 export async function standInMcp(
   options: { tools?: OfferedTool[]; port?: number; unavailableFor?: number; wants?: { header: string; value: string }; repeatsHeader?: boolean } = {},
 ): Promise<StandInMcp> {
-  const { tools = TOOLS, wants } = options;
+  const { wants } = options;
+  let tools = options.tools ?? TOOLS;
   let unavailableFor = options.unavailableFor ?? 0;
   const requests: IncomingHttpHeaders[] = [];
 
@@ -89,7 +92,7 @@ export async function standInMcp(
       http.closeAllConnections();
     });
   onTestFinished(close);
-  return { address: `http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp`, requests, close };
+  return { address: `http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp`, requests, offer: (others) => void (tools = others), close };
 }
 
 /** An address on this computer where nothing listens. */

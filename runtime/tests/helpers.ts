@@ -175,6 +175,7 @@ export async function start(
   return {
     address: runtime.address,
     agent: runtime.agent,
+    agentVersion: runtime.agentVersion,
     tools: runtime.tools,
     close: runtime.close,
     turnLogic: runtime.turn,

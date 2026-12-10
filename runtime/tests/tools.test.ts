@@ -72,6 +72,10 @@ test("the runtime keeps trying an MCP server that is not up yet", async () => {
   });
 
   expect(runtime.tools[0]!.tools.map((tool) => tool.name)).toEqual(["get_customer", "get_tariff"]);
+  // It says once that it waits, so the engineer does not look at a silent screen.
+  expect(runtime.printed.filter((line) => line.includes("does not answer yet"))).toEqual([
+    `The MCP server ${mcp.address} does not answer yet. Trying for up to 5 seconds.`,
+  ]);
 });
 
 test("an MCP server that comes up after the runtime was started is still found", async () => {

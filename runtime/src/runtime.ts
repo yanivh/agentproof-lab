@@ -4,6 +4,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { loadAgentDefinition, type Agent } from "./agent-definition.ts";
+import { agentVersion, readDocuments, RUNTIME_VERSION } from "./agent-version.ts";
 import { problems } from "./contracts.ts";
 import { Conversations } from "./conversations.ts";
 import type { LlmAccess } from "./llm.ts";
@@ -43,6 +44,8 @@ export type Runtime = {
   address: string;
   /** The agent it serves. */
   agent: Agent;
+  /** The Agent version, computed once at start. Every `/turn` answer carries it. */
+  agentVersion: string;
   /** The Tools each MCP server offered at start. They are not offered to the LLM before C3. */
   tools: OfferedTools[];
   /** The turn logic that `POST /turn` uses. Voice will read its pieces as they come. */
@@ -86,6 +89,7 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
     tools = await listTools(definition.tools ?? [], options.environment ?? {}, {
       timeLimitMs: options.mcpTimeLimitMs ?? MCP_TIME_LIMIT_MS,
       retryDelayMs: options.mcpRetryDelayMs ?? MCP_RETRY_DELAY_MS,
+      print: options.print,
     });
   } catch (error) {
     if (!(error instanceof ToolsNotListed)) throw error;
@@ -96,6 +100,17 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
     options.print(`${server} offers ${offered.length === 1 ? "1 Tool" : `${offered.length} Tools`}${names ? `: ${names}` : ""}.`);
   }
 
+  // Computed once, here. A changed definition, document or Tool counts from the next start.
+  const version = agentVersion({
+    name: definition.name,
+    definition: agent.text,
+    documents: readDocuments(agent.documentsFolder),
+    model: definition.model,
+    runtimeVersion: RUNTIME_VERSION,
+    tools: tools.flatMap((server) => server.tools),
+  });
+  options.print(`Agent version: ${version}`);
+
   const turn = turnLogic({
     model,
     prompt: buildPrompt(agent),
@@ -105,7 +120,7 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   });
 
   const server = createServer((request, response) => {
-    answerRequest(request, turn).then(
+    answerRequest(request, turn, version).then(
       ({ status, body }) => send(response, status, body),
       (error) => send(response, 500, { error: `The Agent runtime failed: ${error?.message ?? error}` }),
     );
@@ -122,6 +137,7 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
   return {
     address,
     agent,
+    agentVersion: version,
     tools,
     turn,
     close: () =>
@@ -139,7 +155,7 @@ function send(response: ServerResponse, status: number, body: object): void {
   response.end(JSON.stringify(body));
 }
 
-async function answerRequest(request: IncomingMessage, turn: TurnLogic): Promise<Answer> {
+async function answerRequest(request: IncomingMessage, turn: TurnLogic, agentVersion: string): Promise<Answer> {
   const path = new URL(request.url ?? "/", "http://runtime").pathname;
   if (request.method !== "POST" || path !== "/turn") {
     return { status: 404, body: { error: "The Agent runtime answers POST /turn only." } };
@@ -161,7 +177,7 @@ async function answerRequest(request: IncomingMessage, turn: TurnLogic): Promise
     const { pieces, outcome } = turn(conversation_id, text);
     for await (const _ of pieces);
     const { messages, ended } = await outcome;
-    return { status: 200, body: { messages, ended } };
+    return { status: 200, body: { messages, ended, agent_version: agentVersion } };
   } catch (error) {
     if (error instanceof ConversationEnded) return { status: 409, body: { error: error.message } };
     if (error instanceof LlmUnavailable) return { status: 503, body: { error: error.message } };

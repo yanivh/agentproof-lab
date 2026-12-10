@@ -14,7 +14,11 @@ test("a turn is answered with the agent's line, and the conversation goes on", a
   const answer = await runtime.turn("conversation-1", "Hello");
 
   expect(answer.status).toBe(200);
-  expect(answer.body).toEqual({ messages: ["Hello. How can I help?"], ended: null });
+  expect(answer.body).toEqual({
+    messages: ["Hello. How can I help?"],
+    ended: null,
+    agent_version: runtime.agentVersion,
+  });
 });
 
 test("the answer passes the Adapter contract", async () => {

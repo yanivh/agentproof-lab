@@ -34,6 +34,8 @@ export type ListingLimits = {
   timeLimitMs: number;
   /** How long to wait before trying a server again, in milliseconds. */
   retryDelayMs: number;
+  /** Takes the one line that says the runtime is waiting for a server. */
+  print: (line: string) => void;
 };
 
 type Server = NonNullable<AgentDefinition["tools"]>[number];
@@ -76,7 +78,7 @@ function headersOf(server: Server, index: number, environment: Record<string, st
 
 async function toolsOf(address: string, index: number, headers: Record<string, string>, limits: ListingLimits): Promise<Tool[]> {
   const deadline = Date.now() + limits.timeLimitMs;
-  for (;;) {
+  for (let tries = 1; ; tries++) {
     try {
       return await askOnce(address, headers, Math.max(1, deadline - Date.now()));
     } catch (error) {
@@ -91,6 +93,9 @@ async function toolsOf(address: string, index: number, headers: Record<string, s
           `tools[${index}].mcp: the MCP server ${address} could not be reached within ` +
             `${seconds(limits.timeLimitMs)}: ${cause}. Is it running?`,
         );
+      }
+      if (tries === 1) {
+        limits.print(`The MCP server ${address} does not answer yet. Trying for up to ${seconds(limits.timeLimitMs)}.`);
       }
       await new Promise((resolve) => setTimeout(resolve, limits.retryDelayMs));
     }
