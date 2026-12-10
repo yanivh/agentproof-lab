@@ -76,12 +76,31 @@ Run these inside `harness/`:
 - Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
 - Check files against their contracts: `uv run agentproof check <file>...`
 
+### Runtime (`runtime/`, TypeScript on Node.js 24 or newer, one npm package)
+
+Run these inside `runtime/`:
+
+- Install the libraries: `npm ci`
+- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. They call no LLM and need no API key.
+- Check the types: `npm run typecheck`
+- Build into `runtime/dist/`: `npm run build`
+- Build the container: `docker build -t agentproof-runtime runtime/`, from the top of the repository.
+
+Run it from the folder that holds the Agent definition, because every path is read relative to the folder the runtime is started from. From the top of the repository, after a build:
+
+- Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment.
+- Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
+- Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
+
 ### Schemas (`schemas/`)
 
-`schemas/` is the one source. After changing a `schema.json`, update the harness's copy from the top of the repository, and commit both:
+`schemas/` is the one source. After changing a `schema.json`, update the harness's copy and the runtime's copy from the top of the repository, and commit all three:
 
 ```sh
 rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --exclude='*' schemas/ harness/src/agentproof/schemas/
+rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --exclude='*' schemas/ runtime/schemas/
 ```
 
-A harness test fails when the copy differs from `schemas/`.
+A harness test and a runtime test each fail when their copy differs from `schemas/`.
+
+The harness and the runtime must give the same verdict on every example file in `schemas/`. An invalid Agent definition example is listed with its problem line in both `harness/tests/test_schema_examples.py` and `runtime/tests/schema-examples.test.ts`.
