@@ -5,7 +5,8 @@ Each is checked against its contract before anything is read from it
 """
 
 import hashlib
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from agentproof import plain_yaml
@@ -55,14 +56,21 @@ def read_scenario_set(file):
 @dataclass(frozen=True)
 class HarnessConfiguration:
     turn_time_limit_seconds: float = 120
+    headers: dict = field(default_factory=dict, repr=False)
+    """The headers to send to the agent with every turn, each with its value (roadmap decision D5).
+
+    The values are secrets. They go to the agent and nowhere else: never into a
+    Run file, a message or the text this object is shown as.
+    """
 
 
-def read_harness_configuration(file=None):
-    """Without a file, the defaults apply."""
+def read_harness_configuration(file=None, environment=os.environ):
+    """Without a file, the defaults apply. A header's value is read from the environment variable it names."""
     if file is None:
         return HarnessConfiguration()
     _, data = _read(file, "harness-configuration")
     defaults = HarnessConfiguration()
     return HarnessConfiguration(
         turn_time_limit_seconds=data.get("turn_time_limit_seconds", defaults.turn_time_limit_seconds),
+        headers={name: environment[source["env"]] for name, source in data.get("headers", {}).items()},
     )
