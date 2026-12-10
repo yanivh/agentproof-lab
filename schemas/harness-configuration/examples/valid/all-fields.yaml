@@ -1,0 +1,19 @@
+# A Harness configuration with every field set.
+simulated_caller:
+  model: anthropic:claude-haiku-5-5
+  temperature: 0.7
+
+judge:
+  model: openai:example-judge-model
+
+# Headers sent to the agent with every turn. A value is never written here:
+# each header names the environment variable that holds it.
+headers:
+  Authorization:
+    env: SAMPLE_AGENT_TOKEN
+  X-Team:
+    env: SAMPLE_AGENT_TEAM
+
+turn_time_limit_seconds: 60
+parallel_conversations: 2
+cost_ceiling_usd: 1.50

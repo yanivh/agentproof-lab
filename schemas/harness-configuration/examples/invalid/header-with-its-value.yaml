@@ -1,0 +1,5 @@
+# Invalid: a header's value is written in the file. It must name an environment
+# variable instead, as `Authorization: {env: SAMPLE_AGENT_TOKEN}`.
+# The value below is synthetic.
+headers:
+  Authorization: Bearer synthetic-value-1234

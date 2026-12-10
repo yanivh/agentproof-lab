@@ -1,0 +1,3 @@
+# Invalid: a model is named as provider:model.
+judge:
+  model: example-judge-model
