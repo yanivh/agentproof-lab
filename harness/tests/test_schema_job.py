@@ -16,7 +16,7 @@ from conftest import REPOSITORY
 
 SCRIPT = REPOSITORY / "scripts" / "schema-job.py"
 
-# What the job reads today. `examples/` arrives with a later Ticket.
+# What the copy holds. `examples/` is left out, so that a test can add it or go without it.
 READ_BY_THE_JOB = ["schemas", "harness/src/agentproof/schemas", "runtime/schemas", "kiezstrom/agents"]
 
 AGENT_DEFINITION = """\
@@ -87,6 +87,14 @@ def test_the_repository_as_it_is_passes():
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.endswith("The schema job passed.\n")
     assert "kiezstrom/agents/kiezstrom.md: Agent definition, valid\n" in result.stdout
+
+
+def test_the_skeleton_agent_and_the_example_scenario_set_of_the_repository_are_checked():
+    result = schema_job(REPOSITORY)
+
+    assert "examples/agents/skeleton.md: Agent definition, valid\n" in result.stdout
+    assert "examples/scenarios/skeleton.yaml: Scenario set, valid\n" in result.stdout
+    assert "Not checked: the example" not in result.stdout
 
 
 def test_the_copy_passes_before_anything_is_broken(copy):

@@ -1,0 +1,40 @@
+# Starts the Agent runtime with one Agent definition (Spec C1, decision 16):
+#
+#     docker compose up --build
+#
+# The keys and settings come from `.env`, next to this file. `.env.example` names them,
+# and docs/guides/first-real-run.md has the steps.
+
+name: agentproof
+
+services:
+  runtime:
+    build: ./runtime
+    image: agentproof-runtime
+    # The Agent definition to load, as a path inside the folder mounted below. The
+    # default is the Skeleton agent, which has no Skills and no Tools.
+    command: ["${AGENT_DEFINITION:-examples/agents/skeleton.md}"]
+    environment:
+      # Passed on by name. An empty key stops the start with a message that names it.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Empty means the runtime's default, 30 days.
+      TURN_RECORD_DAYS: ${TURN_RECORD_DAYS:-}
+    ports:
+      # This computer only. POST /turn has no login, so never publish the port without
+      # the address in front: that would open the agent to the network.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # The one folder the runtime may read. It is started in it, so every path in the
+      # Agent definition is read relative to it. Read-only: the runtime writes nothing here.
+      # Written in the long form so that a folder named without `./` is never taken for
+      # the name of a volume.
+      - type: bind
+        source: ${AGENTPROOF_FOLDER:-.}
+        target: /agentproof
+        read_only: true
+      # The runtime's SQLite file, with the Turn records. They are whole conversations.
+      - runtime-data:/data
+
+volumes:
+  runtime-data:
