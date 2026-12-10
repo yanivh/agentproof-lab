@@ -1,0 +1,12 @@
+{
+  "request": {
+    "conversation_id": "0b9d6c1e-0001",
+    "text": "Hello, are you a person?"
+  },
+  "answer": {
+    "messages": [
+      "No, I am an AI. How can I help you?"
+    ],
+    "ended": null
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "request": {
+    "conversation_id": "0b9d6c1e-0001",
+    "text": "Hello, are you a person?"
+  },
+  "answer": {
+    "messages": [
+      "Your invoice for November 2026 was 84.20 euros."
+    ],
+    "ended": null,
+    "details": {
+      "tool_calls": [
+        {
+          "name": "get_invoices",
+          "arguments": "{\"customer_number\": \"K-100200\"}",
+          "result": {
+            "invoices": [
+              {
+                "month": "2026-11",
+                "amount_eur": 84.2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

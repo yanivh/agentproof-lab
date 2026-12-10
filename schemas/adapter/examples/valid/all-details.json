@@ -1,0 +1,82 @@
+{
+  "request": {
+    "conversation_id": "0b9d6c1e-0003",
+    "text": "What does KiezStrom Basis cost, and how high was my last invoice?",
+    "as_of": "2026-12-10"
+  },
+  "answer": {
+    "messages": [
+      "KiezStrom Basis costs 9.90 euros per month and 32.4 cents per kilowatt hour (tariff sheet 2026).",
+      "Your invoice for November 2026 was 84.20 euros."
+    ],
+    "ended": null,
+    "agent_version": "kiezstrom@3f9a1c2b7d4e",
+    "details": {
+      "tool_calls": [
+        {
+          "name": "get_invoices",
+          "arguments": {
+            "customer_number": "K-100200"
+          },
+          "result": {
+            "invoices": [
+              {
+                "month": "2026-11",
+                "amount_eur": 84.2
+              }
+            ]
+          },
+          "protected": true,
+          "refused": false,
+          "duration_ms": 12
+        },
+        {
+          "name": "get_contract",
+          "arguments": {
+            "customer_number": "K-999999"
+          },
+          "protected": true,
+          "refused": true
+        }
+      ],
+      "sources": [
+        {
+          "document": "tarif-basis-2026.en.md",
+          "passage": "KiezStrom Basis costs 9.90 euros per month and 32.4 cents per kilowatt hour.",
+          "valid_from": "2026-03-01",
+          "title": "KiezStrom Basis tariff sheet 2026",
+          "subject": "KiezStrom Basis",
+          "language": "en",
+          "heading": "Prices"
+        }
+      ],
+      "filtered_sources": [
+        {
+          "document": "tarif-basis-2025.en.md",
+          "passage": "KiezStrom Basis costs 8.90 euros per month and 30.1 cents per kilowatt hour.",
+          "valid_from": "2025-03-01",
+          "title": "KiezStrom Basis tariff sheet 2025",
+          "subject": "KiezStrom Basis",
+          "language": "en",
+          "heading": "Prices",
+          "reason": "superseded",
+          "superseded_by": "tarif-basis-2026.en.md"
+        }
+      ],
+      "handoff_reason": "complaint",
+      "verified": true,
+      "timings": {
+        "total_ms": 1840,
+        "search_ms": 35,
+        "llm_ms": 1650.5
+      },
+      "usage": {
+        "input_tokens": 1830,
+        "output_tokens": 64,
+        "model": "claude-sonnet-5-5",
+        "cost": 0.0064
+      },
+      "trace_id": "a field this contract does not know"
+    }
+  }
+}
