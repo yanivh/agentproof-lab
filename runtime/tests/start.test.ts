@@ -4,11 +4,12 @@
 // shipped command in a throwaway folder and read its exit code and what it printed. The
 // command has no way to take a Fake LLM, so those tests stop before any LLM call.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { InvalidAgentDefinition } from "../src/agent-definition.ts";
-import { fakeLlm, SKELETON, start, throwawayFolder } from "./helpers.ts";
+import { fakeLlm, SKELETON, start, throwawayFolder, turnRecords } from "./helpers.ts";
 
 const COMMAND = join(import.meta.dirname, "..", "src", "main.ts");
 
@@ -177,6 +178,81 @@ test("the command without an Agent definition is a wrong command line", () => {
 
   expect(result.exitCode).toBe(2);
   expect(result.errors).toContain("Usage: agentproof-runtime <Agent definition>");
+});
+
+/**
+ * Start the command with a synthetic API key and wait until it says where it answers. The
+ * runtime starts without calling the provider, and these tests send no turn. Returns what
+ * it printed up to then. The command is stopped when the test ends.
+ */
+async function startedCommand(folder: string, arguments_: string[], environment: Record<string, string> = {}) {
+  const child = spawn(process.execPath, [COMMAND, "agents/agent.md", "--port", "0", ...arguments_], {
+    cwd: folder,
+    env: {
+      PATH: process.env.PATH ?? "",
+      NODE_NO_WARNINGS: "1",
+      ANTHROPIC_API_KEY: "synthetic-key-for-tests",
+      ...environment,
+    },
+  });
+  const stopped = new Promise((resolve) => child.once("exit", resolve));
+  const stop = () => (child.kill(), stopped);
+  onTestFinished(async () => void (await stop()));
+  let printed = "";
+  let errors = "";
+  child.stderr.on("data", (chunk) => (errors += chunk));
+  await new Promise<void>((resolve, reject) => {
+    child.stdout.on("data", (chunk) => {
+      printed += chunk;
+      if (/answers POST http:\/\/\S+\/turn/.test(printed)) resolve();
+    });
+    child.on("exit", (code) => reject(new Error(`the command stopped with exit code ${code}: ${errors}`)));
+  });
+  return { printed, stop };
+}
+
+test("the command keeps its SQLite file where --sqlite-file says", async () => {
+  const folder = throwawayFolder({ "agents/agent.md": SKELETON });
+
+  await startedCommand(folder, ["--sqlite-file", "data/records.sqlite"]);
+
+  expect(turnRecords(join(folder, "data", "records.sqlite"))).toEqual([]);
+  expect(existsSync(join(folder, ".agentproof"))).toBe(false);
+});
+
+test("the command keeps Turn records for 30 days, or for the days TURN_RECORD_DAYS says", async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const folder = throwawayFolder({ "agents/agent.md": SKELETON });
+  const sqliteFile = join(folder, ".agentproof", "runtime.sqlite");
+  // Two turns in the past, sent to a runtime inside the test: 10 days ago and 3 days ago.
+  for (const daysAgo of [10, 3]) {
+    const before = Date.now() - daysAgo * day;
+    const runtime = await start(fakeLlm(["Hello."]), { sqliteFile, now: () => before });
+    await runtime.turn("conversation-1", `Hello, ${daysAgo} days ago`);
+    await runtime.close();
+  }
+  const callerLines = () => turnRecords(sqliteFile).map((record) => record.caller_line);
+
+  const first = await startedCommand(folder, []);
+  await first.stop();
+  expect(callerLines()).toEqual(["Hello, 10 days ago", "Hello, 3 days ago"]);
+
+  const second = await startedCommand(folder, [], { TURN_RECORD_DAYS: "7" });
+  await second.stop();
+  expect(callerLines()).toEqual(["Hello, 3 days ago"]);
+});
+
+test("a TURN_RECORD_DAYS that is not a whole number of days stops the command", () => {
+  const folder = throwawayFolder({ "agents/agent.md": SKELETON });
+
+  for (const days of ["two", "0", "1.5", "-3"]) {
+    const result = command(folder, ["agents/agent.md"], { TURN_RECORD_DAYS: days });
+
+    expect(result.errors.split("\n")[0]).toBe(
+      `TURN_RECORD_DAYS must be a whole number of days, 1 or more, got ${JSON.stringify(days)}.`,
+    );
+    expect(result.exitCode).toBe(2);
+  }
 });
 
 test("with its API key set, the command starts, prints the description and answers on the port it was given", async () => {

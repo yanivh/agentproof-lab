@@ -84,7 +84,7 @@ Run these inside `harness/`:
 Run these inside `runtime/`:
 
 - Install the libraries: `npm ci`
-- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. An agent with Tools gets the stand-in MCP server of `runtime/tests/stand-in-mcp.ts`, on this computer. They call no LLM and need no API key.
+- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. An agent with Tools gets the stand-in MCP server of `runtime/tests/stand-in-mcp.ts`, on this computer. They call no LLM and need no API key. A test that looks at Turn records reads the SQLite file in that throwaway folder with `turnRecords` from `runtime/tests/helpers.ts`.
 - Check the types: `npm run typecheck`
 - Build into `runtime/dist/`: `npm run build`
 - Build the container: `docker build -t agentproof-runtime runtime/`, from the top of the repository.
@@ -92,6 +92,8 @@ Run these inside `runtime/`:
 Run it from the folder that holds the Agent definition, because every path is read relative to the folder the runtime is started from. From the top of the repository, after a build:
 
 - Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment. At start it asks every MCP server in the Agent definition for its Tools, for up to 30 seconds, so those servers must be running, and each environment variable that a server's `headers` name must be set. It prints the Agent version.
+- The runtime writes one Turn record per turn into its SQLite file (table `turn_records`). The file is `.agentproof/runtime.sqlite` in the folder the runtime is started from, or the file that `--sqlite-file <file>` names; in the container it is `/data/runtime.sqlite`. It holds whole conversations and is git-ignored: never commit it. At each start the runtime deletes Turn records older than 30 days, or than the number of days in the environment variable `TURN_RECORD_DAYS`.
+- The cost of a turn comes from the price list in `runtime/src/prices.ts`, which is kept up to date by hand. For a model that is not on it, the runtime says so at start and reports no cost.
 - Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
 - Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
 

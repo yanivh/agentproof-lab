@@ -225,5 +225,14 @@ __marimo__/
 # agentproof: Run files may hold transcripts with an external team's customer data (ADR-0007)
 runs/
 
+# agentproof: the runtime's SQLite file holds Turn records, which are whole conversations
+# and may hold a team's customer data (Spec C1, decision 11). `.agentproof/` is where the
+# runtime puts it; the other lines cover a file that a setting puts elsewhere.
+.agentproof/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
 # Worktrees that Claude Code makes for subagents
 .claude/worktrees/
