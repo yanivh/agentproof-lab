@@ -9,7 +9,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from agentproof import adapter, run_file
+from agentproof import adapter, contracts, run_file
 
 NOT_RUN_NOTE = "It has no caller_lines, and Simulated callers arrive with C6."
 
@@ -83,6 +83,11 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
         except adapter.TurnFailed as failure:
             result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
             break
+        problems = _problems_of(answer.body)
+        if problems:
+            # A wrong answer is not kept as a turn: the transcript holds only what the contract allows.
+            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {' '.join(problems)}", "error"
+            break
         turns.append(run_file.turn_record(caller_line, answer))
         if "agent_version" in answer.body:
             reported_versions.append(answer.body["agent_version"])
@@ -99,6 +104,15 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
         duration_ms=round((time.perf_counter() - started) * 1000, 1),
         turns=turns,
     )
+
+
+def _problems_of(body):
+    """One sentence per problem of an answer under the Adapter contract, each naming its field."""
+    problems = contracts.problems("adapter", body, part="answer")
+    if not isinstance(body, dict):
+        # There is no field to name, and "the file" is not what an agent sends.
+        return [problem.replace("the file ", "the answer ", 1) for problem in problems]
+    return problems
 
 
 def _not_run(use_case, scenario_set):

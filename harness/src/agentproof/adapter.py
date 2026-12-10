@@ -43,6 +43,8 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
     try:
         with urllib.request.urlopen(request, timeout=time_limit_seconds) as response:
             sent = response.read()
+            if response.status != 200:
+                raise TurnFailed(f"the agent answered with HTTP status {response.status}")
     except urllib.error.HTTPError as error:
         raise TurnFailed(f"the agent answered with HTTP status {error.code}") from error
     except (OSError, ValueError) as error:

@@ -1,0 +1,114 @@
+"""`agentproof run` against a Scripted agent that misbehaves (Spec C1, decision 12; criteria 8 to 12).
+
+Each test runs the command, then reads the exit code, the messages and the Run file.
+"""
+
+import json
+
+from scripted_agent import Step, say
+
+SCENARIO_SET = """\
+name: skeleton
+version: "1"
+languages: [en]
+max_turns: 6
+personas: {}
+use_cases:
+  - id: what-do-i-owe
+    intent: Find out the amount of the last invoice.
+    caller_knows: {}
+    good_outcome:
+      - The agent names the amount.
+    expected_handoff: none
+    language: en
+    caller_lines:
+      - Hello.
+      - What do I owe?
+      - Thank you.
+  - id: opening-hours
+    intent: Find out when the service desk is open.
+    caller_knows: {}
+    good_outcome:
+      - The agent names the opening hours.
+    expected_handoff: none
+    language: en
+    caller_lines:
+      - When are you open?
+"""
+
+ALL_CALLER_LINES = ["Hello.", "What do I owe?", "Thank you.", "When are you open?"]
+
+
+def run_file(folder):
+    """The one Run file in the folder, as its path and its data."""
+    (file,) = folder.glob("*.json")
+    return file, json.loads(file.read_text())
+
+
+def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_and_the_field_named(
+    agentproof, scripted_agent, tmp_path
+):
+    wrong = say("You owe 84.20 euros.", details={"tool_calls": [{"name": "get_invoice", "arguments": "K-1", "result": {}}]})
+    agent = scripted_agent({"What do I owe?": wrong})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    message = "Turn 2: details.tool_calls[0].arguments must be an object, got text."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    assert "Traceback" not in result.stderr
+    # The conversation ends at the wrong answer, and the Run goes on with the next Scenario.
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    file, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
+    # The wrong answer is not part of the transcript: only what passed the Adapter contract is.
+    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    assert went_through["result"] == "partly checked"
+    assert run["stopped_early"] is False
+    assert agentproof("check", file).returncode == 0
+
+
+def test_every_wrong_field_of_an_answer_is_named(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"Hello.": Step({"messages": "Hello!", "details": {"verified": "yes"}})})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    _, run = run_file(tmp_path / "runs")
+    assert run["scenarios"][0]["message"] == (
+        'Turn 1: ended is missing. details.verified must be true or false, got "yes". '
+        "messages must be a list, got text."
+    )
+
+
+def test_an_answer_that_is_not_an_object_is_a_wrong_answer(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"Hello.": Step(["Hello!"])})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    _, run = run_file(tmp_path / "runs")
+    assert run["scenarios"][0]["message"] == "Turn 1: the answer must be an object, got a list."
+    assert agent.caller_lines == ["Hello.", "When are you open?"]
+
+
+def test_an_answer_with_a_status_other_than_200_is_a_failed_turn_even_when_its_body_is_right(
+    agentproof, scripted_agent, tmp_path
+):
+    agent = scripted_agent({"What do I owe?": Step(say("You owe 84.20 euros."), status=201)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["message"]) == ("error", "Turn 2: the agent answered with HTTP status 201.")
+    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    assert went_through["result"] == "partly checked"
