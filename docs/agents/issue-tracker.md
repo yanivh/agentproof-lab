@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and Tickets for this repo are GitHub issues. Use the `gh` command-line tool for all operations. Specs are not issues: they are files in `docs/specs/`.
+Issues for this repo are GitHub issues. Use the `gh` command-line tool for all operations. Specs and Tickets are not issues: Specs are files in `docs/specs/`, and Tickets are files in `docs/tickets/`, one folder per Spec.
 
 ## Conventions
 
