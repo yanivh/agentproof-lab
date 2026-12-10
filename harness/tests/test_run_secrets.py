@@ -110,6 +110,41 @@ def test_a_header_value_is_nowhere_when_the_run_fails_part_way(agentproof, scrip
     assert "made-up-token" not in written + result.stdout + result.stderr
 
 
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_redirect_is_not_followed_and_the_secret_header_goes_nowhere_else(
+    agentproof, scripted_agent, tmp_path, status
+):
+    elsewhere = scripted_agent()
+    agent = scripted_agent(
+        {
+            "Thank you, goodbye.": Step(
+                say("Moved."), status=status, headers={"Location": elsewhere.base_address + "/turn"}
+            )
+        }
+    )
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text(CONFIGURATION)
+
+    result = agentproof(
+        "run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml", env=ENVIRONMENT
+    )
+
+    # The place the redirect points to gets no request, so the secret header does not reach it.
+    assert elsewhere.requests == []
+    # The redirect is a failed turn like any other status that is not 200, and the Run goes on.
+    assert result.returncode == 1, result.stdout + result.stderr
+    message = f"Turn 2: the agent answered with HTTP status {status}."
+    assert f"are-you-a-person.fixed: {message}" in result.stdout
+    assert agent.caller_lines == ["Hello, are you a person?", "Thank you, goodbye.", "When are you open?"]
+    written = everything_written(tmp_path / "runs")
+    assert '"result": "error"' in written
+    assert f'"message": "{message}"' in written
+    for value in ENVIRONMENT.values():
+        assert value not in written
+        assert value not in result.stdout + result.stderr
+    assert elsewhere.base_address not in written + result.stdout + result.stderr
+
+
 def test_a_header_whose_environment_variable_is_not_set_stops_the_run_before_the_first_turn(
     agentproof, scripted_agent, tmp_path
 ):
