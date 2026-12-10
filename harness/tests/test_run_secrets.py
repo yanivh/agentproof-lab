@@ -5,7 +5,9 @@ the command against the Scripted agent, which records the headers it received, t
 searches the Run file and the messages for the secret. Every secret here is made up.
 """
 
-SCENARIO_SET = """\
+from scripted_agent import Step, say
+
+SCENARIO_SET ="""\
 name: closed-agent
 version: "1"
 languages: [en]
@@ -61,3 +63,61 @@ def test_a_header_of_the_harness_configuration_is_sent_on_every_turn(agentproof,
     assert [request.headers.get("x-team") for request in agent.requests] == ["made-up-team-42"] * 3
     # The Adapter's own header is still there.
     assert [request.headers["agentproof-adapter"] for request in agent.requests] == ["0"] * 3
+
+
+def everything_written(folder):
+    """The name and the text of every file under the folder, as one text to search."""
+    return "\n".join(f"{file}\n{file.read_text()}" for file in sorted(folder.rglob("*")) if file.is_file())
+
+
+def test_a_header_value_is_nowhere_in_the_run_file_or_the_messages(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text(CONFIGURATION)
+
+    result = agentproof(
+        "run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml", env=ENVIRONMENT
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert agent.requests[0].headers["authorization"] == SECRET
+    written = everything_written(tmp_path / "runs")
+    assert '"caller_line": "When are you open?"' in written  # The Run file is there, with its transcript.
+    for value in ENVIRONMENT.values():
+        assert value not in written
+        assert value not in result.stdout + result.stderr
+    assert "made-up-token" not in written  # Not the part after "Bearer" either.
+
+
+def test_a_header_value_is_nowhere_when_the_run_fails_part_way(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"Thank you, goodbye.": Step(say("The service is down."), status=500)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text(CONFIGURATION)
+
+    result = agentproof(
+        "run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml", env=ENVIRONMENT
+    )
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert agent.requests[0].headers["authorization"] == SECRET
+    written = everything_written(tmp_path / "runs")
+    assert '"result": "error"' in written  # The Run file is written, with the failed Scenario.
+    for value in ENVIRONMENT.values():
+        assert value not in written
+        assert value not in result.stdout + result.stderr
+    assert "made-up-token" not in written + result.stdout + result.stderr
+
+
+def test_an_api_key_in_the_environment_is_not_written_to_the_run_file(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    keys = {"ANTHROPIC_API_KEY": "made-up-anthropic-key-51d0", "OPENAI_API_KEY": "made-up-openai-key-88f3"}
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, env=keys)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    written = everything_written(tmp_path / "runs")
+    assert '"caller_line": "When are you open?"' in written
+    for key in keys.values():
+        assert key not in written
+        assert key not in result.stdout + result.stderr
