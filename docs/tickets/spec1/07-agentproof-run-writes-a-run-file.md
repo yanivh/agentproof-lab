@@ -6,7 +6,7 @@
 
 **Blocked by:** 01 (The Scenario set, Run file and Harness configuration contracts, and `agentproof check`), 02 (The Adapter and Agent definition contracts).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] `agentproof run` takes the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It checks the Scenario set against the schema first and stops on failure.
 - [ ] Each request goes to `POST <base address>/turn` with `conversation_id`, `text` and the header `Agentproof-Adapter: 0`.
