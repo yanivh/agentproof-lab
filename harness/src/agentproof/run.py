@@ -1,0 +1,117 @@
+"""`agentproof run` in C1: sends the fixed caller lines of a Scenario set to an agent (Spec C1, decision 12).
+
+Nothing is scored yet. A conversation that went through gets the Scenario result
+"partly checked": nothing failed, and no Rule check and no Judge has looked at it.
+It is never "pass", because absent means "not checked".
+"""
+
+import time
+import uuid
+from datetime import datetime, timezone
+
+from agentproof import adapter, run_file
+
+NOT_RUN_NOTE = "It has no caller_lines, and Simulated callers arrive with C6."
+
+_STOP_RULE_WORDS = {
+    "lines_sent": "the last caller line was sent",
+    "agent_ended": "the agent ended the conversation",
+    "error": "an error",
+}
+
+
+def run(scenario_set, base_address, configuration, label, out, say=print):
+    """Run the Scenario set against the agent and write the Run file.
+
+    `label` is the engineer's name for the Agent version, used when the agent
+    reports none. `say` takes each line of the progress. Returns the exit code.
+    """
+    run_id = str(uuid.uuid4())
+    started = datetime.now(timezone.utc)
+    say(f"Run {run_id[:6]}: Scenario set {scenario_set.name}, version {scenario_set.version}, against {base_address}")
+
+    reported_versions = []
+    scenarios = []
+    for use_case in scenario_set.use_cases:
+        if "caller_lines" in use_case:
+            scenario = _fixed_conversation(use_case, base_address, configuration, reported_versions)
+            turns = len(scenario["turns"])
+            line = f"{scenario['id']}: {scenario['result']}, {turns} {'turn' if turns == 1 else 'turns'}"
+            say(f"{line} ({_STOP_RULE_WORDS[scenario['stop_rule']]})")
+            if scenario["message"]:
+                say(f"{scenario['id']}: {scenario['message']}")
+            scenarios.append(scenario)
+        else:
+            say(f"{use_case['id']}: not run. {NOT_RUN_NOTE}")
+            scenarios.extend(_not_run(use_case, scenario_set))
+
+    confirmed = bool(reported_versions)
+    agent_version = reported_versions[0] if confirmed else label or "unknown"
+    record = run_file.run_record(
+        run_id=run_id,
+        started=started,
+        ended=datetime.now(timezone.utc),
+        base_address=base_address,
+        agent_version=agent_version,
+        version_confirmed=confirmed,
+        scenario_set=scenario_set,
+        scenarios=scenarios,
+    )
+    file = run_file.write(out, run_file.file_name(started, agent_version, run_id), record)
+
+    reported = "reported by the agent" if confirmed else "unconfirmed: the agent reported none"
+    say(f"Agent version: {agent_version} ({reported})")
+    say("Nothing is scored yet: Rule checks and the Judge arrive with C6.")
+    say(f"Run file: {file}")
+    return 1 if any(scenario["result"] == "error" for scenario in scenarios) else 0
+
+
+def _fixed_conversation(use_case, base_address, configuration, reported_versions):
+    """Send a Use case's fixed caller lines in order, under a new conversation id."""
+    conversation_id = str(uuid.uuid4())
+    turns = []
+    result, message, stop_rule = "partly checked", None, "lines_sent"
+    started = time.perf_counter()
+    for caller_line in use_case["caller_lines"]:
+        try:
+            answer = adapter.send_turn(
+                base_address,
+                conversation_id,
+                caller_line,
+                time_limit_seconds=configuration.turn_time_limit_seconds,
+            )
+        except adapter.TurnFailed as failure:
+            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
+            break
+        turns.append(run_file.turn_record(caller_line, answer))
+        if "agent_version" in answer.body:
+            reported_versions.append(answer.body["agent_version"])
+        if answer.body["ended"] is not None:
+            stop_rule = "agent_ended"
+            break
+    return run_file.scenario_record(
+        id=f"{use_case['id']}.fixed",
+        use_case=use_case,
+        language=use_case["language"],
+        result=result,
+        message=message,
+        stop_rule=stop_rule,
+        duration_ms=round((time.perf_counter() - started) * 1000, 1),
+        turns=turns,
+    )
+
+
+def _not_run(use_case, scenario_set):
+    """The Scenarios a Use case without fixed caller lines expands into, one per Persona and language."""
+    return [
+        run_file.scenario_record(
+            id=f"{use_case['id']}.{persona}.{language}",
+            use_case=use_case,
+            persona=persona,
+            language=language,
+            result="not run",
+            message=f"Not run. {NOT_RUN_NOTE}",
+        )
+        for persona in scenario_set.personas
+        for language in scenario_set.languages
+    ]

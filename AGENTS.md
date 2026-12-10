@@ -44,6 +44,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 - Keep `docs/vision.md` about the product only. It should change rarely, so it holds no dates, change notes, "decided on" remarks or progress. Git keeps the history, ADRs keep the decisions and their reasons, and `docs/roadmap.md` keeps the status of the work. When an open question is answered, remove it from the Vision and put the answer where it belongs.
 - Put a product question in the open questions of `docs/vision.md`. Put a technical decision that is hard to reverse in a new ADR (`docs/adr/NNNN-short-title.md`), following `docs/templates/adr.md` and naming the Quality goals it serves.
 - Mockups go in `docs/mockups/<name>/`, with a `README.md` that says which questions the mockup answers.
+- **Steps a person follows by hand get a guide.** A guide is a file in `docs/guides/`, named for the task (`add-an-api-key.md`). Whenever a change needs a person to follow steps, such as adding a key, installing a tool, a first-time setup or a check by hand with several steps, write the guide, or update it, in the same PR. A guide says when it is needed and what the reader ends with, gives numbered steps with the exact commands, shows how to check the result, and says what to do when a step fails. Elsewhere (the README, a Ticket, a message to the user) link to the guide and do not repeat its steps. When an agent would otherwise give a person such steps in a chat, it writes them as a guide and points to it.
 
 ## Git
 
@@ -75,6 +76,8 @@ Run these inside `harness/`:
 - Install the package and its test tools: `uv sync`
 - Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
 - Check files against their contracts: `uv run agentproof check <file>...`
+- Run a Scenario set against an agent: `uv run agentproof run <Scenario set> --agent <base address>`, with the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It writes one Run file.
+- The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture.
 
 ### Runtime (`runtime/`, TypeScript on Node.js 24 or newer, one npm package)
 
