@@ -176,6 +176,7 @@ Developer and reviewer, and the developers of later Changes:
 
 - `agentproof check <file>...` checks each file against its schema: a Scenario set, an Agent definition, a Harness configuration or a Run file. It tells the kind from the file, and `--kind` forces it.
 - _2026-12-10: how it tells the kind._ A `.md` file is an Agent definition and a `.json` file is a Run file. A YAML file is a Scenario set when it is in a folder named `scenarios` or has `use_cases` or `personas` at the top level; any other YAML file is a Harness configuration. A file with another ending is a problem of its own, unless `--kind` is given. For every file the command prints the kind it checked it as, so a file checked as the wrong kind is seen and never counts as passed unnoticed.
+- _2026-12-10: the Adapter's examples._ `--kind adapter` checks a file that holds one turn, a request and its answer, against the Adapter schema. The kind is never told from the file, because a `.json` file is a Run file. The schema job of decision 15 uses it on the Adapter's example files, and a team can use it on a turn it recorded from its own agent.
 - It prints one line per problem with the file, the field and the reason, and exits non-zero if any file fails.
 - For an Agent definition it checks the frontmatter and that the body is not empty. It does not contact MCP servers.
 
