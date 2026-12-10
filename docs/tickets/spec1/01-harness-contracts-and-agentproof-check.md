@@ -6,7 +6,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] The three schemas are JSON Schema files (draft 2020-12) in `schemas/`. Each carries version 0 and has at least one valid and one invalid example file next to it.
 - [ ] The Scenario set schema holds the fields of decision 4, with `caller_lines` and the four kinds of `checks`. An `id` and a Persona's name may hold only small letters, digits and hyphens.
