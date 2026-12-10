@@ -1,0 +1,4 @@
+# A Harness configuration that sets nothing. Every default applies:
+# the Simulated caller is anthropic:claude-haiku-5-5 at temperature 0.7,
+# a turn may take 120 seconds, 4 conversations run at the same time,
+# and there is no cost ceiling.

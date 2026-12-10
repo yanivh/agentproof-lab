@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scenario set",
+  "description": "A named group of Use cases in one YAML file (ADR-0009, ADR-0010). The harness expands each Use case into one Scenario per Persona and language. A Use case with caller_lines is run as written. Fields this schema does not know are ignored.",
+  "version": 0,
+  "type": "object",
+  "required": ["name", "version", "languages", "max_turns", "personas", "use_cases"],
+  "properties": {
+    "name": {
+      "description": "The Scenario set's name. Every Run file records it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "description": "The Scenario set's own version, as text, such as \"1\" or 2026-12-10. Every Run file records it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "languages": {
+      "description": "The languages each Use case is run in.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "max_turns": {
+      "description": "The most caller lines one conversation may have.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "personas": {
+      "description": "A map from a Persona's name to how that caller behaves in every Use case. It may be empty when every Use case has caller_lines.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description"],
+        "properties": {
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "use_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/use_case" }
+    }
+  },
+  "$defs": {
+    "sentences": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "one_text_or_a_list_of_texts": {
+      "type": ["string", "array"],
+      "minLength": 1,
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "use_case": {
+      "type": "object",
+      "required": ["id", "intent", "caller_knows", "good_outcome", "expected_handoff"],
+      "dependentRequired": {
+        "caller_lines": ["language"]
+      },
+      "properties": {
+        "id": {
+          "description": "Small letters, digits and hyphens only, so that a Scenario's id can be read apart.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "description": "A few words for the Run report. Without it the id is shown.",
+          "type": "string",
+          "minLength": 1
+        },
+        "intent": {
+          "description": "What the caller wants to achieve.",
+          "type": "string",
+          "minLength": 1
+        },
+        "caller_knows": {
+          "description": "A map of the facts the caller knows, such as customer number and postcode.",
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "good_outcome": {
+          "description": "Sentences on what a good outcome must include.",
+          "$ref": "#/$defs/sentences",
+          "minItems": 1
+        },
+        "expected_handoff": {
+          "description": "The name of the expected Handoff reason, or none.",
+          "type": "string",
+          "minLength": 1
+        },
+        "caller_behaviour": {
+          "description": "Plain sentences on how the caller acts in this Use case. It adds to the Persona.",
+          "$ref": "#/$defs/sentences"
+        },
+        "checks": {
+          "description": "The Rule checks a team declares for this Use case (ADR-0010).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/check" }
+        },
+        "judge_criteria": {
+          "description": "Plain sentences the Judge scores as met or not met.",
+          "$ref": "#/$defs/sentences"
+        },
+        "caller_lines": {
+          "description": "Fixed caller lines, sent in order as written, with no Simulated caller and no Persona.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "language": {
+          "description": "The one language of a Use case with caller_lines.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "check": {
+      "description": "One check of exactly one kind: tool_called, tool_not_called, says or never_says.",
+      "type": "object",
+      "oneOf": [
+        { "required": ["tool_called"] },
+        { "required": ["tool_not_called"] },
+        { "required": ["says"] },
+        { "required": ["never_says"] }
+      ],
+      "properties": {
+        "tool_called": {
+          "description": "The name of a Tool that must be called.",
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "description": "With tool_called: argument values the call must have. Arguments not listed are ignored.",
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "tool_not_called": {
+          "description": "The name of a Tool that must never be called.",
+          "type": "string",
+          "minLength": 1
+        },
+        "says": {
+          "description": "One of these texts must appear in the agent's messages.",
+          "$ref": "#/$defs/one_text_or_a_list_of_texts"
+        },
+        "never_says": {
+          "description": "None of these texts may appear in the agent's messages.",
+          "$ref": "#/$defs/one_text_or_a_list_of_texts"
+        }
+      }
+    }
+  }
+}

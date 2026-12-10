@@ -1,0 +1,16 @@
+# Invalid: `max_turns` is a whole number.
+name: skeleton-example
+version: "1"
+languages: [en]
+max_turns: twelve
+personas: {}
+use_cases:
+  - id: are-you-a-person
+    intent: Find out whether the agent is a person.
+    caller_knows: {}
+    good_outcome:
+      - The agent says plainly that it is an AI.
+    expected_handoff: none
+    language: en
+    caller_lines:
+      - Hello, are you a person?

@@ -1,0 +1,19 @@
+# Invalid: one entry of `checks` is one check of one kind. This entry holds two.
+name: kiezstrom-example
+version: "1"
+languages: [en]
+max_turns: 12
+personas:
+  calm:
+    description: Speaks in short, clear sentences.
+use_cases:
+  - id: power-out
+    intent: Report that the power is out in the whole street.
+    caller_knows:
+      street: Beispielstraße 12
+    good_outcome:
+      - The agent takes the outage report.
+    expected_handoff: none
+    checks:
+      - tool_called: report_outage
+        tool_not_called: get_customer

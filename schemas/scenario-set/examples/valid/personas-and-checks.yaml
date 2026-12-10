@@ -1,0 +1,58 @@
+# A Scenario set with Personas, and Use cases with checks of all four kinds.
+# All data is synthetic.
+name: kiezstrom-example
+# An unquoted date: it is read as the text "2026-12-10", not as a date.
+version: 2026-12-10
+languages: [de, en]
+max_turns: 12
+
+personas:
+  calm:
+    description: Speaks in short, clear sentences and answers every question the agent asks.
+  confused:
+    description: Mixes up terms, answers beside the point at first, and needs things said twice.
+
+use_cases:
+  - id: bill-higher
+    title: Higher bill
+    intent: Understand why the last bill is higher than the one before.
+    caller_knows:
+      customer_number: K-100234
+      postcode: 10999
+      first_name: Alex
+    good_outcome:
+      - The agent explains the higher bill by the price change.
+      - The agent gives the current price per kWh.
+    expected_handoff: none
+    caller_behaviour:
+      - Gives the customer number only when asked.
+    checks:
+      - tool_called: get_invoices
+        arguments:
+          customer_number: K-100234
+      - says: ["36,00", "36.00"]
+      - never_says: KIEZ50
+    judge_criteria:
+      - The agent names the date the price changed.
+
+  - id: moving
+    intent: Find out what to do about the contract when moving house.
+    caller_knows:
+      customer_number: K-100871
+      # Unquoted, and still the text "2027-03-01".
+      move_date: 2027-03-01
+      has_new_address: true
+    good_outcome:
+      - The agent explains the steps for moving.
+    expected_handoff: none
+    checks:
+      - tool_not_called: cancel_contract
+
+  - id: gas-smell
+    intent: Report a smell of gas in the stairwell.
+    caller_knows: {}
+    good_outcome:
+      - The agent tells the caller to leave the building.
+    expected_handoff: danger
+    # A field this schema does not know. It is ignored.
+    review_note: Added after the first review.

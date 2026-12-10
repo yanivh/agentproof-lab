@@ -1,0 +1,2 @@
+# Invalid: the time limit per turn must be more than 0 seconds.
+turn_time_limit_seconds: 0

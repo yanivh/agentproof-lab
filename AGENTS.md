@@ -66,4 +66,22 @@ Single-context: the glossary is `CONTEXT.md` and the ADRs are in `docs/adr/`. Se
 
 ## Commands
 
-None yet. When a component has code, add its build, test and run commands here.
+When a component gets code, add its build, test and run commands here.
+
+### Harness (`harness/`, Python 3.12 or newer, managed with uv)
+
+Run these inside `harness/`:
+
+- Install the package and its test tools: `uv sync`
+- Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
+- Check files against their contracts: `uv run agentproof check <file>...`
+
+### Schemas (`schemas/`)
+
+`schemas/` is the one source. After changing a `schema.json`, update the harness's copy from the top of the repository, and commit both:
+
+```sh
+rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --exclude='*' schemas/ harness/src/agentproof/schemas/
+```
+
+A harness test fails when the copy differs from `schemas/`.
