@@ -106,6 +106,7 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
                 base_address,
                 conversation_id,
                 caller_line,
+                headers=configuration.headers,
                 time_limit_seconds=configuration.turn_time_limit_seconds,
             )
         except adapter.TurnFailed as failure:
