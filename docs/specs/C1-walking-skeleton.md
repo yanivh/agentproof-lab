@@ -173,6 +173,7 @@ Developer and reviewer, and the developers of later Changes:
 ### 13. `agentproof check`
 
 - `agentproof check <file>...` checks each file against its schema: a Scenario set, an Agent definition, a Harness configuration or a Run file. It tells the kind from the file, and `--kind` forces it.
+- _2026-12-10: how it tells the kind._ A `.md` file is an Agent definition and a `.json` file is a Run file. A YAML file is a Scenario set when it is in a folder named `scenarios` or has `use_cases` or `personas` at the top level; any other YAML file is a Harness configuration. A file with another ending is a problem of its own, unless `--kind` is given. For every file the command prints the kind it checked it as, so a file checked as the wrong kind is seen and never counts as passed unnoticed.
 - It prints one line per problem with the file, the field and the reason, and exits non-zero if any file fails.
 - For an Agent definition it checks the frontmatter and that the body is not empty. It does not contact MCP servers.
 
@@ -190,7 +191,7 @@ Developer and reviewer, and the developers of later Changes:
 
 ### 16. Docker Compose and keys
 
-- One Compose file starts the runtime, reachable at `http://localhost:8000`. The Agent definition it loads is set in `.env`. Until C11 the default is a small Skeleton agent's Agent definition with no Skills and no Tools, kept with the runtime's examples.
+- One Compose file starts the runtime, reachable at `http://localhost:8000`. The Agent definition it loads is set in `.env`. Until C11 the default is a small Skeleton agent's Agent definition with no Skills and no Tools, kept with the runtime's examples. _2026-12-10: it is kept in `examples/agents/` at the top of the repository (decision 18)._
 - Every service is reachable from the engineer's own computer only, not from the network. `/turn` has no login, so the runtime must not be opened to others as it is.
 - Compose gives the runtime one folder to read, by default the repository's folder, and starts the runtime in it. An Agent definition and its documents anywhere inside that folder work. Another folder is set in `.env`.
 - The settings in `.env` are named: `AGENT_DEFINITION` (the path of the Agent definition), `AGENTPROOF_FOLDER` (the folder the runtime may read) and `TURN_RECORD_DAYS` (how long Turn records are kept).
@@ -203,6 +204,18 @@ Developer and reviewer, and the developers of later Changes:
 - **Runtime** (new): Agent definition loader; Agent version hash; turn logic; LLM access; conversation store; Turn record store; the `/turn` endpoint; MCP Tool listing.
 - **Harness** (new): the `agentproof` command with `run` and `check`; configuration loader; Adapter client; Scenario set reader; Run file writer.
 - **Project**: GitHub Actions; Compose file; `.env.example`; the Skeleton agent's Agent definition; minimal edits to the Kiezstrom Agent definition.
+
+### 18. Folder layout
+
+_Added 2026-12-10, before the first Ticket, so that every Ticket uses the same paths._
+
+- A folder is created by the Ticket that puts the first file in it. No empty folders are added ahead of time.
+- `schemas/` holds one folder per contract: `adapter/`, `agent-definition/`, `scenario-set/`, `run-file/` and `harness-configuration/`. Each holds its schema as `schema.json` and its example files in `examples/valid/` and `examples/invalid/`.
+- `harness/` is one Python package named `agentproof`, managed with uv and tested with pytest. It needs Python 3.12 or newer. Its code is in `harness/src/agentproof/`, its tests in `harness/tests/`. Its copy of the schema files is in `harness/src/agentproof/schemas/`.
+- `runtime/` is one npm package, tested with vitest. Its code is in `runtime/src/`, its tests in `runtime/tests/`. Its copy of the schema files is in `runtime/schemas/`.
+- Both copies of the schema files are kept in git. The check in CI (decision 1) compares them with `schemas/`.
+- `examples/`, at the top of the repository, holds the Skeleton agent's Agent definition in `examples/agents/` and the example Scenario set in `examples/scenarios/`. This is the one `examples/` folder that decision 15 names. The example files of a schema are not part of it.
+- The Compose file is `compose.yaml` and the workflows are in `.github/workflows/`, both at the top of the repository, next to `.env.example`.
 
 ## Acceptance criteria
 
@@ -270,7 +283,7 @@ Checked by hand with real LLMs, once before C1 is called done: criteria 1 and 6.
 
 - **ADRs checked.** One contradiction was found in the blind-spot pass and closed: ADR-0004 said the header is `1`, and this Spec sends `0` until the release.
   - ADR-0004, ADR-0005 and ADR-0009 were amended on 2026-12-10 with what this Spec adds: the header value `0` until the release, the Base address, `filtered_sources`, the meaning of an empty list, `lookup_tool`, headers that name environment variables, what `languages` does, and `caller_lines`. ADR-0011 records the Fixed prompt text.
-- **Docs to update in the PR that builds C1:** `docs/roadmap.md` (Status of C1), `AGENTS.md` (the stage, and the build, test and run commands), `README.md` (status line; the schemas table names five schemas).
+- **Docs to update in the PR that builds C1:** `docs/roadmap.md` (Status of C1), `AGENTS.md` (the stage, and the build, test and run commands), `README.md` (status line; the schemas table names five schemas; the folder table names `examples/`).
 - **Builds on this:** C3 fills `tool_calls`, `handoff_reason` and `verified`. C4 fills `sources` and `filtered_sources`. C6 fills checks, Judge scores and cost in the Run file. C9 reuses the Adapter client. C10 answers the same contract from another stack.
 - **Risk:** the schemas are written before the Changes that fill them. A later Spec may still find a missing field. Version 0 allows the change; it must be made in the schema first, in the PR that needs it.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C1):
