@@ -137,6 +137,25 @@ def test_text_that_is_not_yaml_is_a_problem_with_its_line(agentproof, tmp_path):
     assert result.stdout.startswith("set.yaml: Scenario set, 1 problem\nset.yaml: is not valid YAML: line 2,")
 
 
+def test_a_key_written_twice_is_a_problem_with_its_line_because_the_runtime_refuses_it_too(agentproof, tmp_path):
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET.replace("    language: en\n", "    language: en\n    language: de\n"))
+
+    result = agentproof("check", "--kind", "scenario-set", "set.yaml")
+
+    assert result.returncode == 1
+    assert problem_lines(result) == [
+        'set.yaml: is not valid YAML: line 14, column 5: the key "language" is written twice.'
+    ]
+
+
+def test_the_same_key_in_two_maps_is_not_written_twice(agentproof, tmp_path):
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET + "    caller_knows_too: {name: a, id: b}\n")
+
+    result = agentproof("check", "set.yaml")
+
+    assert result.stdout == "set.yaml: Scenario set, valid\n"
+
+
 def test_a_file_that_does_not_exist_is_a_problem(agentproof):
     result = agentproof("check", "missing.yaml")
 
