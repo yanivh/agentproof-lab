@@ -65,6 +65,10 @@ INVALID_EXAMPLES = {
         "tools[0].headers.Authorization must be an object, got text."
     ),
     "agent-definition/examples/invalid/empty-body.md": "the body must not be empty. It is the agent's prompt.",
+    # The runtime's YAML reader refuses a key that is written twice, so the harness must too (criterion 20).
+    "agent-definition/examples/invalid/key-written-twice.md": (
+        'the frontmatter is not valid YAML: line 5, column 1: the key "model" is written twice.'
+    ),
 }
 
 
