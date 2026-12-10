@@ -5,6 +5,8 @@ the command against the Scripted agent, which records the headers it received, t
 searches the Run file and the messages for the secret. Every secret here is made up.
 """
 
+import pytest
+
 from scripted_agent import Step, say
 
 SCENARIO_SET ="""\
@@ -174,6 +176,56 @@ def test_a_header_name_that_cannot_be_sent_is_refused_before_the_first_turn(agen
     assert result.returncode == 2
     assert result.stderr.splitlines() == ["agentproof.yaml: headers.X Team is not a name a header can have."]
     assert agent.requests == []
+    assert not (tmp_path / "runs").exists()
+
+
+POINTER_TO_THE_HEADERS = (
+    "Send a secret as a header instead: name the header under `headers` in the Harness configuration "
+    "(--config), with the environment variable that holds its value."
+)
+
+
+@pytest.mark.parametrize(
+    "secret_part, first_line",
+    [
+        ("//engineer:made-up-password-9d2@", "The Base address holds a user name or a password, and it must not."),
+        ("//made-up-user-9d2@", "The Base address holds a user name or a password, and it must not."),
+        ("?api_key=made-up-password-9d2", "The Base address holds a query part (after `?`), and it must not."),
+        ("/api?made-up-password-9d2", "The Base address holds a query part (after `?`), and it must not."),
+        ("#made-up-password-9d2", "The Base address holds a fragment (after `#`), and it must not."),
+    ],
+)
+def test_a_base_address_that_carries_a_secret_is_refused_and_nothing_of_it_is_written(
+    agentproof, scripted_agent, tmp_path, secret_part, first_line
+):
+    agent = scripted_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    if secret_part.startswith("//"):
+        base_address = agent.base_address.replace("//", secret_part)
+    else:
+        base_address = agent.base_address + secret_part
+
+    result = agentproof("run", "set.yaml", "--agent", base_address)
+
+    assert result.returncode == 2
+    assert result.stderr.splitlines() == [first_line, POINTER_TO_THE_HEADERS]
+    assert result.stdout == ""
+    assert agent.requests == []
+    # No Run file, so nothing of the address is in one (criterion 18).
+    assert not (tmp_path / "runs").exists()
+
+
+@pytest.mark.parametrize("base_address", ["engineer:made-up-password-9d2@localhost:8000", "localhost:8000", "http://"])
+def test_a_base_address_that_is_no_web_address_is_refused_without_being_repeated(agentproof, tmp_path, base_address):
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", base_address)
+
+    assert result.returncode == 2
+    assert result.stderr.splitlines() == [
+        "The Base address must start with http:// or https:// and name a host, such as http://localhost:8000.",
+    ]
+    assert result.stdout == ""
     assert not (tmp_path / "runs").exists()
 
 

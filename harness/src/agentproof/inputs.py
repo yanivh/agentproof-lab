@@ -7,6 +7,7 @@ Each is checked against its contract before anything is read from it
 import hashlib
 import os
 import re
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,6 +29,39 @@ def _read(file, kind):
         raise InvalidInput(checked.lines())
     content = Path(file).read_bytes()
     return content, plain_yaml.read(content.decode("utf-8"))
+
+
+def read_base_address(given):
+    """The agent's Base address as given on the command line, without a slash at its end.
+
+    A Base address never holds a secret (Spec C1, decision 2), because it is printed
+    and written to the Run file. One with a user name, a password, a query part or a
+    fragment is refused. The lines never repeat the address.
+    """
+    try:
+        parts = urllib.parse.urlsplit(given)
+        named_host = parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:
+        named_host = False
+    if not named_host:
+        raise InvalidInput(
+            ["The Base address must start with http:// or https:// and name a host, such as http://localhost:8000."]
+        )
+    if "@" in parts.netloc:
+        found = "a user name or a password"
+    elif "?" in given:
+        found = "a query part (after `?`)"
+    elif "#" in given:
+        found = "a fragment (after `#`)"
+    else:
+        return given.rstrip("/")
+    raise InvalidInput(
+        [
+            f"The Base address holds {found}, and it must not.",
+            "Send a secret as a header instead: name the header under `headers` in the Harness configuration "
+            "(--config), with the environment variable that holds its value.",
+        ]
+    )
 
 
 @dataclass(frozen=True)
