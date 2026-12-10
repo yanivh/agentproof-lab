@@ -224,3 +224,6 @@ __marimo__/
 
 # agentproof: Run files may hold transcripts with an external team's customer data (ADR-0007)
 runs/
+
+# Worktrees that Claude Code makes for subagents
+.claude/worktrees/
