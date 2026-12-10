@@ -6,7 +6,7 @@
 
 **Blocked by:** 07 (`agentproof run` sends fixed caller lines and writes a Run file).
 
-**Status:** ready-for-agent
+**Status:** in progress
 
 - [ ] A header named in the Harness configuration is sent to the agent on every turn, with its value read from the environment variable it names.
 - [ ] The header's value appears nowhere in the Run file (criterion 13). No API key is written to a Run file either.
