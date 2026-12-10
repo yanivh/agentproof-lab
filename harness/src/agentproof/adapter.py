@@ -17,6 +17,10 @@ class TurnFailed(Exception):
     """The agent gave no answer that can be read. The message says why, without a full stop."""
 
 
+class AgentUnreachable(TurnFailed):
+    """Nothing answers at the Base address. The message is the cause, without a full stop."""
+
+
 @dataclass(frozen=True)
 class Answer:
     """What came back for one turn."""
@@ -51,8 +55,11 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
         cause = getattr(error, "reason", None) or error
         if isinstance(cause, TimeoutError):
             raise TurnFailed(f"the agent did not answer within {time_limit_seconds:g} seconds") from error
-        # No agent at the address, or an address that is none.
-        raise TurnFailed(str(cause)) from error
+        why = getattr(cause, "strerror", None) or str(cause)
+        if isinstance(error, (urllib.error.URLError, ValueError)):
+            # The caller line was never handed over: no agent at the address, or an address that is none.
+            raise AgentUnreachable(why) from error
+        raise TurnFailed(why) from error
     round_trip_ms = round((time.perf_counter() - started) * 1000, 1)
     try:
         body = json.loads(sent)

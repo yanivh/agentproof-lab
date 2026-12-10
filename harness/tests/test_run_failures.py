@@ -4,6 +4,7 @@ Each test runs the command, then reads the exit code, the messages and the Run f
 """
 
 import json
+import socket
 
 from scripted_agent import Step, say
 
@@ -89,6 +90,27 @@ def test_a_late_answer_ends_its_scenario_in_error_and_the_turn_is_not_sent_again
     assert 300 <= late["duration_ms"] < 1400
     assert went_through["result"] == "partly checked"
     assert agentproof("check", file).returncode == 0
+
+
+def an_address_with_no_agent():
+    """A Base address on this computer at which nothing answers."""
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        return f"http://127.0.0.1:{taken.getsockname()[1]}"
+
+
+def test_with_no_agent_at_the_address_the_run_stops_at_once_and_writes_no_transcript(agentproof, tmp_path):
+    base_address = an_address_with_no_agent()
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", base_address)
+
+    assert result.returncode == 1
+    assert result.stderr == f"Cannot reach the agent at {base_address}: Connection refused. Is it running?\n"
+    # It stops at the first turn: no Scenario is reported, and no Run file is written.
+    assert "fixed" not in result.stdout
+    assert "Run file" not in result.stdout
+    assert not (tmp_path / "runs").exists()
 
 
 def test_every_wrong_field_of_an_answer_is_named(agentproof, scripted_agent, tmp_path):

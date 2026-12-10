@@ -5,6 +5,7 @@ Nothing is scored yet. A conversation that went through gets the Scenario result
 It is never "pass", because absent means "not checked".
 """
 
+import sys
 import time
 import uuid
 from datetime import datetime, timezone
@@ -32,9 +33,18 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
 
     reported_versions = []
     scenarios = []
+    first_of_run = True
     for use_case in scenario_set.use_cases:
         if "caller_lines" in use_case:
-            scenario = _fixed_conversation(use_case, base_address, configuration, reported_versions)
+            try:
+                scenario = _fixed_conversation(
+                    use_case, base_address, configuration, reported_versions, first_of_run=first_of_run
+                )
+            except adapter.AgentUnreachable as cause:
+                # Nothing was sent, so there is no transcript and no Run file to write.
+                print(f"Cannot reach the agent at {base_address}: {cause}. Is it running?", file=sys.stderr)
+                return 1
+            first_of_run = False
             turns = len(scenario["turns"])
             line = f"{scenario['id']}: {scenario['result']}, {turns} {'turn' if turns == 1 else 'turns'}"
             say(f"{line} ({_STOP_RULE_WORDS[scenario['stop_rule']]})")
@@ -66,8 +76,12 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
     return 1 if any(scenario["result"] == "error" for scenario in scenarios) else 0
 
 
-def _fixed_conversation(use_case, base_address, configuration, reported_versions):
-    """Send a Use case's fixed caller lines in order, under a new conversation id."""
+def _fixed_conversation(use_case, base_address, configuration, reported_versions, first_of_run=False):
+    """Send a Use case's fixed caller lines in order, under a new conversation id.
+
+    In the first conversation of the Run, `adapter.AgentUnreachable` is passed on
+    when the first turn finds no agent, because no later turn would find one either.
+    """
     conversation_id = str(uuid.uuid4())
     turns = []
     result, message, stop_rule = "partly checked", None, "lines_sent"
@@ -81,6 +95,8 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
                 time_limit_seconds=configuration.turn_time_limit_seconds,
             )
         except adapter.TurnFailed as failure:
+            if isinstance(failure, adapter.AgentUnreachable) and first_of_run and not turns:
+                raise
             result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
             break
         problems = _problems_of(answer.body)
