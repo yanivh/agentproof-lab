@@ -32,7 +32,7 @@ This file is the record of what is built and what is planned. Before proposing a
 A new Change must not repeat something listed as built. If it builds on a known gap, name the gap.
 
 **Keep it current.** Every PR that writes a Spec for a Change or finishes one updates this file in the same PR: the Change's **Status**, and "Already built" when something new is built or a gap is closed.
-Status values: *Planned* · *Spec written (#NN)* · *In progress* · *Done*.
+Status values: *Planned* · *Spec written (link)* · *In progress* · *Done*.
 
 ## Already built *(Adopt mode)*
 
@@ -68,7 +68,7 @@ Every functionality of MVP <N> in Part 2 of `docs/vision.md` belongs to exactly 
 
 ### <X>1 · <name> (Large)
 
-**Status:** <Planned | Spec written (#NN) | In progress (<date>: what is built so far, with PR numbers) | Done (<date>; PR #NN)>
+**Status:** <Planned | Spec written (link to the Spec in `docs/specs/`) | In progress (<date>: what is built so far, with PR numbers) | Done (<date>; PR #NN)>
 
 **Problem.** <What is wrong or missing today, and for whom. Two or three sentences.>
 

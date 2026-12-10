@@ -287,7 +287,7 @@ A document in `docs/specs/` that says what a Change must do and how it is checke
 _Avoid_: PRD, requirements, design doc
 
 **Ticket**:
-One slice of a Spec that can be built and checked on its own, as a GitHub issue.
+One slice of a Spec that can be built and checked on its own. It is a file in `docs/tickets/`, in the folder of its Spec, and names the Tickets that block it. Its Status line says whether it is ready, in progress or done.
 _Avoid_: Task, story, card
 
 **Walking skeleton**:

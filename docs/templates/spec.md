@@ -5,7 +5,7 @@ How to use this template:
 - `to-spec` writes the Spec in this shape, as a file in `docs/specs/`, at the Specify stage (method page "Specify"). Write in plain words; fill in or delete every `<...>` placeholder.
 - Once the Change is built, keep the Spec true: add dated lines in italics and strike through gaps that are closed. Do not delete the old text.
 
-- **Status:** <Spec written, <date> | In progress, <date> (Tickets #NN to #NN) | Built, <date> (Tickets #NN to #NN)>. Change <ID> of MVP <N> in `docs/roadmap.md` (<Large>, step <n>, <dependencies, or "no dependencies">; <Changes that build on it>).
+- **Status:** <Spec written, <date> | In progress, <date> (Tickets in `docs/tickets/spec<n>/`) | Built, <date> (Tickets in `docs/tickets/spec<n>/`)>. Change <ID> of MVP <N> in `docs/roadmap.md` (<Large>, step <n>, <dependencies, or "no dependencies">; <Changes that build on it>).
 - **Component:** <Component(s) of the Vision document> · **Functionality IDs:** <ID>-<n> (from `docs/vision.md`, Part 1)
 - **Changes the built parts:** <the Specs of built parts it changes, for example S4 (Network Model). Delete if none.>
 - **Decisions it follows:** ADR-<NNNN> (<topic>), ADR-<NNNN> (<topic>).

@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers (AI models that play the customer) through one Adapter, the documented connection to the agent, and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`. The next step is to build C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Ticket asks for it.
+**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. The next step is to build C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Ticket asks for it.
 
 ## Read before changing anything
 
@@ -17,6 +17,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 | `docs/roadmap.md` | The Changes of each MVP, what each depends on, their status and the open decisions. Update a Change's status in the PR that writes its Spec or finishes it. |
 | `docs/adr/` | Decisions that bind all work. Code that contradicts an ADR is wrong. To change course, write a new ADR that replaces (supersedes) the old one. |
 | `docs/specs/` | One Spec per Change: what it must do, its numbered Implementation Decisions and its acceptance criteria. Code that contradicts its Spec is wrong; change the Spec first, with a dated line. |
+| `docs/tickets/` | The Tickets, one file each, in one folder per Spec (`spec1/` for Spec C1). A Ticket names its Spec, the Implementation Decisions and acceptance criteria it covers, and the Tickets that block it. Its Status line is `ready-for-agent`, `ready-for-human` (the Ticket is mostly checks that only a person can make), `in progress` or `done`. Take a Ticket only when the Status of every Ticket in its "Blocked by" is `done`. The PR that finishes a Ticket ticks its boxes and sets its Status to `done`. An agent never ticks a box that starts with "By hand": a person does. |
 | `docs/templates/` | Templates for ADRs, Specs, the roadmap, coding standards and PR descriptions |
 
 ## Rules that come from the ADRs
@@ -53,11 +54,11 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 
 ### Issue tracker
 
-Issues and Tickets live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`. Specs are files in `docs/specs/`, one per Change, named `C<n>-<short-title>.md`.
+Issues, such as bugs and questions, live in GitHub Issues on `yanivh/agentproof-lab`, used through the `gh` CLI. See `docs/agents/issue-tracker.md`. Specs and Tickets are not issues. Specs are files in `docs/specs/`, one per Change, named `C<n>-<short-title>.md`. Tickets are files in `docs/tickets/spec<n>/`, one per Ticket, named `<NN>-<short-title>.md` and numbered in dependency order.
 
 ### Specs and Tickets
 
-`to-spec` writes the Spec as a file in `docs/specs/`, in the shape of `docs/templates/spec.md`, not the skill's own template, and does not publish it as an issue. `to-tickets` names the Spec's numbered Implementation Decisions in each Ticket and applies the `ready-for-agent` label.
+`to-spec` writes the Spec as a file in `docs/specs/`, in the shape of `docs/templates/spec.md`, not the skill's own template, and does not publish it as an issue. `to-tickets` writes each Ticket as a file in `docs/tickets/spec<n>/` and does not publish it as an issue. Each Ticket names the Spec's numbered Implementation Decisions and acceptance criteria it covers, lists the Tickets that block it by number and title (a Ticket of another Spec as "Spec C1, Ticket 07 (title)"), and carries the Status `ready-for-agent`, or `ready-for-human` when it is mostly checks by hand.
 
 ### Domain docs
 
