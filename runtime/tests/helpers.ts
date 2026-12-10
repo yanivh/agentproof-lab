@@ -4,6 +4,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { APICallError, type LanguageModel } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { onTestFinished } from "vitest";
@@ -131,6 +132,28 @@ export const overloaded = () => providerFailure(529, "Overloaded");
 /** The provider refuses the call for good, as with a wrong API key. */
 export const refused = () => providerFailure(401, "Invalid API key");
 
+/**
+ * Read every Turn record from a runtime's SQLite file, oldest first, as someone would who
+ * opens the file with any SQLite tool. The columns that hold JSON are parsed.
+ */
+export function turnRecords(sqliteFile: string): Record<string, unknown>[] {
+  const database = new DatabaseSync(sqliteFile, { readOnly: true });
+  try {
+    return database
+      .prepare("SELECT * FROM turn_records ORDER BY id")
+      .all()
+      .map((row) => {
+        const record: Record<string, unknown> = { ...row };
+        for (const column of ["agent_lines", "timings", "tool_calls", "sources", "filtered_sources"]) {
+          if (typeof record[column] === "string") record[column] = JSON.parse(record[column]);
+        }
+        return record;
+      });
+  } finally {
+    database.close();
+  }
+}
+
 export type Started = Omit<Runtime, "turn"> & {
   /** The turn logic itself, which hands out an answer piece by piece. */
   turnLogic: Runtime["turn"];
@@ -177,6 +200,7 @@ export async function start(
     agent: runtime.agent,
     agentVersion: runtime.agentVersion,
     tools: runtime.tools,
+    sqliteFile: runtime.sqliteFile,
     close: runtime.close,
     turnLogic: runtime.turn,
     printed,

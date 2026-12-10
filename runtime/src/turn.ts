@@ -6,6 +6,7 @@ import type { LanguageModel } from "ai";
 import type { Conversations } from "./conversations.ts";
 import { passingFailure, streamAnswer, type Usage } from "./llm.ts";
 import { costOf, type Price } from "./prices.ts";
+import type { TurnRecord } from "./turn-records.ts";
 
 /** What a turn came to, known once its last piece has been handed out. */
 export type TurnOutcome = {
@@ -51,6 +52,12 @@ export function turnLogic(the: {
   modelId: string;
   /** What the model costs. Absent when its price is not known. */
   price?: Price;
+  /** The Agent version that answers. Every Turn record names it. */
+  agentVersion: string;
+  /** Stores the Turn record of a turn that was answered. */
+  record: (record: TurnRecord) => void;
+  /** The clock, in milliseconds since 1970. */
+  now: () => number;
   /** The full prompt: Fixed prompt text, Skills' guidance, body of the Agent definition. */
   prompt: string;
   conversations: Conversations;
@@ -126,6 +133,20 @@ export function turnLogic(the: {
         // The whole turn, with the wait behind an earlier turn of the same conversation.
         timings: { total_ms: Math.round(performance.now() - startedAt) },
       };
+      // Stored before the turn is added, so a turn that could not be stored is a failed turn.
+      the.record({
+        conversationId,
+        turnNumber: conversation.history.length / 2 + 1,
+        time: the.now(),
+        callerLine,
+        agentLines: outcome.messages,
+        ended: outcome.ended,
+        model: outcome.model,
+        agentVersion: the.agentVersion,
+        timings: outcome.timings,
+        ...usage,
+        ...(cost === undefined ? {} : { cost }),
+      });
       // Only a whole turn is added: a failed turn leaves the conversation as it was.
       conversation.history.push({ role: "user", content: callerLine }, { role: "assistant", content: text });
       return outcome;

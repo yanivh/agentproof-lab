@@ -3,6 +3,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
 import { loadAgentDefinition, type Agent } from "./agent-definition.ts";
 import { agentVersion, readDocuments, RUNTIME_VERSION } from "./agent-version.ts";
 import { problems } from "./contracts.ts";
@@ -11,6 +12,7 @@ import type { LlmAccess } from "./llm.ts";
 import { listTools, ToolsNotListed, type OfferedTools } from "./mcp.ts";
 import { PRICES, type PriceList } from "./prices.ts";
 import { buildPrompt, skillNotices } from "./prompt.ts";
+import { TurnRecords } from "./turn-records.ts";
 import { ConversationEnded, LlmUnavailable, turnLogic, type TurnLogic, type TurnOutcome } from "./turn.ts";
 
 export type RuntimeOptions = {
@@ -40,6 +42,13 @@ export type RuntimeOptions = {
   now?: () => number;
   /** What each model costs. The default is the price list that ships with the runtime. */
   prices?: PriceList;
+  /**
+   * The runtime's SQLite file, which holds the Turn records. A path that is not absolute is
+   * read relative to `folder`. The default is `.agentproof/runtime.sqlite`.
+   */
+  sqliteFile?: string;
+  /** At each start, Turn records older than this many days are deleted. The default is 30. */
+  turnRecordDays?: number;
 };
 
 export type Runtime = {
@@ -51,6 +60,8 @@ export type Runtime = {
   agentVersion: string;
   /** The Tools each MCP server offered at start. They are not offered to the LLM before C3. */
   tools: OfferedTools[];
+  /** The full path of the SQLite file that holds the Turn records. */
+  sqliteFile: string;
   /** The turn logic that `POST /turn` uses. Voice will read its pieces as they come. */
   turn: TurnLogic;
   close: () => Promise<void>;
@@ -65,6 +76,13 @@ const LLM_TIME_LIMIT_MS = 30_000;
 /** An MCP server is tried for up to 30 seconds (decision 7), once a second. */
 const MCP_TIME_LIMIT_MS = 30_000;
 const MCP_RETRY_DELAY_MS = 1000;
+/**
+ * Where the SQLite file is unless a setting says otherwise, relative to the folder the
+ * runtime is started from. `.gitignore` names this folder: the file is never kept in git.
+ */
+export const SQLITE_FILE = ".agentproof/runtime.sqlite";
+/** Turn records are kept this many days unless a setting says otherwise (decision 11). */
+export const TURN_RECORD_DAYS = 30;
 /** No caller line is this long. A longer request is not read to its end. */
 const LONGEST_REQUEST_BYTES = 1_000_000;
 
@@ -123,14 +141,28 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
     );
   }
 
+  const now = options.now ?? Date.now;
+  const sqliteFile = resolve(options.folder, options.sqliteFile ?? SQLITE_FILE);
+  let turnRecords: TurnRecords;
+  try {
+    turnRecords = new TurnRecords(sqliteFile);
+    // Turn records may hold customers' data, so they are not kept for ever (decision 11).
+    turnRecords.deleteOlderThan(now() - (options.turnRecordDays ?? TURN_RECORD_DAYS) * 24 * 60 * 60 * 1000);
+  } catch (error) {
+    throw new CannotStart(`The SQLite file ${sqliteFile} cannot be opened: ${(error as Error).message}`);
+  }
+
   const turn = turnLogic({
     model,
     modelId: definition.model,
     price,
     prompt: buildPrompt(agent),
-    conversations: new Conversations(options.now ?? Date.now),
+    conversations: new Conversations(now),
     retryDelaysMs: options.retryDelaysMs ?? RETRY_DELAYS_MS,
     llmTimeLimitMs: options.llmTimeLimitMs ?? LLM_TIME_LIMIT_MS,
+    agentVersion: version,
+    record: (record) => turnRecords.write(record),
+    now,
   });
 
   const server = createServer((request, response) => {
@@ -140,25 +172,36 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
     );
   });
   const host = options.host ?? "127.0.0.1";
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(options.port, host, resolve);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(options.port, host, resolve);
+    });
+  } catch (error) {
+    turnRecords.close();
+    throw error;
+  }
   const { port } = server.address() as AddressInfo;
   const address = `http://${host.includes(":") ? `[${host}]` : host}:${port}`;
   options.print(`The agent ${definition.name} answers POST ${address}/turn`);
 
+  let closed: Promise<void> | undefined;
   return {
     address,
     agent,
     agentVersion: version,
     tools,
+    sqliteFile,
     turn,
+    // Closing twice is the same as closing once.
     close: () =>
-      new Promise((resolve) => {
-        server.close(() => resolve());
+      (closed ??= new Promise((resolve) => {
+        server.close(() => {
+          turnRecords.close();
+          resolve();
+        });
         server.closeAllConnections();
-      }),
+      })),
   };
 }
 
