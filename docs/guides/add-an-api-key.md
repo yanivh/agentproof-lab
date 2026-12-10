@@ -61,7 +61,7 @@ The first command prints `1`. The second prints nothing, because `.env` is git-i
 
 ## How the key is used
 
-You do not need to load the key into your shell. `docker compose up` reads `.env` by itself and hands the key to the Agent runtime.
+You do not need to load the key into your shell. `docker compose up` reads `.env` by itself and hands the key to the Agent runtime. To try it, follow [Make the first real Run](first-real-run.md).
 
 ## If something goes wrong
 
