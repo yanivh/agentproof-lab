@@ -77,7 +77,7 @@ Run these inside `harness/`:
 - Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
 - Check files against their contracts: `uv run agentproof check <file>...`. The kind is told from the file, and `--kind` forces it. One turn through the Adapter, a request and its answer in a JSON file, is checked only with `--kind adapter`.
 - Run a Scenario set against an agent: `uv run agentproof run <Scenario set> --agent <base address>`, with the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It writes one Run file.
-- The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture.
+- The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture. A `Step` of its script can make an answer wrong, late, slow byte by byte, or broken HTTP. A test reads the one Run file of a folder with `run_file` from `harness/tests/conftest.py`.
 
 ### Runtime (`runtime/`, TypeScript on Node.js 24 or newer, one npm package)
 
@@ -93,6 +93,8 @@ Run it from the folder that holds the Agent definition, because every path is re
 
 - Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment. At start it asks every MCP server in the Agent definition for its Tools, for up to 30 seconds, so those servers must be running, and each environment variable that a server's `headers` name must be set. It prints the Agent version.
 - The runtime writes one Turn record per turn into its SQLite file (table `turn_records`). The file is `.agentproof/runtime.sqlite` in the folder the runtime is started from, or the file that `--sqlite-file <file>` names; in the container it is `/data/runtime.sqlite`. It holds whole conversations and is git-ignored: never commit it. At each start the runtime deletes Turn records older than 30 days, or than the number of days in the environment variable `TURN_RECORD_DAYS`.
+- An LLM call may take 25 seconds and is tried up to 4 times, so a turn waits for the LLM for 103.5 seconds at most before `POST /turn` answers with status 503. That must stay under the 120 seconds the harness waits for a turn by default. The numbers are the constants `RETRY_DELAYS_MS` and `LLM_TIME_LIMIT_MS` in `runtime/src/runtime.ts`, and a test fails when they add up to more.
+- An MCP server's address in an Agent definition never holds a secret: one with a user name, a password, a query part or a fragment is refused by the schema, on both sides, and is not printed.
 - The cost of a turn comes from the price list in `runtime/src/prices.ts`, which is kept up to date by hand. For a model that is not on it, the runtime says so at start and reports no cost.
 - Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
 - Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
