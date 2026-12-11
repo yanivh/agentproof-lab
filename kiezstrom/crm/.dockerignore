@@ -1,0 +1,4 @@
+# The program that `go build .` writes here, built for this computer and not for the container.
+crm
+# The container is built without the tests.
+*_test.go

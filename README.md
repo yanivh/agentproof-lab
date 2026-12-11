@@ -10,7 +10,7 @@ It is meant to be an open-source tool under the Apache 2.0 licence, which lets a
 
 **Kiezstrom** is a fictional Berlin electricity and gas supplier. It has synthetic documents and a mock CRM, a fake customer database with made-up accounts. The Kiezstrom agent is the Reference agent: it shows every check working end to end.
 
-> **Status:** the architecture is settled in ADRs 0001–0011 (architecture decision records). MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/), and each Spec is cut into Tickets in [`docs/tickets/`](docs/tickets/). The first Change, C1, is built: the Walking skeleton, the thinnest version that joins every part. `docker compose up` starts the Agent runtime with a small Skeleton agent, and `agentproof run` sends it fixed caller lines through the Adapter and writes a Run file. Nothing is scored yet: there are no Simulated callers, no checks, no Judge and no Run report, and the Kiezstrom agent has no Tools and no Knowledge search. Those come with C2 to C12; the roadmap shows the status of each.
+> **Status:** the architecture is settled in ADRs 0001–0011 (architecture decision records). MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/), and each Spec is cut into Tickets in [`docs/tickets/`](docs/tickets/). The first Change, C1, is built: the Walking skeleton, the thinnest version that joins every part. `docker compose up` starts the Agent runtime with a small Skeleton agent, and `agentproof run` sends it fixed caller lines through the Adapter and writes a Run file. The second Change, C2, is built but for one check by hand: `docker compose up` also starts the Kiezstrom mock CRM, which offers four Tools over MCP from 3 made-up customers. Nothing is scored yet: there are no Simulated callers, no checks, no Judge and no Run report, and no agent calls the Tools or has Knowledge search yet. Those come with C3 to C12; the roadmap shows the status of each.
 
 ## Planned MVPs
 
@@ -29,9 +29,11 @@ You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and an Anthropic 
 
 The runtime answers at `http://localhost:8000`, from your own computer only.
 
+The Kiezstrom mock CRM starts with it and answers over MCP at `http://localhost:8080/mcp`, also from your own computer only. It needs no key: to start it alone and call its Tools, follow [Start the Kiezstrom mock CRM](docs/guides/start-the-mock-crm.md).
+
 ## Where things live
 
-Everything is in one repository, with one folder per component. `kiezstrom/` holds only a draft Agent definition so far, and `sample-agent/` does not exist yet:
+Everything is in one repository, with one folder per component. `kiezstrom/` holds a draft Agent definition and the mock CRM so far, and `sample-agent/` does not exist yet:
 
 | Folder | What | Language |
 |---|---|---|

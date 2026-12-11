@@ -114,7 +114,7 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 ### C2 · Kiezstrom mock CRM and Tools (Large)
 
-**Status:** In progress (2026-12-11: Tickets 01 to 03 of its [Spec](specs/C2-kiezstrom-mock-crm-and-tools.md) are built, and Ticket 04 is built but for one review that a person makes. So the mock CRM offers the four Kiezstrom Tools over MCP, from its 3 made-up customers, and the Facts file is written; Ticket 05 is not built)
+**Status:** In progress (2026-12-11: all five Tickets of its [Spec](specs/C2-kiezstrom-mock-crm-and-tools.md) are built, and Tickets 01 to 04 are done, the review of the seed data for criterion 10 included. So the mock CRM offers the four Kiezstrom Tools over MCP, from its 3 made-up customers, the Facts file is written, and `docker compose up` starts the mock CRM before the runtime. One check by hand is still open, criterion 11 in Ticket 05, and a person makes it with [`docs/guides/start-the-mock-crm.md`](guides/start-the-mock-crm.md))
 
 **Problem.** The typical Kiezstrom calls need account data, such as invoices and contracts. Both agents need the same customer records to be compared fairly.
 

@@ -79,12 +79,21 @@ def test_the_environment_file_with_the_keys_is_git_ignored():
 
 
 def test_every_port_of_the_compose_file_is_open_to_this_computer_only():
-    # POST /turn has no login (decision 16). A port published without an address is open to the network.
+    # POST /turn has no login (decision 16), and neither has the Kiezstrom mock CRM (Spec C2,
+    # decision 1). A port published without an address is open to the network.
     services = plain_yaml.read(COMPOSE_FILE.read_text())["services"]
 
-    ports = [port for service in services.values() for port in service.get("ports", [])]
-    assert ports == ["127.0.0.1:8000:8000"]
+    ports = {name: service.get("ports", []) for name, service in services.items()}
+    assert ports == {"kiezstrom-crm": ["127.0.0.1:8080:8080"], "runtime": ["127.0.0.1:8000:8000"]}
     assert all("network_mode" not in service for service in services.values())
+
+
+def test_the_runtime_is_started_only_once_the_mock_crm_answers():
+    # Spec C2, decision 9: the mock CRM has a health check, and the runtime waits for it.
+    services = plain_yaml.read(COMPOSE_FILE.read_text())["services"]
+
+    assert services["kiezstrom-crm"]["healthcheck"]["test"] == ["CMD", "/crm", "--check"]
+    assert services["runtime"]["depends_on"] == {"kiezstrom-crm": {"condition": "service_healthy"}}
 
 
 def test_the_compose_file_holds_no_key():

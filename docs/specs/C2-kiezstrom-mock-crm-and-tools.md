@@ -126,6 +126,7 @@ The Facts file names, for each Use case, the customers that fit it:
 - **Kiezstrom mock CRM** (new): the MCP server; the seed data reader; the four Tools; the outage log; the seed data and facts files.
 - **Project**: a Compose service for the server, with a health check, so that Compose starts the runtime and the Sample external agent only once the server answers; a job in GitHub Actions for the Go tests.
 - No agentproof contract is touched: the server speaks MCP only.
+- _2026-12-11, settled while building Ticket 05:_ the health check is the server's own program, started with the option `--check`. It starts nothing: it asks the server at `127.0.0.1:8080` for its Tools over MCP, as an agent would, and ends with exit code 0 when the server lists at least one Tool and with 1 when it does not, within 5 seconds. So an open port is not enough to pass. The reason: the container holds the program alone, with no shell and no `curl`, and a `GET` on `/mcp` is answered with status 405. `--check` takes no `--host`. Compose runs the check every 2 seconds and calls the service unhealthy after five failures in a row. The runtime's service waits for the check to pass whichever Agent definition it loads, the Skeleton agent included. The server is not changed to shut down in order: stopped by Compose, it ends at once.
 
 ## Acceptance criteria
 
