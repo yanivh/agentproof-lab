@@ -45,7 +45,7 @@ def main(arguments=None):
         required=True,
         metavar="<base address>",
         help=(
-            "the agent's Base address, such as http://localhost:8000; the harness adds /turn. "
+            "the agent's Base address, such as http://localhost:8000; the Evaluation harness adds /turn. "
             "It must not hold a secret: a user name, a password or a query part is refused"
         ),
     )

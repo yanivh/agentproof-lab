@@ -1,5 +1,6 @@
 """Every test runs the `agentproof` command and reads its exit code and messages."""
 
+import json
 import os
 import subprocess
 import sys
@@ -9,6 +10,12 @@ import pytest
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 COMMAND = Path(sys.executable).parent / "agentproof"
+
+
+def run_file(folder):
+    """The one Run file in the folder, as its path and its data."""
+    (file,) = folder.glob("*.json")
+    return file, json.loads(file.read_text())
 
 
 @pytest.fixture

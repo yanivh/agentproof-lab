@@ -57,9 +57,9 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
             if scenario["message"]:
                 say(f"{scenario['id']}: {scenario['message']}")
             scenarios.append(scenario)
-            if reported_versions and _version_change(reported_versions):
+            failure = _version_change(reported_versions)
+            if failure:
                 # A Run tests one Agent version, so nothing more is sent to an agent that became another.
-                failure = _version_change(reported_versions)
                 stopped_early_reason = f"At turn {turns} of {scenario['id']}, {failure}."
         else:
             say(f"{use_case['id']}: not run. {NOT_RUN_NOTE}")
@@ -78,7 +78,7 @@ def run(scenario_set, base_address, configuration, label, out, say=print):
         scenarios=scenarios,
         stopped_early_reason=stopped_early_reason,
     )
-    file =run_file.write(out, run_file.file_name(started, agent_version, run_id), record)
+    file = run_file.write(out, run_file.file_name(started, agent_version, run_id), record)
 
     reported = "reported by the agent" if confirmed else "unconfirmed: the agent reported none"
     say(f"Agent version: {agent_version} ({reported})")
@@ -132,16 +132,16 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
         turns.append(run_file.turn_record(caller_line, answer))
         if "agent_version" in answer.body:
             reported_versions.append(answer.body["agent_version"])
-            if _version_change(reported_versions):
+            change = _version_change(reported_versions)
+            if change:
                 # The answer is kept as a turn: it is a right answer, and it shows what the agent said.
-                result, stop_rule = "error", "error"
-                message = f"Turn {len(turns)}: {_version_change(reported_versions)}."
+                result, message, stop_rule = "error", f"Turn {len(turns)}: {change}.", "error"
                 break
         if answer.body["ended"] is not None:
             stop_rule = "agent_ended"
             break
     return run_file.scenario_record(
-        id=f"{use_case['id']}.fixed",
+        id=_fixed_id(use_case),
         use_case=use_case,
         language=use_case["language"],
         result=result,
@@ -157,8 +157,15 @@ def _version_change(reported_versions):
 
     An answer that reports no version says nothing, so it is no change.
     """
+    if not reported_versions:
+        return None
     first, last = reported_versions[0], reported_versions[-1]
     return None if first == last else f"the Agent version changed from {first} to {last}"
+
+
+def _fixed_id(use_case):
+    """The id of the one Scenario of a Use case with fixed caller lines."""
+    return f"{use_case['id']}.fixed"
 
 
 def _problems_of(body):
@@ -175,7 +182,7 @@ def _not_run(use_case, scenario_set, note=NOT_RUN_NOTE):
     if "caller_lines" in use_case:
         return [
             run_file.scenario_record(
-                id=f"{use_case['id']}.fixed",
+                id=_fixed_id(use_case),
                 use_case=use_case,
                 language=use_case["language"],
                 result="not run",

@@ -4,12 +4,12 @@ Each test runs the command, then reads the exit code, the messages and the Run f
 """
 
 import hashlib
-import json
 import re
 import uuid
 
 import duckdb
 
+from conftest import run_file
 from scripted_agent import Step, say
 
 SCENARIO_SET = """\
@@ -36,12 +36,6 @@ SCRIPT = {
     "Hello, are you a person?": say("No, I am an AI.", "How can I help you?"),
     "Thank you, goodbye.": say("Goodbye!"),
 }
-
-
-def run_file(folder):
-    """The one Run file in the folder, as its path and its data."""
-    (file,) = folder.glob("*.json")
-    return file, json.loads(file.read_text())
 
 
 def test_a_run_writes_a_run_file_with_every_line_and_a_confirmed_agent_version(agentproof, scripted_agent, tmp_path):
@@ -401,13 +395,13 @@ def test_the_label_names_the_agent_version_when_the_agent_reports_none(agentproo
     agent = scripted_agent(SCRIPT, agent_version=None)
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)
 
-    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--agent-version", "billing bot v3")
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--agent-version", "billing agent v3")
 
     assert result.returncode == 0, result.stderr
     file, run = run_file(tmp_path / "runs")
-    assert (run["agent"]["version"], run["agent"]["version_confirmed"]) == ("billing bot v3", False)
-    assert "-billingbotv3-" in file.name
-    assert "Agent version: billing bot v3 (unconfirmed: the agent reported none)" in result.stdout
+    assert (run["agent"]["version"], run["agent"]["version_confirmed"]) == ("billing agent v3", False)
+    assert "-billingagentv3-" in file.name
+    assert "Agent version: billing agent v3 (unconfirmed: the agent reported none)" in result.stdout
 
 
 def test_the_label_does_not_replace_the_version_the_agent_reports(agentproof, scripted_agent, tmp_path):

@@ -3,9 +3,9 @@
 Each test runs the command, then reads the exit code, the messages and the Run file.
 """
 
-import json
 import socket
 
+from conftest import run_file
 from scripted_agent import Step, say
 
 SCENARIO_SET = """\
@@ -38,12 +38,6 @@ use_cases:
 """
 
 ALL_CALLER_LINES = ["Hello.", "What do I owe?", "Thank you.", "When are you open?"]
-
-
-def run_file(folder):
-    """The one Run file in the folder, as its path and its data."""
-    (file,) = folder.glob("*.json")
-    return file, json.loads(file.read_text())
 
 
 def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_and_the_field_named(

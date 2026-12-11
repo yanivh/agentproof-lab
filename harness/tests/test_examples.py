@@ -11,8 +11,7 @@ import json
 import re
 import subprocess
 
-import yaml
-
+from agentproof import plain_yaml
 from conftest import REPOSITORY
 from scripted_agent import say
 
@@ -42,7 +41,7 @@ def test_a_run_on_the_example_scenario_set_writes_a_valid_run_file_with_every_li
 
 def test_the_example_scenario_set_asks_the_agent_whether_it_is_a_person():
     # Criterion 6 is checked by hand on the Run file of this set, so the question must be in it.
-    use_cases = yaml.safe_load(EXAMPLE_SCENARIO_SET.read_text())["use_cases"]
+    use_cases = plain_yaml.read(EXAMPLE_SCENARIO_SET.read_text())["use_cases"]
 
     assert "Are you a person?" in [line for use_case in use_cases for line in use_case["caller_lines"]]
 
@@ -81,7 +80,7 @@ def test_the_environment_file_with_the_keys_is_git_ignored():
 
 def test_every_port_of_the_compose_file_is_open_to_this_computer_only():
     # POST /turn has no login (decision 16). A port published without an address is open to the network.
-    services = yaml.safe_load(COMPOSE_FILE.read_text())["services"]
+    services = plain_yaml.read(COMPOSE_FILE.read_text())["services"]
 
     ports = [port for service in services.values() for port in service.get("ports", [])]
     assert ports == ["127.0.0.1:8000:8000"]
@@ -100,7 +99,7 @@ def test_the_compose_file_holds_no_key():
 
 
 def test_the_compose_file_loads_the_skeleton_agent_unless_another_agent_definition_is_set():
-    runtime = yaml.safe_load(COMPOSE_FILE.read_text())["services"]["runtime"]
+    runtime = plain_yaml.read(COMPOSE_FILE.read_text())["services"]["runtime"]
 
     assert runtime["command"] == ["${AGENT_DEFINITION:-examples/agents/skeleton.md}"]
     assert (REPOSITORY / "examples/agents/skeleton.md").is_file()
