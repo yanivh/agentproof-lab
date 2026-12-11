@@ -15,8 +15,8 @@ skills:
 
   caller_verification:
     fields: [customer_number, postcode]
+    lookup_tool: get_customer
     max_failures: 2              # the second failure leads to a Handoff, reason verification_failed
-    one_customer_per_conversation: true
 
   handoff:
     reasons:

@@ -1,0 +1,16 @@
+# Invalid: a Persona's name may hold only small letters, digits and hyphens.
+name: kiezstrom-example
+version: "1"
+languages: [en]
+max_turns: 12
+personas:
+  very calm:
+    description: Speaks in short, clear sentences.
+use_cases:
+  - id: bill-higher
+    intent: Understand why the last bill is higher than the one before.
+    caller_knows:
+      customer_number: K-100234
+    good_outcome:
+      - The agent explains the higher bill by the price change.
+    expected_handoff: none

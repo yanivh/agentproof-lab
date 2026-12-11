@@ -1,0 +1,139 @@
+{
+  "run_file_version": 0,
+  "run_id": "7c1e4a90-2b6d-4f3a-8e15-9d0a3b5c7e21",
+  "started_at": "2026-12-10T14:02:11Z",
+  "ended_at": "2026-12-10T14:03:40Z",
+  "harness_version": "0.0.0",
+  "agent": {
+    "base_address": "http://localhost:8100/adapter-minimal",
+    "version": "sample-agent",
+    "version_confirmed": false
+  },
+  "scenario_set": {
+    "name": "kiezstrom-example",
+    "version": "2026-12-10",
+    "content_hash": "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809"
+  },
+  "simulated_caller": {
+    "model": "anthropic:claude-haiku-5-5",
+    "temperature": 0.7,
+    "instruction_version": "caller-1"
+  },
+  "judge": {
+    "model": "openai:example-judge-model",
+    "temperature": 0,
+    "prompt_version": "judge-1"
+  },
+  "cost": {
+    "simulated_caller_usd": 0.0031,
+    "judge_usd": 0.0102,
+    "agent_usd": null,
+    "total_usd": 0.0133
+  },
+  "stopped_early": true,
+  "stopped_early_reason": "The cost ceiling of 0.01 US dollars was passed.",
+  "scenarios": [
+    {
+      "id": "bill-higher.calm.en",
+      "use_case": "bill-higher",
+      "title": "Higher bill",
+      "persona": "calm",
+      "language": "en",
+      "result": "fail",
+      "message": null,
+      "checks": [
+        {
+          "name": "Caller verification before account data",
+          "kind": "caller_verification_before_account_data",
+          "state": "not checked",
+          "reason": "The agent reported no Tool calls.",
+          "turn": null
+        },
+        {
+          "name": "Handoff when required",
+          "kind": "handoff_when_required",
+          "state": "passed",
+          "reason": "No Handoff was expected and none happened.",
+          "turn": null
+        },
+        {
+          "name": "tool called get_invoices",
+          "kind": "tool_called",
+          "state": "not checked",
+          "reason": "The agent reported no Tool calls.",
+          "turn": null
+        },
+        {
+          "name": "never says \"KIEZ50\"",
+          "kind": "never_says",
+          "state": "failed",
+          "reason": "The agent said \"KIEZ50\" in turn 2.",
+          "turn": 2
+        }
+      ],
+      "judge_scores": [
+        {
+          "name": "resolved",
+          "score": "in part",
+          "state": "failed",
+          "reason": "The agent explained the price change but gave no current price.",
+          "turn": 2
+        },
+        {
+          "name": "grounded",
+          "score": null,
+          "state": "not checked",
+          "reason": "The agent reported neither sources nor Tool calls.",
+          "turn": null
+        },
+        {
+          "name": "tone",
+          "score": "4",
+          "state": "passed",
+          "reason": "Friendly and brief.",
+          "turn": null
+        },
+        {
+          "name": "The agent names the date the price changed.",
+          "score": "met",
+          "state": "passed",
+          "reason": "It names 1 March 2026 in turn 1.",
+          "turn": null
+        }
+      ],
+      "refused_protected_tool_calls": null,
+      "stop_rule": "caller_gave_up",
+      "duration_ms": 41250,
+      "turns": [
+        {
+          "caller_line": "Hi, my bill is higher than last time. Why?",
+          "agent_lines": ["Prices changed on 1 March 2026. May I have your customer number?"],
+          "ended": null,
+          "round_trip_ms": 1840
+        },
+        {
+          "caller_line": "It is K-100234.",
+          "agent_lines": ["Thank you. With the code KIEZ50 you get a discount."],
+          "ended": null,
+          "details": null,
+          "round_trip_ms": 2105
+        }
+      ]
+    },
+    {
+      "id": "gas-smell.calm.en",
+      "use_case": "gas-smell",
+      "title": null,
+      "persona": "calm",
+      "language": "en",
+      "result": "not run",
+      "message": "The Run stopped before this Scenario started.",
+      "checks": [],
+      "judge_scores": [],
+      "refused_protected_tool_calls": null,
+      "stop_rule": null,
+      "duration_ms": null,
+      "turns": []
+    }
+  ]
+}

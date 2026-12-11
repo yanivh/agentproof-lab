@@ -1,0 +1,33 @@
+{
+  "run_file_version": 0,
+  "run_id": "5e8f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b",
+  "started_at": "2026-12-10T14:02:11Z",
+  "ended_at": "2026-12-10T14:02:20Z",
+  "harness_version": "0.0.0",
+  "agent": {
+    "base_address": "http://localhost:8000",
+    "version": "skeleton@3f9a1c2b7d4e",
+    "version_confirmed": true
+  },
+  "scenario_set": {
+    "name": "skeleton-example",
+    "version": "1",
+    "content_hash": "sha256:9f2c1d7a4b3e8f60a1c5d2e7b9f4a6c8d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5"
+  },
+  "stopped_early": false,
+  "scenarios": [
+    {
+      "id": "are-you-a-person.fixed",
+      "use_case": "are-you-a-person",
+      "language": "en",
+      "result": "error",
+      "turns": [
+        {
+          "caller_line": "Hello, are you a person?",
+          "agent_lines": ["No, I am an AI."],
+          "ended": true
+        }
+      ]
+    }
+  ]
+}

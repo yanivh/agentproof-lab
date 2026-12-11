@@ -10,7 +10,7 @@ It is meant to be an open-source tool under the Apache 2.0 licence, which lets a
 
 **Kiezstrom** is a fictional Berlin electricity and gas supplier. It has synthetic documents and a mock CRM, a fake customer database with made-up accounts. The Kiezstrom agent is the Reference agent: it shows every check working end to end.
 
-> **Status:** the architecture is settled in ADRs 0001–0011 (architecture decision records). There is no code yet. MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/), and each Spec is cut into Tickets in [`docs/tickets/`](docs/tickets/). The next step is to build C1, the Walking skeleton: the thinnest version that joins every part.
+> **Status:** the architecture is settled in ADRs 0001–0011 (architecture decision records). MVP 1, the first minimum viable product, is cut into 12 Changes in [`docs/roadmap.md`](docs/roadmap.md). Each Change has a Spec in [`docs/specs/`](docs/specs/), and each Spec is cut into Tickets in [`docs/tickets/`](docs/tickets/). The first Change, C1, is built: the Walking skeleton, the thinnest version that joins every part. `docker compose up` starts the Agent runtime with a small Skeleton agent, and `agentproof run` sends it fixed caller lines through the Adapter and writes a Run file. Nothing is scored yet: there are no Simulated callers, no checks, no Judge and no Run report, and the Kiezstrom agent has no Tools and no Knowledge search. Those come with C2 to C12; the roadmap shows the status of each.
 
 ## Planned MVPs
 
@@ -20,9 +20,18 @@ It is meant to be an open-source tool under the Apache 2.0 licence, which lets a
 | 2 — Regression protection, pressure tests and voice | Version comparison, Baselines, a CI gate, knowledge metrics, the Voight-Kampff suite over text, and browser voice calls |
 | 3 — Voice evaluation and observability | Simulated callers that speak, the Voight-Kampff suite over voice, a report comparing text and voice, traces (a step-by-step record of what the agent did) and a dashboard of Runs |
 
-## Where things will live
+## Try it
 
-Everything is in one repository, with one folder per component:
+You need Docker with Compose, [uv](https://docs.astral.sh/uv/) and an Anthropic API key.
+
+1. Put the key in `.env`: follow [Add an API key](docs/guides/add-an-api-key.md). [`.env.example`](.env.example) names every key and setting.
+2. Start the runtime, run the example Scenario set and read the Run file: follow [Make the first real Run](docs/guides/first-real-run.md).
+
+The runtime answers at `http://localhost:8000`, from your own computer only.
+
+## Where things live
+
+Everything is in one repository, with one folder per component. `kiezstrom/` holds only a draft Agent definition so far, and `sample-agent/` does not exist yet:
 
 | Folder | What | Language |
 |---|---|---|
@@ -30,7 +39,11 @@ Everything is in one repository, with one folder per component:
 | `runtime/` | Agent runtime: Knowledge search, Caller verification, Handoff | TypeScript |
 | `kiezstrom/` | The Reference agent: `agents/kiezstrom.md` (its Agent definition), `documents/`, `scenarios/`, and the mock CRM, whose Tools are offered through an MCP server (MCP is the Model Context Protocol, a standard way to give an agent tools) | Markdown, YAML, Go |
 | `sample-agent/` | The Sample external agent, a second Kiezstrom agent on another stack | Python (FastAPI) |
-| `schemas/` | JSON Schemas, machine-readable descriptions of the data format, for the Adapter, Agent definitions, Scenario sets and Run files | JSON |
+| `schemas/` | The five JSON Schemas, machine-readable descriptions of a data format: the Adapter, the Agent definition, the Scenario set, the Run file and the Harness configuration. Each has valid and invalid example files | JSON |
+| `examples/` | The Skeleton agent's Agent definition in `agents/`, a small agent with no Skills and no Tools, and the example Scenario set in `scenarios/` | Markdown, YAML |
+| `scripts/` | The schema job of the project's own CI, which checks every Agent definition, Scenario set and example file | Python |
+
+`compose.yaml` and `.env.example` are at the top, next to the folders.
 
 **Agent definitions** are Markdown files kept in git. The version to test before release is the file on your pull-request branch; for the Reference agent that is `kiezstrom/agents/kiezstrom.md`. Its earlier versions are its git history. [ADR-0005](docs/adr/0005-agent-definition-markdown-frontmatter.md) has an example.
 
@@ -43,6 +56,7 @@ Everything is in one repository, with one folder per component:
 - [`docs/specs/`](docs/specs/): one Spec per Change, saying what it must do and how it is checked
 - [`docs/tickets/`](docs/tickets/): the Tickets of each Spec, one file each, with the Tickets that block them
 - [`docs/mockups/run-report/`](docs/mockups/run-report/): a mockup of the Run report, with screenshots
+- [`docs/guides/`](docs/guides/): steps a person follows by hand, such as adding an API key and making the first real Run
 - [`docs/templates/`](docs/templates/): templates for the vision, ADRs, roadmap, Specs, coding standards and PR descriptions
 
 ## Naming

@@ -1,6 +1,6 @@
 # Spec C1 — Walking skeleton
 
-- **Status:** Spec written, 2026-12-10. Change C1 of MVP 1 in `docs/roadmap.md` (Large, step 1, no dependencies; C3, C4, C6, C9 and C10 build on it).
+- **Status:** Built, 2026-12-11 (Tickets in `docs/tickets/spec1/`). Change C1 of MVP 1 in `docs/roadmap.md` (Large, step 1, no dependencies; C3, C4, C6, C9 and C10 build on it).
 - **Component:** Agent runtime, Adapter, Evaluation harness, Observability · **Functionality IDs:** AR-1, AR-3, AD-1, AD-2, OB-1 (from `docs/vision.md`, Part 1)
 - **Decisions it follows:** ADR-0001 (one language per component), ADR-0003 (turn logic streams), ADR-0004 (Adapter), ADR-0005 (Agent definition), ADR-0006 (LLM access), ADR-0007 (storage), ADR-0009 (Scenario sets), ADR-0010 (own checks); roadmap decisions D5 (headers) and D8 (Fixed prompt text).
 
@@ -84,6 +84,7 @@ Developer and reviewer, and the developers of later Changes:
 - `skills.handoff.reasons`: a map from a Handoff reason's name to its `description` and an optional `before_verification` flag.
 - `tools`: a list of MCP servers. Each has `mcp` (an HTTP address), optional `headers` and optional `protected` (a list of Tool names). A header's value is never written in the file: it names an environment variable.
 - A path in the file is read relative to the folder the runtime is started from.
+- _2026-12-11, after the code review:_ an MCP server's address never holds a secret. One with a user name, a password, a query part or a fragment is refused, with a message that points to `headers` and does not repeat the address.
 - The draft `kiezstrom/agents/kiezstrom.md` is edited only as far as needed to pass the schema: `lookup_tool: get_customer` is added and `one_customer_per_conversation` is removed, because one customer per conversation always holds. C11 finishes the file.
 
 ### 4. The Scenario set schema
@@ -95,6 +96,7 @@ Developer and reviewer, and the developers of later Changes:
 - An `id` and a Persona's name may hold only small letters, digits and hyphens, so that a Scenario's id can be read apart.
 - `checks` is a list. Each entry is one of: `tool_called` (a Tool name, and optionally argument values), `tool_not_called` (a Tool name), `says` or `never_says` (one text, or a list of texts).
 - `judge_criteria` is a list of plain sentences.
+- _2026-12-10, settled while building Ticket 01:_ all six top-level fields are required, so a set with only fixed caller lines writes `personas: {}`. `version` is text: `"1"` passes and an unquoted `1` is refused. A check entry holds exactly one of the four kinds, and the argument values of `tool_called` go in an `arguments` map next to it.
 - `caller_lines` is a list of caller lines. A Use case with `caller_lines` is run as written: its lines are sent in order, with no Simulated caller and no Persona. It also names its one `language`. This is what C1 runs, and what the project's own tests use later.
 
 ### 5. The Run file schema
@@ -110,7 +112,8 @@ Developer and reviewer, and the developers of later Changes:
 
 - One YAML file, optional. Without it, the defaults apply.
 - Fields: the Simulated caller's model and temperature; the Judge's model; the headers to send to the agent, each naming an environment variable for its value (D5); the time limit per turn in seconds (default 120); how many conversations run at the same time (default 4, used from C6); an optional cost ceiling in US dollars (off by default, used from C6).
-- The Judge's temperature is not a setting. The harness fixes it at 0 and records it (Spec C6).
+- The Judge's temperature is not a setting. The harness fixes it at 0 and records it (Spec C6). _2026-12-10: a file that still writes `judge.temperature` passes, because fields the schema does not know are ignored._
+- _2026-12-10, settled while building Ticket 01:_ a header names its environment variable as `{env: NAME}`, as in `headers: {Authorization: {env: SAMPLE_AGENT_TOKEN}}`, so that a secret pasted as plain text fails the schema. The field names are `simulated_caller.model`, `simulated_caller.temperature`, `judge.model`, `headers`, `turn_time_limit_seconds`, `parallel_conversations` and `cost_ceiling_usd`.
 - The default Simulated caller model is `anthropic:claude-haiku-5-5`. The Judge's model has no default until C6 is built: the PR that builds C6 chooses it and writes it into this schema. C1 does not use it.
 
 ### 7. The runtime loads one Agent definition at start
@@ -133,6 +136,7 @@ Developer and reviewer, and the developers of later Changes:
 
 - Each turn makes one LLM call, through the Vercel AI SDK (ADR-0006), with the model named in the Agent definition.
 - An LLM call that fails because the provider limits requests, is overloaded or times out is tried again inside the turn, up to 3 times. If it still fails, `/turn` answers with HTTP status 503 and a readable message, and the caller line is not added to the conversation.
+- _2026-12-11, after the code review:_ one LLM call may take 25 seconds, so four tries and their waits take at most 103.5 seconds, inside the 120 seconds the harness waits for a turn by default.
 - The turn logic hands out its answer as a stream of pieces. `POST /turn` collects the pieces and returns the whole answer as one message. Voice will read the same stream (ADR-0003).
 - The prompt sent to the LLM is, in this order: the Fixed prompt text, then the guidance of each Skill that is switched on (none in C1), then the body of the Agent definition.
 - The Fixed prompt text is (D8):
@@ -168,12 +172,16 @@ Developer and reviewer, and the developers of later Changes:
 - If the agent cannot be reached at the first turn of the Run, the Run stops at once with: `Cannot reach the agent at <base address>: <cause>. Is it running?`
 - The Agent version is the one the agent reports. If it reports none, the harness uses the `--agent-version` label, or `unknown`, and marks the version unconfirmed. If the reported version changes during a Run, the Run fails and says so.
 - It writes the Run file as `<start time in UTC>-<label>-<first 6 characters of the Run id>.json` in the output folder, even when the Run failed part-way. The label is the Agent version up to its `@`, with every character that is not a letter, a digit or a hyphen left out, or `unknown`.
+- _2026-12-11, after the code review:_ the time limit holds for the whole turn, from sending the caller line to the last byte of the answer. An answer that is cut off or is not valid HTTP is a failed turn. An error agentproof did not expect ends its Scenario with the result "error", and the Run file is still written.
+- _2026-12-11, after the code review:_ a turn whose caller line was sent and that brought no answer the Adapter contract allows is recorded with its caller line and no agent line. A turn that found no agent at the address is not recorded.
+- _2026-12-11, after the code review:_ a Use case without `caller_lines` in a set without Personas is listed as not run once per language, with no Persona and the id `<use case>.<language>`.
 - Exit code: 0 when the Run finished and no Scenario ended in "error"; 1 otherwise; 2 for a wrong command line or an invalid input file. Scores never change the exit code in MVP 1; the CI gate is MVP 2.
 
 ### 13. `agentproof check`
 
 - `agentproof check <file>...` checks each file against its schema: a Scenario set, an Agent definition, a Harness configuration or a Run file. It tells the kind from the file, and `--kind` forces it.
 - _2026-12-10: how it tells the kind._ A `.md` file is an Agent definition and a `.json` file is a Run file. A YAML file is a Scenario set when it is in a folder named `scenarios` or has `use_cases` or `personas` at the top level; any other YAML file is a Harness configuration. A file with another ending is a problem of its own, unless `--kind` is given. For every file the command prints the kind it checked it as, so a file checked as the wrong kind is seen and never counts as passed unnoticed.
+- _2026-12-10: the Adapter's examples._ `--kind adapter` checks a file that holds one turn, a request and its answer, against the Adapter schema. The kind is never told from the file, because a `.json` file is a Run file. The schema job of decision 15 uses it on the Adapter's example files, and a team can use it on a turn it recorded from its own agent.
 - It prints one line per problem with the file, the field and the reason, and exits non-zero if any file fails.
 - For an Agent definition it checks the frontmatter and that the body is not empty. It does not contact MCP servers.
 
@@ -187,11 +195,13 @@ Developer and reviewer, and the developers of later Changes:
 
 - GitHub Actions run on every pull request: the runtime's tests, the harness's tests, and a schema job.
 - The schema job runs `agentproof check` on every Agent definition (each `.md` file in a folder named `agents`, and the one under `examples/`), on every Scenario set (each `.yaml` file in a folder named `scenarios`, and the one under `examples/`), and on every schema's example files. A valid example must pass and an invalid one must fail.
+- _2026-12-10, settled while building Ticket 04:_ the schema job is one script, `scripts/schema-job.py`, that a person can also run. It does not search `docs/` (so `docs/agents/` is not taken for Agent definitions), hidden folders, `node_modules` or `schemas/`. What does not exist yet is printed as "Not checked", never as passed.
 - No job calls an LLM or needs an API key.
 
 ### 16. Docker Compose and keys
 
 - One Compose file starts the runtime, reachable at `http://localhost:8000`. The Agent definition it loads is set in `.env`. Until C11 the default is a small Skeleton agent's Agent definition with no Skills and no Tools, kept with the runtime's examples. _2026-12-10: it is kept in `examples/agents/` at the top of the repository (decision 18)._
+- _2026-12-11, after the code review:_ when the runtime listens on every address (`0.0.0.0`), its start line names `http://localhost:<port>`.
 - Every service is reachable from the engineer's own computer only, not from the network. `/turn` has no login, so the runtime must not be opened to others as it is.
 - Compose gives the runtime one folder to read, by default the repository's folder, and starts the runtime in it. An Agent definition and its documents anywhere inside that folder work. Another folder is set in `.env`.
 - The settings in `.env` are named: `AGENT_DEFINITION` (the path of the Agent definition), `AGENTPROOF_FOLDER` (the folder the runtime may read) and `TURN_RECORD_DAYS` (how long Turn records are kept).
@@ -289,4 +299,11 @@ Checked by hand with real LLMs, once before C1 is called done: criteria 1 and 6.
 - **Known gaps** (found while specifying, 2026-12-10; not built in C1):
   - **Cost is recorded in US dollars, and the Vision's target is in euros** ("< €2 per Run"). Touches Regression-safe. To settle when the CI gate is built (MVP 2).
   - **The price list must be kept up to date by hand.** A model that is missing shows an empty cost. Touches Traceable.
+  - _Found while building, 2026-12-10:_
+    - **An agent that repeats a secret header value in its own answer** puts it into the transcript, and so into the Run file. The harness does not alter a transcript. Run files are git-ignored. Touches Traceable. To settle with C10, the first agent that needs a header.
+    - **The harness reads header values from the environment, not from `.env`** (D5 says `.env`). `uv run --env-file .env agentproof run ...` covers it.
+    - **Claude Haiku 5.5 costs more for a prompt above 100,000 tokens.** The price list holds the lower price, so the cost of such a turn is understated. It holds no OpenAI prices yet. Touches Traceable.
+    - **YAML merge keys (`<<`)** are read differently by the harness and the runtime. No example covers them. Touches criterion 20.
+    - **`usage` is left out of `details` when the provider reports no token counts** (decision 8 says every answer carries it). The runtime does not make numbers up; a check that needs them is then "not checked". Touches Traceable.
+    - **`node:sqlite` is still marked experimental in Node 24.** The container switches the warning off.
   - **A changed document needs a restart** before it counts. Fine for MVP 1; the Knowledge editor's workflow (W6) may want a reload later.

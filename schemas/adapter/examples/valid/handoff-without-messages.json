@@ -1,0 +1,13 @@
+{
+  "request": {
+    "conversation_id": "0b9d6c1e-0002",
+    "text": "I want to make a formal complaint."
+  },
+  "answer": {
+    "messages": [],
+    "ended": "handoff",
+    "details": {
+      "handoff_reason": "complaint"
+    }
+  }
+}

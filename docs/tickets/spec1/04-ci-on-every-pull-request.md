@@ -6,12 +6,12 @@
 
 **Blocked by:** 01 (The Scenario set, Run file and Harness configuration contracts, and `agentproof check`), 02 (The Adapter and Agent definition contracts), 03 (The runtime loads one Agent definition and answers a turn).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] On every pull request, GitHub Actions run: the runtime's tests, the harness's tests, and a schema job.
-- [ ] The schema job runs `agentproof check` on every Agent definition: each `.md` file in a folder named `agents`, and the one under `examples/`.
-- [ ] It runs `agentproof check` on every Scenario set: each `.yaml` file in a folder named `scenarios`, and the one under `examples/`.
-- [ ] It runs `agentproof check` on every schema's example files. A valid example must pass and an invalid one must fail.
-- [ ] A pull request that breaks `kiezstrom/agents/kiezstrom.md` or a Scenario set fails CI (criterion 15).
-- [ ] The job fails when the copy of the schema files in the harness package or in the runtime differs from `schemas/` (criterion 19).
-- [ ] No job calls an LLM or needs an API key. CI passes with no API key set.
+- [x] On every pull request, GitHub Actions run: the runtime's tests, the harness's tests, and a schema job.
+- [x] The schema job runs `agentproof check` on every Agent definition: each `.md` file in a folder named `agents`, and the one under `examples/`.
+- [x] It runs `agentproof check` on every Scenario set: each `.yaml` file in a folder named `scenarios`, and the one under `examples/`.
+- [x] It runs `agentproof check` on every schema's example files. A valid example must pass and an invalid one must fail.
+- [x] A pull request that breaks `kiezstrom/agents/kiezstrom.md` or a Scenario set fails CI (criterion 15).
+- [x] The job fails when the copy of the schema files in the harness package or in the runtime differs from `schemas/` (criterion 19).
+- [x] No job calls an LLM or needs an API key. CI passes with no API key set.

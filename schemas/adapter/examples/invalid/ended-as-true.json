@@ -1,0 +1,12 @@
+{
+  "request": {
+    "conversation_id": "0b9d6c1e-0001",
+    "text": "Thank you, goodbye."
+  },
+  "answer": {
+    "messages": [
+      "Goodbye."
+    ],
+    "ended": true
+  }
+}

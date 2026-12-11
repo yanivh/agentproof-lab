@@ -6,18 +6,18 @@
 
 **Blocked by:** 01 (The Scenario set, Run file and Harness configuration contracts, and `agentproof check`), 02 (The Adapter and Agent definition contracts).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `agentproof run` takes the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It checks the Scenario set against the schema first and stops on failure.
-- [ ] Each request goes to `POST <base address>/turn` with `conversation_id`, `text` and the header `Agentproof-Adapter: 0`.
-- [ ] Against the Scripted agent, a Run on a Scenario set with fixed caller lines writes a Run file that passes `agentproof check` and holds every caller line, every agent line and a confirmed Agent version (criterion 1, harness half).
-- [ ] For each Use case with `caller_lines`, the lines are sent in order under a new `conversation_id`, and sending stops early when the agent returns `ended`. The Scenario's id is `<use case>.fixed`.
-- [ ] A Use case without `caller_lines` is listed as not run, with the note that Simulated callers arrive with C6.
-- [ ] The Run file records the Run fields of decision 5 that C1 can fill: the Run file version, a Run id, start and end time, the harness version, the agent's Base address, the Agent version and whether it is confirmed, the Scenario set's name, version and content hash, and whether the Run was stopped early and why.
-- [ ] For each Scenario it records its id, the Use case's id and title and the language as fields of their own, its result, why the conversation stopped and the time taken.
-- [ ] For each turn it records the caller line, the agent's lines, `ended`, the `details` as reported, and the round-trip time the harness measured. A field that is missing in `details` stays missing, and an empty list stays an empty list.
-- [ ] The fields for checks, Judge scores and cost stay empty.
-- [ ] The Run file is named `<start time in UTC>-<label>-<first 6 characters of the Run id>.json`, with the label as decision 12 describes.
-- [ ] DuckDB reads the Run file without a conversion step.
-- [ ] Exit code: 0 when the Run finished and no Scenario ended in "error"; 2 for a wrong command line or an invalid input file.
-- [ ] The tests run the command against the Scripted agent, then read the exit code, the messages and the Run file. They call no LLM.
+- [x] `agentproof run` takes the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It checks the Scenario set against the schema first and stops on failure.
+- [x] Each request goes to `POST <base address>/turn` with `conversation_id`, `text` and the header `Agentproof-Adapter: 0`.
+- [x] Against the Scripted agent, a Run on a Scenario set with fixed caller lines writes a Run file that passes `agentproof check` and holds every caller line, every agent line and a confirmed Agent version (criterion 1, harness half).
+- [x] For each Use case with `caller_lines`, the lines are sent in order under a new `conversation_id`, and sending stops early when the agent returns `ended`. The Scenario's id is `<use case>.fixed`.
+- [x] A Use case without `caller_lines` is listed as not run, with the note that Simulated callers arrive with C6.
+- [x] The Run file records the Run fields of decision 5 that C1 can fill: the Run file version, a Run id, start and end time, the harness version, the agent's Base address, the Agent version and whether it is confirmed, the Scenario set's name, version and content hash, and whether the Run was stopped early and why.
+- [x] For each Scenario it records its id, the Use case's id and title and the language as fields of their own, its result, why the conversation stopped and the time taken.
+- [x] For each turn it records the caller line, the agent's lines, `ended`, the `details` as reported, and the round-trip time the harness measured. A field that is missing in `details` stays missing, and an empty list stays an empty list.
+- [x] The fields for checks, Judge scores and cost stay empty.
+- [x] The Run file is named `<start time in UTC>-<label>-<first 6 characters of the Run id>.json`, with the label as decision 12 describes.
+- [x] DuckDB reads the Run file without a conversion step.
+- [x] Exit code: 0 when the Run finished and no Scenario ended in "error"; 2 for a wrong command line or an invalid input file.
+- [x] The tests run the command against the Scripted agent, then read the exit code, the messages and the Run file. They call no LLM.

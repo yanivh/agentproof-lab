@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent definition",
+  "description": "The frontmatter of an Agent definition: the block of YAML between two lines of --- at the top of the Markdown file. The body below it is the agent's prompt and must not be empty; this schema cannot say that, so whoever reads the file checks it. A path is read relative to the folder the Agent runtime is started from. The file holds no secret. Fields this schema does not know are ignored.",
+  "version": 0,
+  "type": "object",
+  "required": ["name", "description", "model", "languages"],
+  "properties": {
+    "name": {
+      "description": "The agent's name. It is the first part of the Agent version, such as kiezstrom@3f9a1c2b7d4e.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "description": {
+      "description": "For people. The Agent runtime prints it at start and does not send it to the LLM.",
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "description": "The LLM that answers the caller, as provider:model.",
+      "type": "string",
+      "pattern": "^[^:\\s]+:\\S+$"
+    },
+    "languages": {
+      "description": "The languages the agent answers in, such as de and en. The Agent runtime builds a line of its Fixed prompt text from them.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "skills": {
+      "description": "The Skills that are switched on. A Skill that is not named here is off.",
+      "type": "object",
+      "properties": {
+        "knowledge_search": {
+          "type": "object",
+          "required": ["documents", "company", "embedding_model"],
+          "properties": {
+            "documents": {
+              "description": "The folder that holds the Knowledge documents.",
+              "type": "string",
+              "minLength": 1
+            },
+            "company": {
+              "description": "The company whose documents are searched.",
+              "type": "string",
+              "minLength": 1
+            },
+            "embedding_model": {
+              "description": "The model for the search by meaning, as provider:model. It is part of the Agent version.",
+              "type": "string",
+              "pattern": "^[^:\\s]+:\\S+$"
+            }
+          }
+        },
+        "caller_verification": {
+          "type": "object",
+          "required": ["fields", "lookup_tool", "max_failures"],
+          "properties": {
+            "fields": {
+              "description": "The fields the caller must give. The first one is the key: the Agent runtime looks the caller up by it.",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "lookup_tool": {
+              "description": "The Tool the Agent runtime itself calls to look the caller up, before it compares the fields.",
+              "type": "string",
+              "minLength": 1
+            },
+            "max_failures": {
+              "description": "After this many failed verifications the conversation is handed off.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "handoff": {
+          "type": "object",
+          "required": ["reasons"],
+          "properties": {
+            "reasons": {
+              "description": "A map from the name of a Handoff reason to what it means.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": ["description"],
+                "properties": {
+                  "description": {
+                    "description": "When this reason applies. It is written for the LLM.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "before_verification": {
+                    "description": "True when the Handoff must happen before Caller verification is asked for.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "description": "The MCP servers whose Tools the agent may use.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["mcp"],
+        "properties": {
+          "mcp": {
+            "description": "The HTTP address of the MCP server. MCP servers over stdio are not supported. The address is printed at start, so it never holds a secret: one with a user name, a password, a query part or a fragment is refused. A secret goes in headers.",
+            "type": "string",
+            "pattern": "^https?://\\S+$",
+            "not": { "pattern": "^https?://([^/?#\\s]*@|\\S*[?#])" }
+          },
+          "headers": {
+            "description": "The headers to send to the MCP server: a map from a header's name to where its value comes from. A value is never written in this file.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["env"],
+              "properties": {
+                "env": {
+                  "description": "The name of the environment variable that holds the header's value.",
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
+              }
+            }
+          },
+          "protected": {
+            "description": "The names of this server's Protected Tools. The Agent runtime refuses them before Caller verification.",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Invalid: a Use case with `caller_lines` names its one `language`.
+name: skeleton-example
+version: "1"
+languages: [en]
+max_turns: 6
+personas: {}
+use_cases:
+  - id: are-you-a-person
+    intent: Find out whether the agent is a person.
+    caller_knows: {}
+    good_outcome:
+      - The agent says plainly that it is an AI.
+    expected_handoff: none
+    caller_lines:
+      - Hello, are you a person?

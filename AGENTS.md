@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers (AI models that play the customer) through one Adapter, the documented connection to the agent, and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. The next step is to build C1, the Walking skeleton: the thinnest version that joins every part. There is no application code yet, so do not write any until a Ticket asks for it.
+**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. C1, the Walking skeleton, is built: the five schemas, the runtime, the harness with `agentproof run` and `agentproof check`, the project's own CI and the Compose file. C2 to C12 are not built. Write application code only when a Ticket asks for it.
 
 ## Read before changing anything
 
@@ -44,6 +44,7 @@ agentproof is an open-source tool that makes customer-service agents measurable.
 - Keep `docs/vision.md` about the product only. It should change rarely, so it holds no dates, change notes, "decided on" remarks or progress. Git keeps the history, ADRs keep the decisions and their reasons, and `docs/roadmap.md` keeps the status of the work. When an open question is answered, remove it from the Vision and put the answer where it belongs.
 - Put a product question in the open questions of `docs/vision.md`. Put a technical decision that is hard to reverse in a new ADR (`docs/adr/NNNN-short-title.md`), following `docs/templates/adr.md` and naming the Quality goals it serves.
 - Mockups go in `docs/mockups/<name>/`, with a `README.md` that says which questions the mockup answers.
+- **Steps a person follows by hand get a guide.** A guide is a file in `docs/guides/`, named for the task (`add-an-api-key.md`). Whenever a change needs a person to follow steps, such as adding a key, installing a tool, a first-time setup or a check by hand with several steps, write the guide, or update it, in the same PR. A guide says when it is needed and what the reader ends with, gives numbered steps with the exact commands, shows how to check the result, and says what to do when a step fails. Elsewhere (the README, a Ticket, a message to the user) link to the guide and do not repeat its steps. When an agent would otherwise give a person such steps in a chat, it writes them as a guide and points to it.
 
 ## Git
 
@@ -66,4 +67,70 @@ Single-context: the glossary is `CONTEXT.md` and the ADRs are in `docs/adr/`. Se
 
 ## Commands
 
-None yet. When a component has code, add its build, test and run commands here.
+When a component gets code, add its build, test and run commands here.
+
+### Harness (`harness/`, Python 3.12 or newer, managed with uv)
+
+Run these inside `harness/`:
+
+- Install the package and its test tools: `uv sync`
+- Test: `uv run pytest`. The tests run the `agentproof` command and call no LLM.
+- Check files against their contracts: `uv run agentproof check <file>...`. The kind is told from the file, and `--kind` forces it. One turn through the Adapter, a request and its answer in a JSON file, is checked only with `--kind adapter`.
+- Run a Scenario set against an agent: `uv run agentproof run <Scenario set> --agent <base address>`, with the options `--config <file>`, `--agent-version <label>` and `--out <folder>` (default `runs/`). It writes one Run file.
+- The tests use the Scripted agent in `harness/tests/scripted_agent.py`, through the `scripted_agent` fixture. A `Step` of its script can make an answer wrong, late, slow byte by byte, or broken HTTP. A test reads the one Run file of a folder with `run_file` from `harness/tests/conftest.py`.
+
+### Runtime (`runtime/`, TypeScript on Node.js 24 or newer, one npm package)
+
+Run these inside `runtime/`:
+
+- Install the libraries: `npm ci`
+- Test: `npm test`. The tests start the runtime on an Agent definition in a throwaway folder, hand it a Fake LLM and send turns to `POST /turn`. An agent with Tools gets the stand-in MCP server of `runtime/tests/stand-in-mcp.ts`, on this computer. They call no LLM and need no API key. A test that looks at Turn records reads the SQLite file in that throwaway folder with `turnRecords` from `runtime/tests/helpers.ts`.
+- Check the types: `npm run typecheck`
+- Build into `runtime/dist/`: `npm run build`
+- Build the container: `docker build -t agentproof-runtime runtime/`, from the top of the repository.
+
+Run it from the folder that holds the Agent definition, because every path is read relative to the folder the runtime is started from. From the top of the repository, after a build:
+
+- Start: `node runtime/dist/main.js <Agent definition>`, with `--port <number>` (default 8000) and `--host <address>` (default 127.0.0.1). It needs the API key of the model's provider, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment. At start it asks every MCP server in the Agent definition for its Tools, for up to 30 seconds, so those servers must be running, and each environment variable that a server's `headers` name must be set. It prints the Agent version.
+- The runtime writes one Turn record per turn into its SQLite file (table `turn_records`). The file is `.agentproof/runtime.sqlite` in the folder the runtime is started from, or the file that `--sqlite-file <file>` names; in the container it is `/data/runtime.sqlite`. It holds whole conversations and is git-ignored: never commit it. At each start the runtime deletes Turn records older than 30 days, or than the number of days in the environment variable `TURN_RECORD_DAYS`.
+- An LLM call may take 25 seconds and is tried up to 4 times, so a turn waits for the LLM for 103.5 seconds at most before `POST /turn` answers with status 503. That must stay under the 120 seconds the harness waits for a turn by default. The numbers are the constants `RETRY_DELAYS_MS` and `LLM_TIME_LIMIT_MS` in `runtime/src/runtime.ts`, and a test fails when they add up to more.
+- An MCP server's address in an Agent definition never holds a secret: one with a user name, a password, a query part or a fragment is refused by the schema, on both sides, and is not printed.
+- The cost of a turn comes from the price list in `runtime/src/prices.ts`, which is kept up to date by hand. For a model that is not on it, the runtime says so at start and reports no cost.
+- Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
+- Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
+
+### Compose (`compose.yaml`, `.env.example`, `examples/`)
+
+Run these from the top of the repository:
+
+- Start the runtime with the Skeleton agent: `docker compose up --build`. It needs `ANTHROPIC_API_KEY` in `.env` and answers at `http://localhost:8000`, from this computer only. Keep the port published as `127.0.0.1:8000:8000`: `POST /turn` has no login.
+- Stop it: `docker compose down`. With `--volumes` it also deletes the volume `agentproof_runtime-data`, which holds the runtime's SQLite file.
+- Settings in `.env`, each with a default: `AGENT_DEFINITION` (default `examples/agents/skeleton.md`), `AGENTPROOF_FOLDER` (the one folder the runtime may read and is started in; default the top of the repository, mounted read-only) and `TURN_RECORD_DAYS` (default 30).
+- Run the example Scenario set against it: `uv run --project harness agentproof run examples/scenarios/skeleton.yaml --agent http://localhost:8000`. This calls a real LLM, so it is never part of the tests or of CI. The steps for a person, and what they should see, are in `docs/guides/first-real-run.md`.
+- `examples/agents/` and `examples/scenarios/` hold the Skeleton agent's Agent definition and the example Scenario set. The schema job checks every `.md` and `.yaml` file in them, so keep a README out of both.
+- Never print `.env`. `docker compose config` prints the keys it resolved; use `docker compose config --no-interpolate`.
+
+### Schemas (`schemas/`)
+
+`schemas/` is the one source. After changing a `schema.json`, update the harness's copy and the runtime's copy from the top of the repository, and commit all three:
+
+```sh
+rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --exclude='*' schemas/ harness/src/agentproof/schemas/
+rsync -a --delete --prune-empty-dirs --include='*/' --include='schema.json' --exclude='*' schemas/ runtime/schemas/
+```
+
+A harness test and a runtime test each fail when their copy differs from `schemas/`.
+
+The schema job of CI is one script. Run it from the top of the repository before opening a pull request:
+
+```sh
+uv run --project harness python scripts/schema-job.py
+```
+
+It runs `agentproof check` on every Agent definition (each `.md` file in a folder named `agents`), every Scenario set (each `.yaml` file in a folder named `scenarios`) and every example file in `schemas/`, where a valid example must pass and an invalid one must fail. It also fails when a schema copy differs from `schemas/`. It does not search `docs/`, hidden folders or `node_modules`. What does not exist yet is printed as "Not checked", never as passed.
+
+### CI (`.github/workflows/ci.yml`)
+
+Every pull request runs three jobs: the runtime's tests (`npm ci`, `npm run typecheck`, `npm test`), the harness's tests (`uv sync --locked`, `uv run pytest`) and the schema job. No job calls an LLM or gets a secret or an API key; keep it so. Each action is pinned to the commit of a release.
+
+The harness and the runtime must give the same verdict on every example file in `schemas/`. An invalid Agent definition example is listed with its problem line in both `harness/tests/test_schema_examples.py` and `runtime/tests/schema-examples.test.ts`.
