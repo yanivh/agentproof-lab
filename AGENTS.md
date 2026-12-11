@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repository. People should star
 
 agentproof is an open-source tool that makes customer-service agents measurable. It tests each Agent version against Simulated callers (AI models that play the customer) through one Adapter, the documented connection to the agent, and scores it before it ships. Kiezstrom, a fictional Berlin energy supplier, is the Reference agent.
 
-**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. C1, the Walking skeleton, is built: the five schemas, the runtime, the harness with `agentproof run` and `agentproof check`, the project's own CI and the Compose file. C2 to C12 are not built. Write application code only when a Ticket asks for it.
+**Stage:** the architecture is settled in ADRs 0001–0011 (architecture decision records, in `docs/adr/`); ADR-0003, on voice, is still Proposed and waits for a trial before MVP 2. MVP 1, the first minimum viable product, is cut into Changes in `docs/roadmap.md`. Every Change has its Spec in `docs/specs/`, and every Spec is cut into Tickets in `docs/tickets/`. C1, the Walking skeleton, is built: the five schemas, the runtime, the harness with `agentproof run` and `agentproof check`, the project's own CI and the Compose file. C2, the Kiezstrom mock CRM, is in progress: its Ticket 01 is built, so the mock CRM answers `get_customer` over MCP from the first few made-up customers; its other three Tools, the full seed data and its Compose service are not built. C3 to C12 are not built. Write application code only when a Ticket asks for it.
 
 ## Read before changing anything
 
@@ -99,6 +99,18 @@ Run it from the folder that holds the Agent definition, because every path is re
 - Print the full prompt and stop: `node runtime/dist/main.js <Agent definition> --show-prompt`. It needs no API key.
 - Without a build, Node.js runs the source: `node runtime/src/main.ts <Agent definition>`.
 
+### Mock CRM (`kiezstrom/crm/`, Go 1.27 or newer, one Go module)
+
+The Kiezstrom mock CRM is an MCP server. Run these inside `kiezstrom/crm/`:
+
+- Test: `go test ./...`. The tests start the server on this computer and call it through an MCP client, as an agent would. They read the expected values from the seed files and call no LLM.
+- Check the formatting: `gofmt -l .`, which must print nothing. Check for common mistakes: `go vet ./...`.
+- Start: `go run .`. It speaks MCP over HTTP at `http://localhost:8080/mcp` and needs no key and no login, so it listens on `127.0.0.1`, this computer only. `--host <address>` gives another address to listen on; give one only where the network around the server is closed, as inside a container. The port and the path are fixed (Spec C2, decision 1).
+- Build: `go build .` writes the program `crm`, which is git-ignored.
+- Without Go on this computer, run any of these in the official container, from the top of the repository: `docker run --rm -v "$PWD/kiezstrom/crm":/src -w /src golang:1.27 go test ./...`. To start the server that way, run `go run . --host 0.0.0.0` and add `-p 127.0.0.1:8080:8080` before the image's name: inside a container `127.0.0.1` is the container itself, so without `--host 0.0.0.0` the published port answers nothing. Keep the port published on `127.0.0.1`, so the server answers from this computer only.
+- The seed data is `kiezstrom/crm/seed/<company>/`, readable JSON files that are built into the program (`go:embed`), so a change to them needs a new build. There is one company, `kiezstrom`. All of it is synthetic: never put a real person, address or account number there. The server refuses to start on a seed file that breaks a rule, such as an amount without two decimals or an unknown `payment_status`.
+- Keep Go code out of `kiezstrom/agents/`, which holds the Agent definition only, and name no folder of the mock CRM `agents` or `scenarios`: the schema job checks every `.md` and `.yaml` file in folders with those names.
+
 ### Compose (`compose.yaml`, `.env.example`, `examples/`)
 
 Run these from the top of the repository:
@@ -131,6 +143,6 @@ It runs `agentproof check` on every Agent definition (each `.md` file in a folde
 
 ### CI (`.github/workflows/ci.yml`)
 
-Every pull request runs three jobs: the runtime's tests (`npm ci`, `npm run typecheck`, `npm test`), the harness's tests (`uv sync --locked`, `uv run pytest`) and the schema job. No job calls an LLM or gets a secret or an API key; keep it so. Each action is pinned to the commit of a release.
+Every pull request runs four jobs: the runtime's tests (`npm ci`, `npm run typecheck`, `npm test`), the harness's tests (`uv sync --locked`, `uv run pytest`), the mock CRM's tests (`gofmt -l .`, `go vet ./...`, `go test ./...`) and the schema job. No job calls an LLM or gets a secret or an API key; keep it so. Each action is pinned to the commit of a release.
 
 The harness and the runtime must give the same verdict on every example file in `schemas/`. An invalid Agent definition example is listed with its problem line in both `harness/tests/test_schema_examples.py` and `runtime/tests/schema-examples.test.ts`.

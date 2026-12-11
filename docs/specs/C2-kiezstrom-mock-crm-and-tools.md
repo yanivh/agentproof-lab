@@ -45,6 +45,7 @@ Developer and reviewer:
 - In Compose its service is named `kiezstrom-crm`, so an agent reaches it at `http://kiezstrom-crm:8080/mcp`. It is also reachable at `http://localhost:8080/mcp`, from the engineer's own computer only, not from the network.
 - It needs no key and no login. It is a test stand-in and must never hold real data.
 - It follows ADR-0002: the Tools are plain MCP tools, with a name, a description and an argument schema.
+- _2026-12-11, settled while building Ticket 01:_ the server answers each MCP request on its own and keeps no session (in MCP's words, it is stateless). It gives no session ID, and a Tool call is answered whether or not the client sent `initialize` first. Each answer to a `POST` is one plain JSON object, not a stream. The server opens no stream and sends nothing on its own: `GET` and `DELETE` on `/mcp` are answered with status 405. The reasons: no Tool needs a session, so an agent that was connected before the server restarted goes on calling without connecting again, and an answer can be read with `curl`. An MCP client of this server, such as the runtime's in C3, must work with that: it sends each request as a `POST`, accepts a JSON answer, and does not depend on a session ID or on a stream from the server. A request's `Accept` header names both `application/json` and `text/event-stream`, as MCP asks, or is left out; one that names only `application/json` is refused with status 400.
 
 ### 2. The four Tools
 

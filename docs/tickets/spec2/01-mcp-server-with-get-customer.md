@@ -6,16 +6,16 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An MCP client that connects at `/mcp` on port 8080 lists `get_customer` with a description and an argument schema. The server needs no key and no login.
-- [ ] `get_customer`, called with a customer number from the seed data, returns a JSON object with `customer_number`, `name`, `address` (with `street`, `house_number`, `postcode`, `city`), `email`, `payment_method`, `payment_status` and `amount_overdue`.
-- [ ] `payment_status` is one of `up to date`, `overdue` and `payment plan`. Money is a number in euros with two decimals.
-- [ ] A customer number is matched without regard to upper and lower case and to spaces around it: `k-1001` finds `K-1001`, and `K1001` does not.
-- [ ] An unknown customer number gives an MCP tool error with the text `No customer with this number.` The server never returns a near match.
-- [ ] A missing or malformed argument gives an MCP tool error that names the argument.
-- [ ] The Tool's description says what it returns and nothing about verification.
-- [ ] The seed data is kept as readable JSON files, in one folder for the company `kiezstrom`, and is part of the program that is built. The server serves it without a company argument.
-- [ ] After a restart, `get_customer` returns the same answers as before.
-- [ ] All seed data is synthetic.
-- [ ] An MCP client in the Go tests starts the server and calls it. Expected values come from the seed files. A job in GitHub Actions runs the Go tests on every pull request.
+- [x] An MCP client that connects at `/mcp` on port 8080 lists `get_customer` with a description and an argument schema. The server needs no key and no login.
+- [x] `get_customer`, called with a customer number from the seed data, returns a JSON object with `customer_number`, `name`, `address` (with `street`, `house_number`, `postcode`, `city`), `email`, `payment_method`, `payment_status` and `amount_overdue`.
+- [x] `payment_status` is one of `up to date`, `overdue` and `payment plan`. Money is a number in euros with two decimals.
+- [x] A customer number is matched without regard to upper and lower case and to spaces around it: `k-1001` finds `K-1001`, and `K1001` does not.
+- [x] An unknown customer number gives an MCP tool error with the text `No customer with this number.` The server never returns a near match.
+- [x] A missing or malformed argument gives an MCP tool error that names the argument.
+- [x] The Tool's description says what it returns and nothing about verification.
+- [x] The seed data is kept as readable JSON files, in one folder for the company `kiezstrom`, and is part of the program that is built. The server serves it without a company argument.
+- [x] After a restart, `get_customer` returns the same answers as before.
+- [x] All seed data is synthetic.
+- [x] An MCP client in the Go tests starts the server and calls it. Expected values come from the seed files. A job in GitHub Actions runs the Go tests on every pull request.

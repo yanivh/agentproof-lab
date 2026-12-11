@@ -3,7 +3,7 @@
 > New project, 2026-12-09; aligned with `docs/vision.md` and `CONTEXT.md` on 2026-12-09.
 >
 > The product is described in Part 1 of `docs/vision.md`. Part 2 cuts it into a series of MVPs (minimum viable products: small releases, each usable on its own).
-> **MVP 1 — Grounded agent, evaluated through the Adapter** is In progress: C1, the Walking skeleton, is done, and C2 to C12 are left. This file cuts it into 12 Changes, and each has its Spec in `docs/specs/`.
+> **MVP 1 — Grounded agent, evaluated through the Adapter** is In progress: C1, the Walking skeleton, is done, C2, the Kiezstrom mock CRM and Tools, is in progress, and C3 to C12 are left. This file cuts it into 12 Changes, and each has its Spec in `docs/specs/`.
 > MVP 1 starts with a Walking skeleton (C1) instead of building each component on its own. That way the contracts between components are tested against real code first, and the components can then be built in parallel.
 
 ## How to read this
@@ -56,7 +56,7 @@ Status values: *Planned* · *Spec written (link)* · *In progress* · *Done*.
 | # | Change | Owns | Functionality IDs | Track | Depends on | Status |
 |---|---|---|---|---|---|---|
 | C1 | Walking skeleton | The five contracts, the project's own CI, and the thinnest path from `agentproof run` through the Adapter to a runtime agent and back into a Run file | AR-1, AR-3, AD-1, AD-2, OB-1 | Large | — | Done ([Spec](specs/C1-walking-skeleton.md)) |
-| C2 | Kiezstrom mock CRM and Tools | The Go MCP server, its ~20 synthetic customers and the four Kiezstrom Tools | KZ-4, KZ-5 | Large | — | [Spec written](specs/C2-kiezstrom-mock-crm-and-tools.md) |
+| C2 | Kiezstrom mock CRM and Tools | The Go MCP server, its ~20 synthetic customers and the four Kiezstrom Tools | KZ-4, KZ-5 | Large | — | In progress ([Spec](specs/C2-kiezstrom-mock-crm-and-tools.md)) |
 | C3 | Tools, Caller verification and Handoff in the runtime | Calling MCP Tools, blocking Protected Tools until verification, Handoff with a Handoff reason | CH-1, CH-2 | Large | C1, C2 | [Spec written](specs/C3-tools-caller-verification-handoff.md) |
 | C4 | Knowledge search | Reading documents in, searching by keyword and meaning, newest document per Subject, sources; the Knowledge document format | KS-1 … KS-5 | Large | C1, C3 (its Spec: the loop of LLM calls, built by whichever comes first) | [Spec written](specs/C4-knowledge-search.md) |
 | C5 | Kiezstrom starter documents | About 15 documents in German and English, with a trap | KZ-1 | Small | C2, C4 (its Spec; its check in CI needs C4 built) | [Spec written](specs/C5-kiezstrom-starter-documents.md) |
@@ -114,7 +114,7 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 ### C2 · Kiezstrom mock CRM and Tools (Large)
 
-**Status:** [Spec written](specs/C2-kiezstrom-mock-crm-and-tools.md)
+**Status:** In progress (2026-12-11: Ticket 01 of its [Spec](specs/C2-kiezstrom-mock-crm-and-tools.md) is built, so the mock CRM answers `get_customer` over MCP from the first few made-up customers; Tickets 02 to 05 are not built)
 
 **Problem.** The typical Kiezstrom calls need account data, such as invoices and contracts. Both agents need the same customer records to be compared fairly.
 
