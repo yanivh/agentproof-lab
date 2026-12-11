@@ -92,6 +92,25 @@ def test_a_late_answer_ends_its_scenario_in_error_and_the_turn_is_not_sent_again
     assert agentproof("check", file).returncode == 0
 
 
+def test_the_time_limit_holds_for_the_whole_turn_when_the_answer_trickles_in(agentproof, scripted_agent, tmp_path):
+    # Every byte comes well inside the limit, and the whole answer takes about 4 seconds.
+    agent = scripted_agent({"What do I owe?": Step(say("You owe 84.20 euros."), seconds_between_bytes=0.05)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text("turn_time_limit_seconds: 0.5\n")
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml")
+
+    assert result.returncode == 1
+    message = "Turn 2: the agent did not answer within 0.5 seconds."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    late, went_through = run["scenarios"]
+    assert (late["result"], late["stop_rule"], late["message"]) == ("error", "error", message)
+    assert 500 <= late["duration_ms"] < 1600
+    assert went_through["result"] == "partly checked"
+
+
 def an_address_with_no_agent():
     """A Base address on this computer at which nothing answers."""
     with socket.socket() as taken:
