@@ -177,6 +177,40 @@ def test_a_use_case_without_caller_lines_is_listed_as_not_run(agentproof, script
     }
 
 
+def test_a_use_case_without_caller_lines_is_listed_as_not_run_when_the_set_has_no_personas(
+    agentproof, scripted_agent, tmp_path
+):
+    agent = scripted_agent(SCRIPT)
+    without_personas = WITH_A_USE_CASE_FOR_SIMULATED_CALLERS.replace(
+        "personas:\n  calm:\n    description: Speaks slowly.\n  angry:\n    description: Is upset.", "personas: {}"
+    )
+    assert "personas: {}" in without_personas
+    (tmp_path / "set.yaml").write_text(without_personas)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 0, result.stderr
+    assert "bill-higher: not run. It has no caller_lines, and Simulated callers arrive with C6." in result.stdout
+    file, run = run_file(tmp_path / "runs")
+    assert agentproof("check", file).returncode == 0
+    # With no Persona to play it, the Use case is still listed: once per language, with no Persona.
+    not_run = [scenario for scenario in run["scenarios"] if scenario["use_case"] == "bill-higher"]
+    assert [(scenario["id"], scenario["persona"], scenario["language"]) for scenario in not_run] == [
+        ("bill-higher.de", None, "de"),
+        ("bill-higher.en", None, "en"),
+    ]
+    assert {(scenario["result"], scenario["message"]) for scenario in not_run} == {
+        ("not run", "Not run. It has no caller_lines, and Simulated callers arrive with C6.")
+    }
+    by_use_case = duckdb.sql(
+        f"""
+        select scenario.use_case, scenario.result, count(*)
+        from (select unnest(scenarios) as scenario from '{file}') group by all order by all
+        """
+    ).fetchall()
+    assert by_use_case == [("are-you-a-person", "partly checked", 1), ("bill-higher", "not run", 2)]
+
+
 def test_the_run_file_records_what_was_run(agentproof, scripted_agent, tmp_path):
     agent = scripted_agent(SCRIPT)
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)

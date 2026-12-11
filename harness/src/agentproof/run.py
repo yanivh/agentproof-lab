@@ -182,15 +182,17 @@ def _not_run(use_case, scenario_set, note=NOT_RUN_NOTE):
                 message=f"Not run. {note}",
             )
         ]
+    # A set without Personas has no Scenario for this Use case. It is still listed, once per
+    # language and with no Persona, so that a Use case never vanishes from the Run file.
     return [
         run_file.scenario_record(
-            id=f"{use_case['id']}.{persona}.{language}",
+            id=f"{use_case['id']}.{language}" if persona is None else f"{use_case['id']}.{persona}.{language}",
             use_case=use_case,
             persona=persona,
             language=language,
             result="not run",
             message=f"Not run. {note}",
         )
-        for persona in scenario_set.personas
+        for persona in scenario_set.personas or [None]
         for language in scenario_set.languages
     ]
