@@ -42,17 +42,17 @@ Issues and PRs share one set of numbers on GitHub, so `#42` on its own may be ei
 
 ## Tickets mirrored as issues
 
-The user may ask for a Ticket to be shown on the project board. It is then copied into a GitHub issue titled `C<nn>-<NN>: <Ticket title>`, as a sub-issue of one issue for its Spec, with its blockers as native issue dependencies. The Spec's issue is titled `C<nn> — <Spec title>`. In an issue title the Change's number is written with two digits (`C01`, `C02-03`), so that C1 is not taken for C10 on the board. Files, folders and the docs keep `C1`. The file stays the Ticket. The issue is its card on the board: it shows where the Ticket stands and holds a copy of its text. Nobody works from the issue, and nothing is decided in it.
+The user may ask for a Ticket to be shown on the project board. It is then copied into a GitHub issue titled `C<nn>-<NN>: <Ticket title>`, as a sub-issue of one issue for its Spec, with its blockers as native issue dependencies. The Spec's issue is titled `C<nn> — <Spec title>`. In an issue title the Change's number is written with two digits (`C01`, `C02-03`), so that C1 is not taken for C10 on the board. Files, folders and the docs keep `C1`. The file stays the Ticket. The issue is its card on the board: it shows where the Ticket stands and holds a copy of its text, with its Status and its boxes as they are in the file on `main`. Nobody works from the issue, and nothing is decided in it.
 
 What to update, and when:
 
 | When | In the file | On the issue |
 |---|---|---|
 | Work on the Ticket starts | Status becomes `in progress`, in the first commit of the branch | Assign it, and move its card to "In progress". Remove the label `ready-for-agent`. |
-| During the work | Nothing, unless the Ticket's text must change | Nothing. Do not tick boxes on the issue. |
-| The Ticket's text changes (a box is added or reworded) | Change the file, with the Spec first if the Spec changes | Once the change is on `main`, copy the new text into the issue's body. Its boxes stay unticked. |
-| The Ticket is finished | The PR ticks the boxes and sets Status to `done` | The PR's description says `Closes #<issue>`, so merging closes the issue. Nothing is done by hand. |
-| A "By hand" box is still open after the PR | The person who makes the check ticks it in the file, or asks an agent to | The issue stays open until then: write `Part of #<issue>` in the PR instead of `Closes`. |
+| During the work | Nothing, unless the Ticket's text must change | Nothing. Do not tick boxes on the issue while the work is going on: its boxes follow the file on `main`. |
+| The Ticket's text changes (a box is added or reworded) | Change the file, with the Spec first if the Spec changes | Once the change is on `main`, copy the new text into the issue's body, with each box ticked or open as in the file. |
+| The Ticket is finished | The PR ticks the boxes and sets Status to `done` | The PR's description says `Closes #<issue>`, so merging closes the issue. After the merge, copy the Ticket's text from `main` into the issue's body: its Status, and its boxes as ticked in the file. In the Spec's issue, tick the Ticket in the list. |
+| A "By hand" box is still open after the PR | The person who makes the check ticks it in the file, or asks an agent to | The issue stays open until then: write `Part of #<issue>` in the PR instead of `Closes`. Once the box is ticked on `main`, copy the Ticket's text into the issue as above and close the issue. |
 
 When the file and the issue disagree, the file is right and the issue is corrected. A comment on the issue that changes what to build is moved into the file, or into the Spec, before anyone acts on it. The link to the Ticket file in the issue's body points at `main`.
 
