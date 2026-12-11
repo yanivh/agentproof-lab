@@ -87,20 +87,27 @@ func seedCustomers(t *testing.T) []map[string]any {
 // seedList reads one seed file, a JSON list of objects, as plain JSON.
 func seedList(t *testing.T, file string) []map[string]any {
 	t.Helper()
-	content, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatalf("the seed file cannot be read: %v", err)
-	}
 	var list []map[string]any
-	decoder := json.NewDecoder(bytes.NewReader(content))
-	decoder.UseNumber()
-	if err := decoder.Decode(&list); err != nil {
-		t.Fatalf("%s is not a JSON list of objects: %v", file, err)
-	}
+	readJSONFile(t, file, &list)
 	if len(list) == 0 {
 		t.Fatalf("%s is empty, so nothing would be checked", file)
 	}
 	return list
+}
+
+// readJSONFile reads a seed file or the Facts file into a value of the shape
+// the caller expects, with every number kept as it is written.
+func readJSONFile(t *testing.T, file string, into any) {
+	t.Helper()
+	content, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatalf("%s cannot be read: %v", file, err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(content))
+	decoder.UseNumber()
+	if err := decoder.Decode(into); err != nil {
+		t.Fatalf("%s is not JSON of the expected shape: %v", file, err)
+	}
 }
 
 func callTool(t *testing.T, session *mcp.ClientSession, tool string, arguments map[string]any) *mcp.CallToolResult {
