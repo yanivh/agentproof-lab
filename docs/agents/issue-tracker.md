@@ -52,7 +52,7 @@ What to update, and when:
 | During the work | Nothing, unless the Ticket's text must change | Nothing. Do not tick boxes on the issue. |
 | The Ticket's text changes (a box is added or reworded) | Change the file, with the Spec first if the Spec changes | Once the change is on `main`, copy the new text into the issue's body. Its boxes stay unticked. |
 | The Ticket is finished | The PR ticks the boxes and sets Status to `done` | The PR's description says `Closes #<issue>`, so merging closes the issue. Nothing is done by hand. |
-| A "By hand" box is still open after the PR | A person ticks it in the file | The issue stays open until then: write `Part of #<issue>` in the PR instead of `Closes`. |
+| A "By hand" box is still open after the PR | The person who makes the check ticks it in the file, or asks an agent to | The issue stays open until then: write `Part of #<issue>` in the PR instead of `Closes`. |
 
 When the file and the issue disagree, the file is right and the issue is corrected. A comment on the issue that changes what to build is moved into the file, or into the Spec, before anyone acts on it. The link to the Ticket file in the issue's body points at `main`.
 

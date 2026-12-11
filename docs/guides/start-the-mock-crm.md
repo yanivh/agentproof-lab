@@ -95,7 +95,7 @@ So Compose starts the runtime only once the mock CRM answers. Never run `docker 
 
 ### 6. Tick the box
 
-If steps 2 to 4 showed what they should, tick the box that starts with "By hand" in [`docs/tickets/spec2/05-compose-service-with-health-check.md`](../tickets/spec2/05-compose-service-with-health-check.md) and set its Status to `done`. An AI coding agent never ticks this box.
+If steps 2 to 4 showed what they should, tick the box that starts with "By hand" in [`docs/tickets/spec2/05-compose-service-with-health-check.md`](../tickets/spec2/05-compose-service-with-health-check.md) and set its Status to `done`. An AI coding agent does not tick this box by default: it ticks it only when you, having made the check, ask it to.
 
 ### 7. Stop everything
 

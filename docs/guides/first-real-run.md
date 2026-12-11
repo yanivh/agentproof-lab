@@ -111,7 +111,7 @@ The answer is one JSON object. Its `messages` hold the agent's lines, its `agent
 
 ### 6. Tick the boxes
 
-If steps 4 and 5 showed what they should, tick the two boxes that start with "By hand" in [`docs/tickets/spec1/10-compose-and-first-real-run.md`](../tickets/spec1/10-compose-and-first-real-run.md) and set its Status to `done`. An AI coding agent never ticks these boxes.
+If steps 4 and 5 showed what they should, tick the two boxes that start with "By hand" in [`docs/tickets/spec1/10-compose-and-first-real-run.md`](../tickets/spec1/10-compose-and-first-real-run.md) and set its Status to `done`. An AI coding agent does not tick these boxes by default: it ticks them only when you, having made the checks, ask it to.
 
 ### 7. Stop everything
 
