@@ -52,7 +52,8 @@ class Job:
         if os.environ.get("GITHUB_ACTIONS"):
             print(f"::error file={file}::{reason}")
 
-    def skip(self, what):
+    def leave_unchecked(self, what):
+        """Record what could not be checked. It is printed as "Not checked", never as passed."""
         self.not_checked.append(what)
         if os.environ.get("GITHUB_ACTIONS"):
             print(f"::warning::Not checked: {what}")
@@ -124,7 +125,7 @@ def check_agent_definitions_and_scenario_sets(job):
             if not any(file.startswith(example_folder + "/") for file in files):
                 job.fail(example_folder, f"holds no {name}. Decision 18 of Spec C1 puts the example {name} there.")
         else:
-            job.skip(f"the example {name} in {example_folder}/, because examples/ does not exist yet.")
+            job.leave_unchecked(f"the example {name} in {example_folder}/, because examples/ does not exist yet.")
 
         if not files:
             if kind == "agent-definition":
@@ -132,7 +133,7 @@ def check_agent_definitions_and_scenario_sets(job):
                 job.fail(folder_name, f"no {name} was found in the whole repository.")
             elif not has_examples:
                 print(f"No {name} exists yet.")
-                job.skip(f"any {name}, because no folder named {folder_name} holds one yet.")
+                job.leave_unchecked(f"any {name}, because no folder named {folder_name} holds one yet.")
 
 
 def check_example_files(job):

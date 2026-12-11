@@ -76,6 +76,19 @@ _PATTERN_WORDS = {
     ),
 }
 
+# A pattern that a value must not match. The value may hold a secret, so no sentence repeats it.
+_FORBIDDEN_PATTERN_WORDS = {
+    "^https?://([^/?#\\s]*@|\\S*[?#])": (
+        "must not hold a user name, a password, a query part or a fragment. "
+        "A secret goes in headers, which names the environment variable that holds it"
+    ),
+}
+
+# What a user name, a password, a query part or a fragment is written with. A value that should
+# be an address and holds one of them is not repeated either.
+_MAY_HOLD_A_SECRET = ("@", "?", "#")
+_ADDRESS_PATTERN = "^https?://\\S+$"
+
 
 def _got(value, hidden=False):
     """Say what was found. A hidden value is named by its type only."""
@@ -119,6 +132,8 @@ def _sentences(error):
         # Fields the schema forbids under a condition, such as the `result` of a refused
         # Tool call. The value is not repeated: it could be account data.
         return [f"{_field([*steps, name])} must be left out." for name in wanted["required"] if name in value]
+    if rule == "not" and wanted.get("pattern") in _FORBIDDEN_PATTERN_WORDS:
+        return [f"{field} {_FORBIDDEN_PATTERN_WORDS[wanted['pattern']]}."]
     if rule == "required":
         return [f"{_field([*steps, name])} is missing." for name in wanted if name not in value]
     if rule == "dependentRequired":
@@ -142,6 +157,8 @@ def _sentences(error):
         reason = f"must be {json.dumps(wanted)}, got {got}"
     elif rule == "pattern":
         words = _PATTERN_WORDS.get(wanted, f"must match the pattern {wanted}")
+        if wanted == _ADDRESS_PATTERN and any(mark in value for mark in _MAY_HOLD_A_SECRET):
+            got = _got(value, hidden=True)
         reason = f"{words}, got {got}"
     elif rule in ("minLength", "minItems", "minProperties") and wanted == 1:
         reason = "must not be empty"

@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { InvalidAgentDefinition, loadAgentDefinition } from "./agent-definition.ts";
 import { providerLlm } from "./llm.ts";
 import { buildPrompt } from "./prompt.ts";
-import { CannotStart, SQLITE_FILE, startRuntime, TURN_RECORD_DAYS } from "./runtime.ts";
+import { CannotStart, MCP_TIME_LIMIT_MS, SQLITE_FILE, startRuntime, TURN_RECORD_DAYS } from "./runtime.ts";
 
 const USAGE = `Usage: agentproof-runtime <Agent definition> [--show-prompt] [--port <number>] [--host <address>]
                           [--sqlite-file <file>]
@@ -16,7 +16,7 @@ const USAGE = `Usage: agentproof-runtime <Agent definition> [--show-prompt] [--p
   <Agent definition>  The path of the one Agent definition to serve. It, and every path in
                       it, is read relative to the folder the command is started from.
                       Every MCP server it names must be running: the runtime asks each
-                      for its Tools at start, for up to 30 seconds.
+                      for its Tools at start, for up to ${MCP_TIME_LIMIT_MS / 1000} seconds.
   --show-prompt       Print the full prompt the LLM would be sent, and stop.
   --port <number>     The port to listen on. Default: 8000.
   --host <address>    The address to listen on. Default: 127.0.0.1, this computer only.

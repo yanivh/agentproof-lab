@@ -3,8 +3,11 @@
 // Each test starts the runtime on an Agent definition in a throwaway folder, sends it what
 // the harness would send, and reads the answers. No test calls an LLM.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import { problems } from "../src/contracts.ts";
+import { LLM_TIME_LIMIT_MS, LONGEST_LLM_WAIT_MS, RETRY_DELAYS_MS } from "../src/runtime.ts";
 import { fakeLlm, overloaded, refused, start, tooManyRequests } from "./helpers.ts";
 
 test("a turn is answered with the agent's line, and the conversation goes on", async () => {
@@ -166,6 +169,21 @@ test("when the LLM keeps failing, the turn is tried again 3 times and then answe
     error: "The LLM did not answer after 4 tries: the provider limits requests. Send the turn again later.",
   });
   expect(llm.calls).toHaveLength(4);
+});
+
+test("the 503 of an LLM that keeps timing out arrives well inside the time the harness waits for a turn", () => {
+  // The harness's side of the bargain, from the contract both sides read.
+  const configuration = JSON.parse(
+    readFileSync(join(import.meta.dirname, "..", "schemas", "harness-configuration", "schema.json"), "utf8"),
+  );
+  const harnessWaitsMs = configuration.properties.turn_time_limit_seconds.default * 1000;
+  expect(harnessWaitsMs).toBe(120_000);
+
+  // Decision 9: up to 3 retries, so 4 tries, each to its time limit, and the 3 waits between them.
+  expect(RETRY_DELAYS_MS).toHaveLength(3);
+  expect(LONGEST_LLM_WAIT_MS).toBe(4 * LLM_TIME_LIMIT_MS + RETRY_DELAYS_MS[0]! + RETRY_DELAYS_MS[1]! + RETRY_DELAYS_MS[2]!);
+  // Room to spare for the network and for a turn that waits behind another of its conversation.
+  expect(LONGEST_LLM_WAIT_MS).toBeLessThanOrEqual(harnessWaitsMs - 15_000);
 });
 
 test("a turn that failed leaves the conversation unchanged", async () => {

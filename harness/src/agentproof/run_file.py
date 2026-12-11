@@ -94,6 +94,21 @@ def turn_record(caller_line, answer):
     }
 
 
+def failed_turn_record(caller_line, answer=None):
+    """A turn whose caller line was sent and that brought no answer the Adapter contract allows.
+
+    It holds no agent line. The Scenario's message says what went wrong. `answer` is
+    what came back, when anything did: only its round-trip time is kept.
+    """
+    return {
+        "caller_line": caller_line,
+        "agent_lines": [],
+        "ended": None,
+        "details": None,
+        "round_trip_ms": answer.round_trip_ms if answer else None,
+    }
+
+
 def write(folder, name, record):
     """Write the Run file into the folder, which is made when it is not there, and return its path."""
     folder = Path(folder)

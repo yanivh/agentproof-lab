@@ -98,6 +98,18 @@ const PATTERN_WORDS: Record<string, string> = {
     "must be a time in UTC such as 2026-12-10T09:30:00Z",
 };
 
+// A pattern that a value must not match. The value may hold a secret, so no sentence repeats it.
+const FORBIDDEN_PATTERN_WORDS: Record<string, string> = {
+  "^https?://([^/?#\\s]*@|\\S*[?#])":
+    "must not hold a user name, a password, a query part or a fragment. " +
+    "A secret goes in headers, which names the environment variable that holds it",
+};
+
+// What a user name, a password, a query part or a fragment is written with. A value that should
+// be an address and holds one of them is not repeated either.
+const MAY_HOLD_A_SECRET = /[@?#]/;
+const ADDRESS_PATTERN = "^https?://\\S+$";
+
 /** Say what was found. A hidden value is named by its type only. */
 function got(value: unknown, hidden = false): string {
   if (value === null || value === undefined) return "nothing";
@@ -151,6 +163,10 @@ function sentenceOf(error: ErrorObject, data: unknown): string | undefined {
       .join(" ");
   }
 
+  if (keyword === "not" && typeof wanted?.pattern === "string" && wanted.pattern in FORBIDDEN_PATTERN_WORDS) {
+    return `${field} ${FORBIDDEN_PATTERN_WORDS[wanted.pattern]}.`;
+  }
+
   let reason: string;
   if (keyword === "type") {
     const kinds: string[] = Array.isArray(wanted) ? wanted : [wanted];
@@ -163,6 +179,7 @@ function sentenceOf(error: ErrorObject, data: unknown): string | undefined {
   } else if (keyword === "const") {
     reason = `must be ${JSON.stringify(wanted)}, got ${found}`;
   } else if (keyword === "pattern") {
+    if (wanted === ADDRESS_PATTERN && typeof value === "string" && MAY_HOLD_A_SECRET.test(value)) found = got(value, true);
     reason = `${PATTERN_WORDS[wanted] ?? `must match the pattern ${wanted}`}, got ${found}`;
   } else if (["minLength", "minItems", "minProperties"].includes(keyword) && wanted === 1) {
     reason = "must not be empty";

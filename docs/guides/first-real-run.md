@@ -29,10 +29,10 @@ The first start builds the container and takes a few minutes. The second command
 ```
 runtime-1  | skeleton: A small agent with no Skills and no Tools. It answers with an LLM alone.
 runtime-1  | Agent version: skeleton@<12 characters>
-runtime-1  | The agent skeleton answers POST http://0.0.0.0:8000/turn
+runtime-1  | The agent skeleton answers POST http://localhost:8000/turn
 ```
 
-The address `0.0.0.0` is the one inside the container. From your computer the agent's Base address is `http://localhost:8000`.
+So the agent's Base address is `http://localhost:8000`.
 
 ### 2. Check that only your own computer can reach it
 

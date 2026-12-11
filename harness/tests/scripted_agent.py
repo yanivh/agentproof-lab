@@ -15,6 +15,8 @@ with nothing odd about it:
         "Hello again": Step(say("Hi."), status=500),                         # a failed turn
         "Where to?": Step(say("Moved."), status=302, headers={"Location": "http://127.0.0.1:1/turn"}),  # a redirect
         "Who are you?": {**say("An AI."), "agent_version": "other@000000000002"},  # a changed version
+        "How much?": Step(say("84.20 euros."), seconds_between_bytes=0.05),  # an answer that trickles in
+        "Still there?": Step(None, raw=b"this is not HTTP\r\n\r\n"),         # a broken answer
     })
 
 An answer is sent exactly as the script holds it, so it may break the Adapter
@@ -27,7 +29,7 @@ recorded and answered like a POST, so a test can see a redirect that was followe
 import json
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DEFAULT_AGENT_VERSION = "scripted@0123456789ab"
@@ -52,6 +54,10 @@ class Step:
     """How long the agent waits before it answers."""
     headers: dict = field(default_factory=dict)
     """Headers sent with the answer, such as the `Location` of a redirect."""
+    seconds_between_bytes: float = 0
+    """How long the agent waits after each byte of the body, for an answer that trickles in."""
+    raw: bytes | None = None
+    """Bytes sent in place of the whole HTTP answer, before the connection is closed: a broken answer."""
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,10 @@ class ScriptedAgent:
 
                 step = agent._step_for(body)
                 time.sleep(step.delay_seconds)
+                if step.raw is not None:
+                    self.close_connection = True
+                    self.wfile.write(step.raw)
+                    return
                 sent = json.dumps(step.answer).encode("utf-8")
                 self.send_response(step.status)
                 self.send_header("Content-Type", "application/json")
@@ -96,7 +106,13 @@ class ScriptedAgent:
                     self.send_header(name, value)
                 self.end_headers()
                 try:
-                    self.wfile.write(sent)
+                    if step.seconds_between_bytes:
+                        for byte in sent:
+                            self.wfile.write(bytes([byte]))
+                            self.wfile.flush()
+                            time.sleep(step.seconds_between_bytes)
+                    else:
+                        self.wfile.write(sent)
                 except OSError:
                     pass  # The harness stopped waiting for a late answer.
 
@@ -122,7 +138,7 @@ class ScriptedAgent:
         answer = step.answer
         if isinstance(answer, dict) and "agent_version" not in answer and self.agent_version is not None:
             answer = {**answer, "agent_version": self.agent_version}
-        return Step(answer, step.status, step.delay_seconds, step.headers)
+        return replace(step, answer=answer)
 
     @property
     def caller_lines(self):

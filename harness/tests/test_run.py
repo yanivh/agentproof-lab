@@ -4,12 +4,12 @@ Each test runs the command, then reads the exit code, the messages and the Run f
 """
 
 import hashlib
-import json
 import re
 import uuid
 
 import duckdb
 
+from conftest import run_file
 from scripted_agent import Step, say
 
 SCENARIO_SET = """\
@@ -36,12 +36,6 @@ SCRIPT = {
     "Hello, are you a person?": say("No, I am an AI.", "How can I help you?"),
     "Thank you, goodbye.": say("Goodbye!"),
 }
-
-
-def run_file(folder):
-    """The one Run file in the folder, as its path and its data."""
-    (file,) = folder.glob("*.json")
-    return file, json.loads(file.read_text())
 
 
 def test_a_run_writes_a_run_file_with_every_line_and_a_confirmed_agent_version(agentproof, scripted_agent, tmp_path):
@@ -175,6 +169,40 @@ def test_a_use_case_without_caller_lines_is_listed_as_not_run(agentproof, script
         "duration_ms": None,
         "turns": [],
     }
+
+
+def test_a_use_case_without_caller_lines_is_listed_as_not_run_when_the_set_has_no_personas(
+    agentproof, scripted_agent, tmp_path
+):
+    agent = scripted_agent(SCRIPT)
+    without_personas = WITH_A_USE_CASE_FOR_SIMULATED_CALLERS.replace(
+        "personas:\n  calm:\n    description: Speaks slowly.\n  angry:\n    description: Is upset.", "personas: {}"
+    )
+    assert "personas: {}" in without_personas
+    (tmp_path / "set.yaml").write_text(without_personas)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 0, result.stderr
+    assert "bill-higher: not run. It has no caller_lines, and Simulated callers arrive with C6." in result.stdout
+    file, run = run_file(tmp_path / "runs")
+    assert agentproof("check", file).returncode == 0
+    # With no Persona to play it, the Use case is still listed: once per language, with no Persona.
+    not_run = [scenario for scenario in run["scenarios"] if scenario["use_case"] == "bill-higher"]
+    assert [(scenario["id"], scenario["persona"], scenario["language"]) for scenario in not_run] == [
+        ("bill-higher.de", None, "de"),
+        ("bill-higher.en", None, "en"),
+    ]
+    assert {(scenario["result"], scenario["message"]) for scenario in not_run} == {
+        ("not run", "Not run. It has no caller_lines, and Simulated callers arrive with C6.")
+    }
+    by_use_case = duckdb.sql(
+        f"""
+        select scenario.use_case, scenario.result, count(*)
+        from (select unnest(scenarios) as scenario from '{file}') group by all order by all
+        """
+    ).fetchall()
+    assert by_use_case == [("are-you-a-person", "partly checked", 1), ("bill-higher", "not run", 2)]
 
 
 def test_the_run_file_records_what_was_run(agentproof, scripted_agent, tmp_path):
@@ -367,13 +395,13 @@ def test_the_label_names_the_agent_version_when_the_agent_reports_none(agentproo
     agent = scripted_agent(SCRIPT, agent_version=None)
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)
 
-    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--agent-version", "billing bot v3")
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--agent-version", "billing agent v3")
 
     assert result.returncode == 0, result.stderr
     file, run = run_file(tmp_path / "runs")
-    assert (run["agent"]["version"], run["agent"]["version_confirmed"]) == ("billing bot v3", False)
-    assert "-billingbotv3-" in file.name
-    assert "Agent version: billing bot v3 (unconfirmed: the agent reported none)" in result.stdout
+    assert (run["agent"]["version"], run["agent"]["version_confirmed"]) == ("billing agent v3", False)
+    assert "-billingagentv3-" in file.name
+    assert "Agent version: billing agent v3 (unconfirmed: the agent reported none)" in result.stdout
 
 
 def test_the_label_does_not_replace_the_version_the_agent_reports(agentproof, scripted_agent, tmp_path):
@@ -401,7 +429,11 @@ def test_a_failed_turn_ends_its_scenario_in_error_and_the_run_goes_on(agentproof
     assert agent.caller_lines == ["Hello, are you a person?", "Wann haben Sie geöffnet?"]
     file, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
-    assert (failed["result"], failed["stop_rule"], failed["turns"]) == ("error", "error", [])
+    assert (failed["result"], failed["stop_rule"]) == ("error", "error")
+    # The caller line was sent, so the transcript holds it, with nothing from the agent.
+    assert failed["turns"] == [
+        {"caller_line": "Hello, are you a person?", "agent_lines": [], "ended": None, "details": None, "round_trip_ms": None}
+    ]
     assert failed["message"] == "Turn 1: the agent answered with HTTP status 503."
     assert went_through["result"] == "partly checked"
     assert "are-you-a-person.fixed: Turn 1: the agent answered with HTTP status 503." in result.stdout

@@ -22,6 +22,9 @@ const INVALID_AGENT_DEFINITIONS: Record<string, string> = {
   "model-without-provider.md": 'model must name a model as provider:model, got "claude-haiku-5-5".',
   "max-failures-as-text.md": 'skills.caller_verification.max_failures must be a whole number, got "two".',
   "header-with-its-value.md": "tools[0].headers.Authorization must be an object, got text.",
+  "mcp-address-with-a-password.md":
+    "tools[0].mcp must not hold a user name, a password, a query part or a fragment. " +
+    "A secret goes in headers, which names the environment variable that holds it.",
   "empty-body.md": "the body must not be empty. It is the agent's prompt.",
   "key-written-twice.md": 'the frontmatter is not valid YAML: line 5, column 1: the key "model" is written twice.',
 };

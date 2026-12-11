@@ -109,9 +109,10 @@
         "required": ["mcp"],
         "properties": {
           "mcp": {
-            "description": "The HTTP address of the MCP server. MCP servers over stdio are not supported.",
+            "description": "The HTTP address of the MCP server. MCP servers over stdio are not supported. The address is printed at start, so it never holds a secret: one with a user name, a password, a query part or a fragment is refused. A secret goes in headers.",
             "type": "string",
-            "pattern": "^https?://\\S+$"
+            "pattern": "^https?://\\S+$",
+            "not": { "pattern": "^https?://([^/?#\\s]*@|\\S*[?#])" }
           },
           "headers": {
             "description": "The headers to send to the MCP server: a map from a header's name to where its value comes from. A value is never written in this file.",

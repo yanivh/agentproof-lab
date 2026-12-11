@@ -178,6 +178,46 @@ test("the Tools are not offered to the LLM", async () => {
   expect(llm.calls[0]!.prompt).not.toContain("get_customer");
 });
 
+test.each([
+  // Synthetic values. Each stands for a secret, so no message may repeat it.
+  "http://synthetic-user:synthetic-secret-4711@127.0.0.1:9/mcp",
+  "https://synthetic-secret-4711@127.0.0.1:9/mcp",
+  "http://127.0.0.1:9/mcp?token=synthetic-secret-4711",
+  "http://127.0.0.1:9/mcp#synthetic-secret-4711",
+])("an MCP address that may hold a secret stops the start and is not printed: %s", async (address) => {
+  const printed: string[] = [];
+  const started = start(fakeLlm(), {
+    definition: withFrontmatter(`tools:\n  - mcp: ${address}`),
+    print: (line) => printed.push(line),
+    mcpTimeLimitMs: 300,
+  });
+
+  await expect(started).rejects.toBeInstanceOf(InvalidAgentDefinition);
+  const refusal = await started.catch((error: Error) => error.message);
+  expect(refusal).toBe(
+    "agents/agent.md: tools[0].mcp must not hold a user name, a password, a query part or a fragment. " +
+      "A secret goes in headers, which names the environment variable that holds it.",
+  );
+  expect(printed.join("\n")).not.toContain("synthetic");
+});
+
+test("an MCP address with an at sign in its path only is taken", async () => {
+  const mcp = await standInMcp();
+  const runtime = await start(fakeLlm(), { definition: withFrontmatter(`tools:\n  - mcp: ${mcp.address}/@crm`) });
+
+  expect(runtime.tools[0]!.server).toBe(`${mcp.address}/@crm`);
+});
+
+test("a Tool server that is no HTTP address and may hold a secret is not printed", async () => {
+  const address = "ftp://synthetic-user:synthetic-secret-4711@crm/mcp";
+
+  const started = start(fakeLlm(), { definition: withFrontmatter(`tools:\n  - mcp: ${address}`) });
+
+  await expect(started).rejects.toThrow(
+    "agents/agent.md: tools[0].mcp must be an HTTP address such as http://localhost:8080/mcp, got text.",
+  );
+});
+
 test("an MCP server over stdio is not supported: its command is refused as not an HTTP address", async () => {
   const started = start(fakeLlm(), { definition: withFrontmatter("tools:\n  - mcp: npx crm-mcp-server") });
 

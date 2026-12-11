@@ -3,9 +3,9 @@
 Each test runs the command, then reads the exit code, the messages and the Run file.
 """
 
-import json
 import socket
 
+from conftest import run_file
 from scripted_agent import Step, say
 
 SCENARIO_SET = """\
@@ -40,12 +40,6 @@ use_cases:
 ALL_CALLER_LINES = ["Hello.", "What do I owe?", "Thank you.", "When are you open?"]
 
 
-def run_file(folder):
-    """The one Run file in the folder, as its path and its data."""
-    (file,) = folder.glob("*.json")
-    return file, json.loads(file.read_text())
-
-
 def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_and_the_field_named(
     agentproof, scripted_agent, tmp_path
 ):
@@ -64,8 +58,16 @@ def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_a
     file, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
     assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
-    # The wrong answer is not part of the transcript: only what passed the Adapter contract is.
-    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    # The caller line that was sent is in the transcript. The wrong answer is not: only what
+    # passed the Adapter contract is.
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in failed["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
+    wrong_turn = failed["turns"][1]
+    assert (wrong_turn["ended"], wrong_turn["details"]) == (None, None)
+    assert wrong_turn["round_trip_ms"] > 0
+    assert "what-do-i-owe.fixed: error, 2 turns (an error)" in result.stdout
     assert went_through["result"] == "partly checked"
     assert run["stopped_early"] is False
     assert agentproof("check", file).returncode == 0
@@ -86,10 +88,34 @@ def test_a_late_answer_ends_its_scenario_in_error_and_the_turn_is_not_sent_again
     file, run = run_file(tmp_path / "runs")
     late, went_through = run["scenarios"]
     assert (late["result"], late["stop_rule"], late["message"]) == ("error", "error", message)
-    assert [turn["caller_line"] for turn in late["turns"]] == ["Hello."]
+    # The late turn's caller line was sent, so it is in the transcript, with no agent line.
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in late["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
+    assert late["turns"][1]["round_trip_ms"] is None
     assert 300 <= late["duration_ms"] < 1400
     assert went_through["result"] == "partly checked"
     assert agentproof("check", file).returncode == 0
+
+
+def test_the_time_limit_holds_for_the_whole_turn_when_the_answer_trickles_in(agentproof, scripted_agent, tmp_path):
+    # Every byte comes well inside the limit, and the whole answer takes about 4 seconds.
+    agent = scripted_agent({"What do I owe?": Step(say("You owe 84.20 euros."), seconds_between_bytes=0.05)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+    (tmp_path / "agentproof.yaml").write_text("turn_time_limit_seconds: 0.5\n")
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address, "--config", "agentproof.yaml")
+
+    assert result.returncode == 1
+    message = "Turn 2: the agent did not answer within 0.5 seconds."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    late, went_through = run["scenarios"]
+    assert (late["result"], late["stop_rule"], late["message"]) == ("error", "error", message)
+    assert 500 <= late["duration_ms"] < 1600
+    assert went_through["result"] == "partly checked"
 
 
 def an_address_with_no_agent():
@@ -153,8 +179,89 @@ def test_an_answer_with_a_status_other_than_200_is_a_failed_turn_even_when_its_b
     _, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
     assert (failed["result"], failed["message"]) == ("error", "Turn 2: the agent answered with HTTP status 201.")
-    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello.", "What do I owe?"]
     assert went_through["result"] == "partly checked"
+
+
+def a_broken_answer(sent):
+    """A step whose HTTP answer is these bytes and nothing more, before the connection is closed."""
+    return Step(None, raw=sent)
+
+
+def test_an_answer_that_is_cut_off_is_a_failed_turn_and_the_run_file_is_written(agentproof, scripted_agent, tmp_path):
+    cut_off = b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{"messages": ["You o'
+    agent = scripted_agent({"What do I owe?": a_broken_answer(cut_off)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    message = "Turn 2: the answer was cut off before its end."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    # The turn is not sent again, and the Run goes on with the next Scenario.
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    file, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in failed["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
+    assert went_through["result"] == "partly checked"
+    assert agentproof("check", file).returncode == 0
+
+
+def test_an_answer_that_is_not_http_is_a_failed_turn_and_the_run_file_is_written(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"What do I owe?": a_broken_answer(b"this is not HTTP\r\n\r\n")})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    message = "Turn 2: the answer is not valid HTTP."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["message"]) == ("error", message)
+    assert went_through["result"] == "partly checked"
+
+
+def test_an_agent_that_hangs_up_on_the_first_turn_was_reached_so_the_run_goes_on(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"Hello.": a_broken_answer(b"")})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Cannot reach the agent" not in result.stderr
+    assert agent.caller_lines == ["Hello.", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["message"]) == ("error", "Turn 1: the agent closed the connection without an answer.")
+    assert went_through["result"] == "partly checked"
+
+
+def test_an_unexpected_error_in_one_scenario_does_not_lose_the_run_file(agentproof, scripted_agent, tmp_path):
+    # Lists nested this deep are JSON that Python's reader gives up on: an error nobody planned for.
+    too_deep = b"[" * 200_000 + b"]" * 200_000
+    head = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(too_deep)
+    agent = scripted_agent({"When are you open?": a_broken_answer(head + too_deep)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    file, run = run_file(tmp_path / "runs")
+    played, failed = run["scenarios"]
+    assert played["result"] == "partly checked"
+    assert [turn["caller_line"] for turn in played["turns"]] == ["Hello.", "What do I owe?", "Thank you."]
+    assert (failed["result"], failed["stop_rule"]) == ("error", "error")
+    assert failed["message"].startswith("Turn 1: agentproof failed with an error it did not expect (RecursionError")
+    assert agentproof("check", file).returncode == 0
 
 
 def test_without_a_label_the_agent_version_is_unknown_and_unconfirmed(agentproof, scripted_agent, tmp_path):
