@@ -71,8 +71,17 @@ export type Runtime = {
 export class CannotStart extends Error {}
 
 /** An LLM call is tried again up to 3 times (decision 9), after these waits. */
-const RETRY_DELAYS_MS = [500, 1000, 2000];
-const LLM_TIME_LIMIT_MS = 30_000;
+export const RETRY_DELAYS_MS = [500, 1000, 2000];
+/** How long one LLM call may take. With 25 seconds the longest wait is 103.5 seconds. */
+export const LLM_TIME_LIMIT_MS = 25_000;
+/**
+ * The longest a turn waits for the LLM before `/turn` answers with status 503: every try
+ * runs to its time limit, with every wait in between. It must stay well under the 120
+ * seconds the harness waits for a turn by default, or the harness gives up before the 503
+ * arrives. These three constants are the one place that states the numbers.
+ */
+export const LONGEST_LLM_WAIT_MS =
+  (RETRY_DELAYS_MS.length + 1) * LLM_TIME_LIMIT_MS + RETRY_DELAYS_MS.reduce((sum, wait) => sum + wait, 0);
 /** An MCP server is tried for up to 30 seconds (decision 7), once a second. */
 const MCP_TIME_LIMIT_MS = 30_000;
 const MCP_RETRY_DELAY_MS = 1000;
