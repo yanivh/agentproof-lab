@@ -298,5 +298,6 @@ Checked by hand with real LLMs, once before C1 is called done: criteria 1 and 6.
     - **The harness reads header values from the environment, not from `.env`** (D5 says `.env`). `uv run --env-file .env agentproof run ...` covers it.
     - **Claude Haiku 5.5 costs more for a prompt above 100,000 tokens.** The price list holds the lower price, so the cost of such a turn is understated. It holds no OpenAI prices yet. Touches Traceable.
     - **YAML merge keys (`<<`)** are read differently by the harness and the runtime. No example covers them. Touches criterion 20.
+    - **`usage` is left out of `details` when the provider reports no token counts** (decision 8 says every answer carries it). The runtime does not make numbers up; a check that needs them is then "not checked". Touches Traceable.
     - **`node:sqlite` is still marked experimental in Node 24.** The container switches the warning off.
   - **A changed document needs a restart** before it counts. Fine for MVP 1; the Knowledge editor's workflow (W6) may want a reload later.
