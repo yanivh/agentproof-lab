@@ -1,6 +1,6 @@
 # Spec C1 — Walking skeleton
 
-- **Status:** Spec written, 2026-12-10. Change C1 of MVP 1 in `docs/roadmap.md` (Large, step 1, no dependencies; C3, C4, C6, C9 and C10 build on it).
+- **Status:** Built, 2026-12-11 (Tickets in `docs/tickets/spec1/`). Change C1 of MVP 1 in `docs/roadmap.md` (Large, step 1, no dependencies; C3, C4, C6, C9 and C10 build on it).
 - **Component:** Agent runtime, Adapter, Evaluation harness, Observability · **Functionality IDs:** AR-1, AR-3, AD-1, AD-2, OB-1 (from `docs/vision.md`, Part 1)
 - **Decisions it follows:** ADR-0001 (one language per component), ADR-0003 (turn logic streams), ADR-0004 (Adapter), ADR-0005 (Agent definition), ADR-0006 (LLM access), ADR-0007 (storage), ADR-0009 (Scenario sets), ADR-0010 (own checks); roadmap decisions D5 (headers) and D8 (Fixed prompt text).
 
