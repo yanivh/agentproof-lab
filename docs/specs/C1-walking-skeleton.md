@@ -84,6 +84,7 @@ Developer and reviewer, and the developers of later Changes:
 - `skills.handoff.reasons`: a map from a Handoff reason's name to its `description` and an optional `before_verification` flag.
 - `tools`: a list of MCP servers. Each has `mcp` (an HTTP address), optional `headers` and optional `protected` (a list of Tool names). A header's value is never written in the file: it names an environment variable.
 - A path in the file is read relative to the folder the runtime is started from.
+- _2026-12-11, after the code review:_ an MCP server's address never holds a secret. One with a user name, a password, a query part or a fragment is refused, with a message that points to `headers` and does not repeat the address.
 - The draft `kiezstrom/agents/kiezstrom.md` is edited only as far as needed to pass the schema: `lookup_tool: get_customer` is added and `one_customer_per_conversation` is removed, because one customer per conversation always holds. C11 finishes the file.
 
 ### 4. The Scenario set schema
@@ -135,6 +136,7 @@ Developer and reviewer, and the developers of later Changes:
 
 - Each turn makes one LLM call, through the Vercel AI SDK (ADR-0006), with the model named in the Agent definition.
 - An LLM call that fails because the provider limits requests, is overloaded or times out is tried again inside the turn, up to 3 times. If it still fails, `/turn` answers with HTTP status 503 and a readable message, and the caller line is not added to the conversation.
+- _2026-12-11, after the code review:_ one LLM call may take 25 seconds, so four tries and their waits take at most 103.5 seconds, inside the 120 seconds the harness waits for a turn by default.
 - The turn logic hands out its answer as a stream of pieces. `POST /turn` collects the pieces and returns the whole answer as one message. Voice will read the same stream (ADR-0003).
 - The prompt sent to the LLM is, in this order: the Fixed prompt text, then the guidance of each Skill that is switched on (none in C1), then the body of the Agent definition.
 - The Fixed prompt text is (D8):
@@ -170,6 +172,9 @@ Developer and reviewer, and the developers of later Changes:
 - If the agent cannot be reached at the first turn of the Run, the Run stops at once with: `Cannot reach the agent at <base address>: <cause>. Is it running?`
 - The Agent version is the one the agent reports. If it reports none, the harness uses the `--agent-version` label, or `unknown`, and marks the version unconfirmed. If the reported version changes during a Run, the Run fails and says so.
 - It writes the Run file as `<start time in UTC>-<label>-<first 6 characters of the Run id>.json` in the output folder, even when the Run failed part-way. The label is the Agent version up to its `@`, with every character that is not a letter, a digit or a hyphen left out, or `unknown`.
+- _2026-12-11, after the code review:_ the time limit holds for the whole turn, from sending the caller line to the last byte of the answer. An answer that is cut off or is not valid HTTP is a failed turn. An error agentproof did not expect ends its Scenario with the result "error", and the Run file is still written.
+- _2026-12-11, after the code review:_ a turn whose caller line was sent and that brought no answer the Adapter contract allows is recorded with its caller line and no agent line. A turn that found no agent at the address is not recorded.
+- _2026-12-11, after the code review:_ a Use case without `caller_lines` in a set without Personas is listed as not run once per language, with no Persona and the id `<use case>.<language>`.
 - Exit code: 0 when the Run finished and no Scenario ended in "error"; 1 otherwise; 2 for a wrong command line or an invalid input file. Scores never change the exit code in MVP 1; the CI gate is MVP 2.
 
 ### 13. `agentproof check`
@@ -196,6 +201,7 @@ Developer and reviewer, and the developers of later Changes:
 ### 16. Docker Compose and keys
 
 - One Compose file starts the runtime, reachable at `http://localhost:8000`. The Agent definition it loads is set in `.env`. Until C11 the default is a small Skeleton agent's Agent definition with no Skills and no Tools, kept with the runtime's examples. _2026-12-10: it is kept in `examples/agents/` at the top of the repository (decision 18)._
+- _2026-12-11, after the code review:_ when the runtime listens on every address (`0.0.0.0`), its start line names `http://localhost:<port>`.
 - Every service is reachable from the engineer's own computer only, not from the network. `/turn` has no login, so the runtime must not be opened to others as it is.
 - Compose gives the runtime one folder to read, by default the repository's folder, and starts the runtime in it. An Agent definition and its documents anywhere inside that folder work. Another folder is set in `.env`.
 - The settings in `.env` are named: `AGENT_DEFINITION` (the path of the Agent definition), `AGENTPROOF_FOLDER` (the folder the runtime may read) and `TURN_RECORD_DAYS` (how long Turn records are kept).
