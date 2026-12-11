@@ -1,13 +1,17 @@
 // Keeps each conversation's state and history in memory, by `conversation_id`
 // (ADR-0004; Spec C1, decision 10).
 
+/** One caller line (`user`) or one of the agent's lines (`assistant`), as the LLM is sent it. */
 export type Line = { role: "user" | "assistant"; content: string };
+
+/** How a conversation ended, as the Adapter contract names it. `null` while it goes on. */
+export type Ended = null | "handoff" | "completed";
 
 export type Conversation = {
   /** The caller lines and the agent's lines so far, in order. */
   history: Line[];
-  /** `null` while the conversation goes on. In C1 it never changes; C3 sets it. */
-  ended: null | "handoff" | "completed";
+  /** In C1 it never changes; C3 sets it. */
+  ended: Ended;
   lastActiveAt: number;
   /** Settles when the turn that is running, and every turn waiting behind it, is over. */
   busy: Promise<void>;

@@ -19,7 +19,10 @@ const PROVIDERS = {
 
 /** LLM access for a shipped runtime: the real providers, with their API keys from the environment. */
 export function providerLlm(environment: NodeJS.ProcessEnv): LlmAccess {
-  const registry = createProviderRegistry({ anthropic, openai });
+  // The one list of providers is PROVIDERS: the registry is built from it.
+  const registry = createProviderRegistry(
+    Object.fromEntries(Object.entries(PROVIDERS).map(([name, { provider }]) => [name, provider])),
+  );
   return (model) => {
     const provider = model.slice(0, model.indexOf(":"));
     if (!(provider in PROVIDERS)) {
@@ -30,7 +33,7 @@ export function providerLlm(environment: NodeJS.ProcessEnv): LlmAccess {
     if (!environment[key]) {
       throw new Error(`model: ${model} needs an API key in the environment variable ${key}, and it is not set.`);
     }
-    return registry.languageModel(model as `anthropic:${string}`);
+    return registry.languageModel(model as `${string}:${string}`);
   };
 }
 
@@ -81,7 +84,7 @@ export async function* streamAnswer(call: {
  * requests, is overloaded or cannot be reached, or the call timed out. Returns nothing
  * for a failure that trying again will not fix, such as a wrong API key.
  */
-export function passingFailure(error: unknown): string | undefined {
+export function temporaryFailure(error: unknown): string | undefined {
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return "the call timed out";
   }

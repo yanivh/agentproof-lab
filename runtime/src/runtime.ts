@@ -83,7 +83,7 @@ export const LLM_TIME_LIMIT_MS = 25_000;
 export const LONGEST_LLM_WAIT_MS =
   (RETRY_DELAYS_MS.length + 1) * LLM_TIME_LIMIT_MS + RETRY_DELAYS_MS.reduce((sum, wait) => sum + wait, 0);
 /** An MCP server is tried for up to 30 seconds (decision 7), once a second. */
-const MCP_TIME_LIMIT_MS = 30_000;
+export const MCP_TIME_LIMIT_MS = 30_000;
 const MCP_RETRY_DELAY_MS = 1000;
 /**
  * Where the SQLite file is unless a setting says otherwise, relative to the folder the
@@ -245,9 +245,9 @@ async function answerRequest(request: IncomingMessage, turn: TurnLogic, agentVer
     // The Adapter answers a turn whole, so the pieces are only read to their end here.
     const { pieces, outcome } = turn(conversation_id, text);
     for await (const _ of pieces);
-    const turned = await outcome;
-    const { messages, ended } = turned;
-    return { status: 200, body: { messages, ended, agent_version: agentVersion, details: detailsOf(turned) } };
+    const turnOutcome = await outcome;
+    const { messages, ended } = turnOutcome;
+    return { status: 200, body: { messages, ended, agent_version: agentVersion, details: detailsOf(turnOutcome) } };
   } catch (error) {
     if (error instanceof ConversationEnded) return { status: 409, body: { error: error.message } };
     if (error instanceof LlmUnavailable) return { status: 503, body: { error: error.message } };
@@ -260,21 +260,21 @@ async function answerRequest(request: IncomingMessage, turn: TurnLogic, agentVer
  * always there, empty when there was nothing: an agent on the runtime is never "not
  * checked" for lack of them. `usage` is left out when the provider did not report the tokens.
  */
-function detailsOf(turned: TurnOutcome): object {
-  const { inputTokens, outputTokens } = turned.usage;
+function detailsOf(outcome: TurnOutcome): object {
+  const { inputTokens, outputTokens } = outcome.usage;
   return {
     tool_calls: [],
     sources: [],
     filtered_sources: [],
-    timings: turned.timings,
+    timings: outcome.timings,
     ...(inputTokens === undefined || outputTokens === undefined
       ? {}
       : {
           usage: {
             input_tokens: inputTokens,
             output_tokens: outputTokens,
-            model: turned.model,
-            ...(turned.cost === undefined ? {} : { cost: turned.cost }),
+            model: outcome.model,
+            ...(outcome.cost === undefined ? {} : { cost: outcome.cost }),
           },
         }),
   };

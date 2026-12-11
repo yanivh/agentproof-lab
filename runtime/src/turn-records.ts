@@ -7,6 +7,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
+import type { Ended } from "./conversations.ts";
 
 /** What the runtime stores about one turn. */
 export type TurnRecord = {
@@ -17,7 +18,7 @@ export type TurnRecord = {
   time: number;
   callerLine: string;
   agentLines: string[];
-  ended: null | "handoff" | "completed";
+  ended: Ended;
   /** The id of the model, as the Agent definition names it. */
   model: string;
   agentVersion: string;

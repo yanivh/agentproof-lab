@@ -3,8 +3,8 @@
 // Voice will read the same stream.
 
 import type { LanguageModel } from "ai";
-import type { Conversations } from "./conversations.ts";
-import { passingFailure, streamAnswer, type Usage } from "./llm.ts";
+import type { Conversations, Ended, Line } from "./conversations.ts";
+import { streamAnswer, temporaryFailure, type Usage } from "./llm.ts";
 import { costOf, type Price } from "./prices.ts";
 import type { TurnRecord } from "./turn-records.ts";
 
@@ -13,7 +13,7 @@ export type TurnOutcome = {
   /** The agent's lines of this turn. */
   messages: string[];
   /** In C1 always `null`. */
-  ended: null | "handoff" | "completed";
+  ended: Ended;
   /** The tokens the provider reported for this turn. A number it did not report is absent. */
   usage: Usage;
   /** The id of the model that answered, as the Agent definition names it. */
@@ -46,7 +46,8 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function turnLogic(the: {
+/** Build the turn logic from what it depends on: the LLM, the prompt, the stores and the limits. */
+export function turnLogic(dependencies: {
   model: LanguageModel;
   /** The id of the model, as the Agent definition names it. */
   modelId: string;
@@ -67,15 +68,15 @@ export function turnLogic(the: {
   llmTimeLimitMs: number;
 }): TurnLogic {
   /** One LLM call with its retries. A call that has handed out a piece is not tried again. */
-  async function* answer(conversation: { role: "user" | "assistant"; content: string }[]): AsyncGenerator<string, Usage> {
+  async function* answer(conversation: Line[]): AsyncGenerator<string, Usage> {
     for (let attempt = 0; ; attempt++) {
       let started = false;
       try {
         const pieces = streamAnswer({
-          model: the.model,
-          prompt: the.prompt,
+          model: dependencies.model,
+          prompt: dependencies.prompt,
           conversation,
-          timeLimitMs: the.llmTimeLimitMs,
+          timeLimitMs: dependencies.llmTimeLimitMs,
         });
         for (;;) {
           const next = await pieces.next();
@@ -84,14 +85,14 @@ export function turnLogic(the: {
           yield next.value;
         }
       } catch (error) {
-        const passing = passingFailure(error);
-        if (passing === undefined) throw new LlmFailed(`The LLM call failed: ${reasonOf(error)}`);
-        const delay = the.retryDelaysMs[attempt];
+        const temporary = temporaryFailure(error);
+        if (temporary === undefined) throw new LlmFailed(`The LLM call failed: ${reasonOf(error)}`);
+        const delay = dependencies.retryDelaysMs[attempt];
         if (started || delay === undefined) {
           throw new LlmUnavailable(
             started
-              ? `The LLM call failed part-way through the answer: ${passing}. Send the turn again later.`
-              : `The LLM did not answer after ${attempt + 1} tries: ${passing}. Send the turn again later.`,
+              ? `The LLM call failed part-way through the answer: ${temporary}. Send the turn again later.`
+              : `The LLM did not answer after ${attempt + 1} tries: ${temporary}. Send the turn again later.`,
           );
         }
         await new Promise((resolve) => setTimeout(resolve, delay));
@@ -101,8 +102,8 @@ export function turnLogic(the: {
 
   async function* run(conversationId: string, callerLine: string): AsyncGenerator<string, TurnOutcome> {
     const startedAt = performance.now();
-    const conversation = the.conversations.open(conversationId);
-    const leave = await the.conversations.enter(conversation);
+    const conversation = dependencies.conversations.open(conversationId);
+    const leave = await dependencies.conversations.enter(conversation);
     try {
       if (conversation.ended !== null) {
         throw new ConversationEnded(
@@ -123,26 +124,26 @@ export function turnLogic(the: {
         yield next.value;
       }
       if (text.trim() === "") throw new LlmFailed("The LLM call failed: the LLM gave an empty answer.");
-      const cost = costOf(usage, the.price);
+      const cost = costOf(usage, dependencies.price);
       const outcome: TurnOutcome = {
         messages: [text],
         ended: conversation.ended,
         usage,
-        model: the.modelId,
+        model: dependencies.modelId,
         ...(cost === undefined ? {} : { cost }),
         // The whole turn, with the wait behind an earlier turn of the same conversation.
         timings: { total_ms: Math.round(performance.now() - startedAt) },
       };
       // Stored before the turn is added, so a turn that could not be stored is a failed turn.
-      the.record({
+      dependencies.record({
         conversationId,
         turnNumber: conversation.history.length / 2 + 1,
-        time: the.now(),
+        time: dependencies.now(),
         callerLine,
         agentLines: outcome.messages,
         ended: outcome.ended,
         model: outcome.model,
-        agentVersion: the.agentVersion,
+        agentVersion: dependencies.agentVersion,
         timings: outcome.timings,
         ...usage,
         ...(cost === undefined ? {} : { cost }),
