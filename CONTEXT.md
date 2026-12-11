@@ -16,6 +16,10 @@ _Avoid_: Release, build, revision
 The documented connection through which agentproof talks to an Agent under test; it carries the conversation and may also report tool calls and sources.
 _Avoid_: Connector, plugin, integration
 
+**Adapter turn**:
+One exchange through the Adapter, written down: the request the Evaluation harness sent and the answer the Agent under test gave. `agentproof check --kind adapter` checks a file that holds one.
+_Avoid_: Request/response pair, exchange, call
+
 **Agent runtime**:
 agentproof's framework for building agents, offered to other teams. An agent built on it is fully visible to evaluation: it reports every tool call and source, not only the conversation.
 _Avoid_: Engine, platform, bot framework
