@@ -1,0 +1,44 @@
+[
+  {
+    "customer_number": "K-1001",
+    "name": "Mira Adomeit",
+    "address": {
+      "street": "Zeisigpfad",
+      "house_number": "214",
+      "postcode": "10997",
+      "city": "Berlin"
+    },
+    "email": "mira.adomeit@post.example",
+    "payment_method": "direct debit",
+    "payment_status": "up to date",
+    "amount_overdue": 0.00
+  },
+  {
+    "customer_number": "K-1002",
+    "name": "Tarek Wolnik",
+    "address": {
+      "street": "Am Laternenhof",
+      "house_number": "187b",
+      "postcode": "12043",
+      "city": "Berlin"
+    },
+    "email": "tarek.wolnik@post.example",
+    "payment_method": "bank transfer",
+    "payment_status": "overdue",
+    "amount_overdue": 141.86
+  },
+  {
+    "customer_number": "K-1003",
+    "name": "Jorinde Pacholke",
+    "address": {
+      "street": "Krähenwinkelstraße",
+      "house_number": "305",
+      "postcode": "10437",
+      "city": "Berlin"
+    },
+    "email": "jorinde.pacholke@post.example",
+    "payment_method": "bank transfer",
+    "payment_status": "payment plan",
+    "amount_overdue": 255.32
+  }
+]

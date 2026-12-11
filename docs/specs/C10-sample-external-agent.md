@@ -70,6 +70,7 @@ Developer and reviewer, and the developers of later Changes:
 
 - The agent connects to the Kiezstrom mock CRM over MCP, at the address in an environment variable, and offers `get_invoices`, `get_contract` and `report_outage` to its LLM.
 - `get_customer` is used by the agent's own verification code and is not offered to the LLM. That lookup is not written to the `trace` as a Tool call and is not reported in `tool_calls`, just as the runtime does not report its own lookup (Spec C3, decision 3). So a `tool_not_called` check for `get_customer` gives the same result for both agents.
+- _2026-12-11, settled while building Spec C2:_ in Compose the mock CRM is the service `kiezstrom-crm`, and the agent reaches it at `http://kiezstrom-crm:8080/mcp`. That service has a health check, and the agent's Compose service waits for it: it depends on `kiezstrom-crm` with the condition `service_healthy`, as the runtime's service does. So Compose starts the agent only once the mock CRM answers (Spec C2, decision 9). The server keeps no session and answers each request with one plain JSON object, so the agent's MCP client must work with that (Spec C2, decision 1).
 
 ### 5. Caller verification and Handoff in its own code
 

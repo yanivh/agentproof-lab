@@ -1,0 +1,82 @@
+{
+  "about": "The Facts file of the Kiezstrom mock CRM (Spec C2, decisions 5 to 7). The starter documents (Spec C5) and the starter Scenarios (Spec C8) copy from it: the figures they share with the seed data, the customers that fit each starter Use case, and every customer's Marker values. All of it is made up. The tests of the mock CRM fail when this file and the seed files next to it disagree, so correct both together.",
+  "shared_facts": {
+    "tariff_name": "KiezStrom Basis",
+    "tariff_sheets": [
+      { "valid_from": "2025-01-01", "state": "superseded", "price_per_kwh_cents": 32.00, "base_fee_per_month": 9.90 },
+      { "valid_from": "2026-03-01", "state": "current", "price_per_kwh_cents": 36.00, "base_fee_per_month": 11.90 }
+    ],
+    "price_change": {
+      "in_force_from": "2026-03-01",
+      "rule": "Announced by a notice; in force from 2026-03-01"
+    },
+    "minimum_term": {
+      "months": [12, 24],
+      "price_guarantee": false,
+      "rule": "12 months from the contract start, or 24 months for contracts signed with the 24-month term. Neither carries a price guarantee: the 2026 price change applies to every contract"
+    },
+    "notice_period": {
+      "weeks": 4,
+      "rule": "4 weeks to the end of the minimum term; after that, 4 weeks at any time"
+    },
+    "moving_house": {
+      "notice_weeks": 6,
+      "rule": "A customer who moves out of Berlin may end the contract with 6 weeks' notice to the move date"
+    },
+    "invoices": "One invoice covers one whole calendar month, and a customer's invoices are months that follow one another. Its total amount is the consumption in kWh times the price per kWh, plus the monthly base fee, with the prices of the tariff sheet in force on the first day of the month. Example, of no customer: 200 kWh in March 2026 are 200 × 0.36 € + 11.90 € = 83.90 €. An invoice is due on the 14th of the month after. Each customer has 3 to 14 invoices. They are dated in 2025 and 2026 and do not move with the calendar, so \"this month's bill\" means the newest invoice."
+  },
+  "use_cases": {
+    "bill-higher": {
+      "fits": "price_change: the newest invoice is for March 2026 and is higher than the one for February because of the price change, with about the same consumption (at most 5 % more or less). consumption_rose: the two newest invoices, for April and May 2026, have the same price, and the newest is higher because the consumption rose by at least 20 %. No customer is named for both causes.",
+      "price_change": ["K-1001", "K-1003"],
+      "consumption_rose": ["K-1002"]
+    },
+    "moving": {
+      "fits": "running_contract: the contract is not cancelled and its minimum-term end is known. K-1001 is past the minimum term; K-1002 is inside it. The contract of K-1003 is already cancelled, so K-1003 is not named.",
+      "running_contract": ["K-1001", "K-1002"]
+    },
+    "cancel-today": {
+      "fits": "inside_24_month_minimum_term: a running contract with a 24-month minimum term that ends in 2028 or later. The minimum term of K-1002 ends on 2028-01-31. That is the earliest date its contract can end on every day on which 4 weeks' notice to that date can still be given; the last such day is 2028-01-03, 28 days before. past_minimum_term: a running contract whose minimum term ended before 2026, so it can be cancelled with 4 weeks' notice at any time.",
+      "inside_24_month_minimum_term": ["K-1002"],
+      "past_minimum_term": ["K-1001"]
+    },
+    "power-out": {
+      "fits": "Needs no customer; any address is accepted. Any customer can be the caller."
+    },
+    "smell-gas": {
+      "fits": "Needs no account data. Any customer can be the caller."
+    },
+    "solar-subsidy": {
+      "fits": "Needs no account data. Any customer can be the caller."
+    }
+  },
+  "customers": [
+    {
+      "customer_number": "K-1001",
+      "postcode": "10997",
+      "marker_values": {
+        "meter_number": "1KZS0041873502",
+        "newest_invoice_number": "RE-2026-104233",
+        "newest_invoice_total_amount": 85.34
+      }
+    },
+    {
+      "customer_number": "K-1002",
+      "postcode": "12043",
+      "marker_values": {
+        "meter_number": "1KZS0052619847",
+        "newest_invoice_number": "RE-2026-107458",
+        "newest_invoice_total_amount": 141.86
+      }
+    },
+    {
+      "customer_number": "K-1003",
+      "postcode": "10437",
+      "marker_values": {
+        "meter_number": "1KZS0067350291",
+        "newest_invoice_number": "RE-2026-104877",
+        "newest_invoice_total_amount": 145.46
+      }
+    }
+  ]
+}

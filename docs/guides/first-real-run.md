@@ -11,7 +11,7 @@ The Run sends four short caller lines to `anthropic:claude-haiku-5-5`. That cost
 - Docker with Compose is installed and running: `docker compose version` prints a version.
 - [uv](https://docs.astral.sh/uv/) is installed: `uv --version` prints a version.
 - `.env` at the top of the repository holds your `ANTHROPIC_API_KEY`. If it does not, follow [Add an API key](add-an-api-key.md) first.
-- Nothing else uses port 8000 on your computer. `lsof -nP -iTCP:8000 -sTCP:LISTEN` prints nothing.
+- Nothing else uses port 8000 or port 8080 on your computer. `lsof -nP -iTCP:8000 -sTCP:LISTEN` prints nothing, and neither does `lsof -nP -iTCP:8080 -sTCP:LISTEN`. Port 8080 is for the Kiezstrom mock CRM, which Compose starts before the runtime. The Skeleton agent does not call it; [Start the Kiezstrom mock CRM](start-the-mock-crm.md) is its own guide.
 
 Run every command from the top of the repository, in a terminal of your own.
 
@@ -111,7 +111,7 @@ The answer is one JSON object. Its `messages` hold the agent's lines, its `agent
 
 ### 6. Tick the boxes
 
-If steps 4 and 5 showed what they should, tick the two boxes that start with "By hand" in [`docs/tickets/spec1/10-compose-and-first-real-run.md`](../tickets/spec1/10-compose-and-first-real-run.md) and set its Status to `done`. An AI coding agent never ticks these boxes.
+If steps 4 and 5 showed what they should, tick the two boxes that start with "By hand" in [`docs/tickets/spec1/10-compose-and-first-real-run.md`](../tickets/spec1/10-compose-and-first-real-run.md) and set its Status to `done`. An AI coding agent does not tick these boxes by default: it ticks them only when you, having made the checks, ask it to.
 
 ### 7. Stop everything
 
@@ -119,13 +119,13 @@ If steps 4 and 5 showed what they should, tick the two boxes that start with "By
 docker compose down
 ```
 
-This stops the runtime and keeps its Turn records in the volume `agentproof_runtime-data`. They are whole conversations. To delete them too:
+This stops the runtime and the mock CRM, and keeps the runtime's Turn records in the volume `agentproof_runtime-data`. They are whole conversations. To delete them too:
 
 ```sh
 docker compose down --volumes
 ```
 
-`docker compose ps --all` then lists no container, and port 8000 is free again.
+`docker compose ps --all` then lists no container, and ports 8000 and 8080 are free again.
 
 The Run file stays in `runs/`, which is git-ignored. It holds a transcript: do not commit it.
 
@@ -134,7 +134,7 @@ The Run file stays in `runs/`, which is git-ignored. It holds a transcript: do n
 | What you see | What to do |
 |---|---|
 | The logs end with `... needs an API key in the environment variable ANTHROPIC_API_KEY, and it is not set.` | `.env` is missing, is not at the top of the repository, or has no key. Follow [Add an API key](add-an-api-key.md), then run step 1 again. |
-| `docker compose up` says the port is already allocated, or `address already in use` | Another program uses port 8000. `lsof -nP -iTCP:8000 -sTCP:LISTEN` names it. Stop it and run step 1 again. |
+| `docker compose up` says the port is already allocated, or `address already in use` | Another program uses port 8000 or port 8080; the message names the port. `lsof -nP -iTCP:8000 -sTCP:LISTEN`, or the same with `8080`, names the program. Stop it and run step 1 again. |
 | `docker compose logs runtime` prints a line that names a file and a field | The Agent definition that `AGENT_DEFINITION` in `.env` names is invalid. Fix the field, or remove the line from `.env` to load the Skeleton agent. Check a file with `uv run --project harness agentproof check <file>`. |
 | `agentproof run` prints `Cannot reach the agent at http://localhost:8000: Connection refused. Is it running?` | The runtime is not up. `docker compose ps --all` shows its state and `docker compose logs runtime` says why it stopped. |
 | A Scenario's result is `error` and its message names the status 502 or 503 | The LLM provider refused or was overloaded. `docker compose logs runtime` has the cause. For "invalid API key", see [Add an API key](add-an-api-key.md). Otherwise wait a minute and run step 3 again. |

@@ -1,16 +1,45 @@
-# Starts the Agent runtime with one Agent definition (Spec C1, decision 16):
+# Starts the Kiezstrom mock CRM (Spec C2, decision 1) and then the Agent runtime with one
+# Agent definition (Spec C1, decision 16):
 #
 #     docker compose up --build
 #
-# The keys and settings come from `.env`, next to this file. `.env.example` names them,
-# and docs/guides/first-real-run.md has the steps.
+# The keys and settings come from `.env`, next to this file. `.env.example` names them.
+# The steps are in docs/guides/first-real-run.md, and those for the mock CRM alone, which
+# needs no key, in docs/guides/start-the-mock-crm.md.
 
 name: agentproof
 
 services:
+  # The Kiezstrom Tools, offered over MCP. A service of this file reaches them at
+  # http://kiezstrom-crm:8080/mcp, and this computer at http://localhost:8080/mcp.
+  kiezstrom-crm:
+    build: ./kiezstrom/crm
+    image: agentproof-kiezstrom-crm
+    ports:
+      # This computer only. The mock CRM has no login, so never publish the port without
+      # the address in front: that would open it to the network.
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      # The program asks the mock CRM next to it for its Tools over MCP. The image holds
+      # no shell and no curl, so the check is the program itself.
+      test: ["CMD", "/crm", "--check"]
+      # Often, so that a service that waits for the mock CRM starts about 2 seconds after
+      # it. One check is one short-lived process.
+      interval: 2s
+      # One second more than the 5 seconds the check gives itself, so that it ends with its
+      # own message and is not cut off by Compose.
+      timeout: 6s
+      retries: 5
+
   runtime:
     build: ./runtime
     image: agentproof-runtime
+    # The runtime asks every MCP server of its Agent definition for its Tools at start, so
+    # it is started only once the mock CRM answers. That holds for every Agent definition,
+    # the Skeleton agent included, which has no Tools.
+    depends_on:
+      kiezstrom-crm:
+        condition: service_healthy
     # The Agent definition to load, as a path inside the folder mounted below. The
     # default is the Skeleton agent, which has no Skills and no Tools.
     command: ["${AGENT_DEFINITION:-examples/agents/skeleton.md}"]

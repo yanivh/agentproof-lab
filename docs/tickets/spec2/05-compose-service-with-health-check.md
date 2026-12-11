@@ -6,11 +6,13 @@
 
 **Blocked by:** 03 (`report_outage`, and nothing else changes), 04 (The full seed data, the Facts file and the Marker values); Spec C1, Ticket 10 (`docker compose up` and the first real Run), which creates the Compose file this Ticket adds a service to.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Compose file of Spec C1 gains a service named `kiezstrom-crm` that builds and starts the server with its seed data.
-- [ ] The server is reachable at `http://localhost:8080/mcp` from the engineer's own computer only, not from the network.
-- [ ] The service has a health check. Compose starts the runtime only once the server answers, and the same will hold for the Sample external agent (Spec C10).
-- [ ] By hand: `docker compose up` starts the server, and it answers at `http://localhost:8080/mcp` (criterion 11).
-- [ ] No agentproof contract is touched: the server speaks MCP only.
-- [ ] `docs/roadmap.md` shows the Status of C2, and `AGENTS.md` has the Go build and test commands.
+The box that starts with "By hand" is checked by following [`docs/guides/start-the-mock-crm.md`](../../guides/start-the-mock-crm.md). _2026-12-11:_ the project owner made this check and asked for the box to be ticked. The Sample external agent does not exist yet: Spec C10 gives its Compose service the same `depends_on` as the runtime's.
+
+- [x] The Compose file of Spec C1 gains a service named `kiezstrom-crm` that builds and starts the server with its seed data.
+- [x] The server is reachable at `http://localhost:8080/mcp` from the engineer's own computer only, not from the network.
+- [x] The service has a health check. Compose starts the runtime only once the server answers, and the same will hold for the Sample external agent (Spec C10).
+- [x] By hand: `docker compose up` starts the server, and it answers at `http://localhost:8080/mcp` (criterion 11).
+- [x] No agentproof contract is touched: the server speaks MCP only.
+- [x] `docs/roadmap.md` shows the Status of C2, and `AGENTS.md` has the Go build and test commands.

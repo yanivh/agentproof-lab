@@ -254,7 +254,7 @@ Components 1–6 and 8 are agentproof; Component 7 is the Reference agent.
   - **KZ-1 Starter documents** — about 15 documents in German and English, covering the 4 typical calls, with at least one trap.
   - **KZ-2 Full documents** — about 40 documents across all document types, including 3 traps.
   - **KZ-3 Golden question set** — questions with the Passages that answer them, for knowledge metrics.
-  - **KZ-4 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served by a small MCP server written in Go. It starts with about 20 customers. The data is fixed starting data that the Tools can read but not change, so every Run starts from the same state. The only exception, `report_outage`, adds an entry to an outage log, and no Tool reads that log back.
+  - **KZ-4 Mock CRM** — customers, contracts, invoices, meter readings and payment status, served by a small MCP server written in Go. It starts with 3 customers. The data is fixed starting data that the Tools can read but not change, so every Run starts from the same state. The only exception, `report_outage`, adds an entry to an outage log, and no Tool reads that log back.
   - **KZ-5 Kiezstrom Tools** — `get_customer`, `get_invoices`, `get_contract`, `report_outage`, offered by the same MCP server. All but `report_outage` are Protected Tools, which the agent may use only after Caller verification.
   - **KZ-6 Kiezstrom agent** — the Agent definition that applies the Kiezstrom rules (Handoff, Caller verification, languages).
   - **KZ-7 Second company** — a second fictional company, to show one deployment serving several companies.
@@ -373,7 +373,7 @@ Risks and mitigations:
 
 | Risk | Mitigation |
 |---|---|
-| MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 20 customers, 24 Scenarios |
+| MVP 1 is large (runtime, Adapter, Kiezstrom and a harness) | Starter sets only: about 15 documents, 3 customers, 24 Scenarios |
 | Voice work eats all the time | Voice starts in MVP 2, after MVP 1 is useful on its own; voice evaluation waits for MVP 3 |
 | MVP 2 is large (regression protection, the Voight-Kampff suite over text, and the voice channel) | Its parts are independent: regression protection and voice can be built at the same time and shown separately |
 | Judge scores vary from one Run to the next | Low temperature (a setting that makes the LLM less random), repeated Runs, confidence intervals (a range that shows how certain a score is); Rule checks for clear failures |
@@ -451,7 +451,7 @@ Left for MVP 2: verification failing twice, asking for a human twice, other lang
 
 ##### Component Reference agent: Kiezstrom
 
-- **Functionalities**: **KZ-1 Starter documents** (about 15), **KZ-4 Mock CRM** (about 20 customers), **KZ-5 Kiezstrom Tools**, **KZ-6 Kiezstrom agent**.
+- **Functionalities**: **KZ-1 Starter documents** (about 15), **KZ-4 Mock CRM** (3 customers), **KZ-5 Kiezstrom Tools**, **KZ-6 Kiezstrom agent**.
 
 ##### Component Observability
 

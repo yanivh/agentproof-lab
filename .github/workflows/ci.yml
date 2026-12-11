@@ -1,5 +1,6 @@
 # The project's own CI (Spec C1, decision 15): the runtime's tests, the harness's
-# tests and the schema job, on every pull request.
+# tests and the schema job, on every pull request. Spec C2, decision 9 adds the
+# mock CRM's tests.
 #
 # No job calls an LLM, and no job is given a secret or an API key. Keep it so: do
 # not add `secrets.` or an `env` with a key here. The token GitHub hands every job
@@ -64,6 +65,28 @@ jobs:
         run: uv sync --locked
       - name: Test
         run: uv run --locked pytest
+
+  mock-crm:
+    name: Mock CRM tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: kiezstrom/crm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+          cache-dependency-path: kiezstrom/crm/go.sum
+      - name: Check the formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Check for common mistakes
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
 
   schemas:
     name: Schema job
