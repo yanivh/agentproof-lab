@@ -401,7 +401,11 @@ def test_a_failed_turn_ends_its_scenario_in_error_and_the_run_goes_on(agentproof
     assert agent.caller_lines == ["Hello, are you a person?", "Wann haben Sie geöffnet?"]
     file, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
-    assert (failed["result"], failed["stop_rule"], failed["turns"]) == ("error", "error", [])
+    assert (failed["result"], failed["stop_rule"]) == ("error", "error")
+    # The caller line was sent, so the transcript holds it, with nothing from the agent.
+    assert failed["turns"] == [
+        {"caller_line": "Hello, are you a person?", "agent_lines": [], "ended": None, "details": None, "round_trip_ms": None}
+    ]
     assert failed["message"] == "Turn 1: the agent answered with HTTP status 503."
     assert went_through["result"] == "partly checked"
     assert "are-you-a-person.fixed: Turn 1: the agent answered with HTTP status 503." in result.stdout

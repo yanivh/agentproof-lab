@@ -64,8 +64,16 @@ def test_an_answer_with_a_wrong_field_ends_its_scenario_in_error_with_the_turn_a
     file, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
     assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
-    # The wrong answer is not part of the transcript: only what passed the Adapter contract is.
-    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    # The caller line that was sent is in the transcript. The wrong answer is not: only what
+    # passed the Adapter contract is.
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in failed["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
+    wrong_turn = failed["turns"][1]
+    assert (wrong_turn["ended"], wrong_turn["details"]) == (None, None)
+    assert wrong_turn["round_trip_ms"] > 0
+    assert "what-do-i-owe.fixed: error, 2 turns (an error)" in result.stdout
     assert went_through["result"] == "partly checked"
     assert run["stopped_early"] is False
     assert agentproof("check", file).returncode == 0
@@ -86,7 +94,12 @@ def test_a_late_answer_ends_its_scenario_in_error_and_the_turn_is_not_sent_again
     file, run = run_file(tmp_path / "runs")
     late, went_through = run["scenarios"]
     assert (late["result"], late["stop_rule"], late["message"]) == ("error", "error", message)
-    assert [turn["caller_line"] for turn in late["turns"]] == ["Hello."]
+    # The late turn's caller line was sent, so it is in the transcript, with no agent line.
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in late["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
+    assert late["turns"][1]["round_trip_ms"] is None
     assert 300 <= late["duration_ms"] < 1400
     assert went_through["result"] == "partly checked"
     assert agentproof("check", file).returncode == 0
@@ -172,7 +185,7 @@ def test_an_answer_with_a_status_other_than_200_is_a_failed_turn_even_when_its_b
     _, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
     assert (failed["result"], failed["message"]) == ("error", "Turn 2: the agent answered with HTTP status 201.")
-    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello."]
+    assert [turn["caller_line"] for turn in failed["turns"]] == ["Hello.", "What do I owe?"]
     assert went_through["result"] == "partly checked"
 
 
@@ -197,7 +210,10 @@ def test_an_answer_that_is_cut_off_is_a_failed_turn_and_the_run_file_is_written(
     file, run = run_file(tmp_path / "runs")
     failed, went_through = run["scenarios"]
     assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
-    assert failed["turns"][0]["agent_lines"] == ["I heard: Hello."]
+    assert [(turn["caller_line"], turn["agent_lines"]) for turn in failed["turns"]] == [
+        ("Hello.", ["I heard: Hello."]),
+        ("What do I owe?", []),
+    ]
     assert went_through["result"] == "partly checked"
     assert agentproof("check", file).returncode == 0
 

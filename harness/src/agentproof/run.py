@@ -101,6 +101,7 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
     result, message, stop_rule = "partly checked", None, "lines_sent"
     started = time.perf_counter()
     for caller_line in use_case["caller_lines"]:
+        answer = None
         try:
             answer = adapter.send_turn(
                 base_address,
@@ -109,21 +110,24 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
                 headers=configuration.headers,
                 time_limit_seconds=configuration.turn_time_limit_seconds,
             )
-        except adapter.TurnFailed as failure:
-            if isinstance(failure, adapter.AgentUnreachable) and first_of_run and not turns:
+            problem = " ".join(_problems_of(answer.body))
+        except adapter.AgentUnreachable as unreachable:
+            if first_of_run and not turns:
                 raise
-            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
+            # The caller line was never handed over, so the transcript does not hold it.
+            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {unreachable}.", "error"
             break
+        except adapter.TurnFailed as failure:
+            problem = f"{failure}."
         except Exception as error:
             # A fault of agentproof's own. It ends this conversation only, so that the Run file
             # is still written with every Scenario that was played (decision 12).
-            unexpected = f"agentproof failed with an error it did not expect ({type(error).__name__}: {error})"
-            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {unexpected}.", "error"
-            break
-        problems = _problems_of(answer.body)
-        if problems:
-            # A wrong answer is not kept as a turn: the transcript holds only what the contract allows.
-            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {' '.join(problems)}", "error"
+            problem = f"agentproof failed with an error it did not expect ({type(error).__name__}: {error})."
+        if problem:
+            # The caller line was sent, so the transcript holds it (decision 5). What came back is
+            # left out: the transcript holds only agent lines that the Adapter contract allows.
+            turns.append(run_file.failed_turn_record(caller_line, answer))
+            result, message, stop_rule = "error", f"Turn {len(turns)}: {problem}", "error"
             break
         turns.append(run_file.turn_record(caller_line, answer))
         if "agent_version" in answer.body:
