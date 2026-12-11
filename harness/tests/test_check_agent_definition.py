@@ -1,5 +1,7 @@
 """`agentproof check` on an Agent definition (Spec C1, decisions 3 and 13)."""
 
+import pytest
+
 SKELETON = """\
 ---
 name: skeleton
@@ -185,6 +187,43 @@ def test_a_tool_server_that_is_not_an_http_address_is_named(agentproof, tmp_path
 
     assert problem_lines(result) == [
         'agent.md: tools[0].mcp must be an HTTP address such as http://localhost:8080/mcp, got "npx example-crm".'
+    ]
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        # Synthetic values. Each stands for a secret, so no line may repeat it.
+        "http://synthetic-user:synthetic-secret-4711@example-crm:8080/mcp",
+        "https://synthetic-secret-4711@example-crm/mcp",
+        "http://example-crm:8080/mcp?token=synthetic-secret-4711",
+        "http://example-crm:8080/mcp#synthetic-secret-4711",
+    ],
+)
+def test_an_mcp_address_that_may_hold_a_secret_is_refused_and_not_printed(agentproof, tmp_path, address):
+    result = check(agentproof, tmp_path, changed(KIEZSTROM_LIKE, "http://example-crm:8080/mcp", address))
+
+    assert result.returncode == 1
+    assert problem_lines(result) == [
+        "agent.md: tools[0].mcp must not hold a user name, a password, a query part or a fragment. "
+        "A secret goes in headers, which names the environment variable that holds it."
+    ]
+    assert "synthetic" not in result.stdout + result.stderr
+
+
+def test_an_mcp_address_with_an_at_sign_in_its_path_only_passes(agentproof, tmp_path):
+    result = check(agentproof, tmp_path, changed(KIEZSTROM_LIKE, "http://example-crm:8080/mcp", "http://example-crm:8080/@crm/mcp"))
+
+    assert result.stdout == "agent.md: Agent definition, valid\n"
+
+
+def test_a_tool_server_that_is_no_http_address_and_may_hold_a_secret_is_not_printed(agentproof, tmp_path):
+    address = "ftp://synthetic-user:synthetic-secret-4711@example-crm/mcp"
+
+    result = check(agentproof, tmp_path, changed(KIEZSTROM_LIKE, "http://example-crm:8080/mcp", address))
+
+    assert problem_lines(result) == [
+        "agent.md: tools[0].mcp must be an HTTP address such as http://localhost:8080/mcp, got text."
     ]
 
 

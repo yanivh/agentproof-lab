@@ -64,6 +64,11 @@ INVALID_EXAMPLES = {
     "agent-definition/examples/invalid/header-with-its-value.md": (
         "tools[0].headers.Authorization must be an object, got text."
     ),
+    # The address is not repeated: it holds a secret that was put there by mistake.
+    "agent-definition/examples/invalid/mcp-address-with-a-password.md": (
+        "tools[0].mcp must not hold a user name, a password, a query part or a fragment. "
+        "A secret goes in headers, which names the environment variable that holds it."
+    ),
     "agent-definition/examples/invalid/empty-body.md": "the body must not be empty. It is the agent's prompt.",
     # The runtime's YAML reader refuses a key that is written twice, so the harness must too (criterion 20).
     "agent-definition/examples/invalid/key-written-twice.md": (
