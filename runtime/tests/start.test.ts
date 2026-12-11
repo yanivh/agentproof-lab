@@ -56,6 +56,14 @@ test("at start the runtime says where it answers", async () => {
   expect(runtime.address).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
 });
 
+test("listening on every address, as in the container, the runtime names an address a person can use", async () => {
+  const runtime = await start(fakeLlm(["Hello."]), { host: "0.0.0.0" });
+
+  expect(runtime.printed.at(-1)).toMatch(/^The agent skeleton answers POST http:\/\/localhost:\d+\/turn$/);
+  expect(runtime.address).toMatch(/^http:\/\/localhost:\d+$/);
+  expect((await runtime.turn("conversation-1", "Hello")).status).toBe(200);
+});
+
 test("a Skill that is switched on but not built yet gives one notice, and the agent still answers", async () => {
   const runtime = await start(fakeLlm(["Hello."]), { definition: WITH_TWO_SKILLS });
 

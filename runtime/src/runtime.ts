@@ -191,7 +191,10 @@ export async function startRuntime(options: RuntimeOptions): Promise<Runtime> {
     throw error;
   }
   const { port } = server.address() as AddressInfo;
-  const address = `http://${host.includes(":") ? `[${host}]` : host}:${port}`;
+  // "Every address of this computer" is where the runtime listens, not an address to send to.
+  // A person, and the harness, reach it at localhost.
+  const reachedAt = host === "0.0.0.0" || host === "::" ? "localhost" : host;
+  const address = `http://${reachedAt.includes(":") ? `[${reachedAt}]` : reachedAt}:${port}`;
   options.print(`The agent ${definition.name} answers POST ${address}/turn`);
 
   let closed: Promise<void> | undefined;
