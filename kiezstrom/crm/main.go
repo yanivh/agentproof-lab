@@ -67,7 +67,8 @@ func main() {
 		fmt.Fprintf(os.Stderr, "The Kiezstrom mock CRM cannot start: %v.\n\n%s", err, usage)
 		os.Exit(2)
 	}
-	handler, err := newHandler()
+	// The outage log is written where the server's other messages go.
+	handler, err := newHandler(log.Writer())
 	if err != nil {
 		log.Fatalf("The Kiezstrom mock CRM cannot start: %v.", err)
 	}

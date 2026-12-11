@@ -42,7 +42,7 @@ func getInvoices(t *testing.T, session *mcp.ClientSession, arguments map[string]
 // invoicesOf returns the list in the one field of a successful answer.
 func invoicesOf(t *testing.T, result *mcp.CallToolResult) []any {
 	t.Helper()
-	got := customerData(t, result)
+	got := answerObject(t, result)
 	if !reflect.DeepEqual(fieldNames(got), []string{"invoices"}) {
 		t.Fatalf("the fields of the result are %v, want invoices only", fieldNames(got))
 	}

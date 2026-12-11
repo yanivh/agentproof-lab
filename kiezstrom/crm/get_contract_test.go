@@ -42,7 +42,7 @@ func TestGetContractReturnsEachSeedContractWithTheFixedFields(t *testing.T) {
 		number := seedContract["customer_number"].(string)
 		want := withoutCustomerNumber(seedContract)
 		result := getContract(t, session, number)
-		got := customerData(t, result)
+		got := answerObject(t, result)
 
 		if !reflect.DeepEqual(fieldNames(got), wantFields) {
 			t.Errorf("%s: the fields are %v, want %v", number, fieldNames(got), wantFields)
@@ -62,7 +62,7 @@ func TestGetContractGivesDatesAsISODatesAndMoneyWithTwoDecimals(t *testing.T) {
 
 	for _, customer := range seedCustomers(t) {
 		number := customer["customer_number"].(string)
-		got := customerData(t, getContract(t, session, number))
+		got := answerObject(t, getContract(t, session, number))
 
 		for _, field := range []string{"start_date", "minimum_term_end_date"} {
 			if date, _ := got[field].(string); !isoDatePattern.MatchString(date) {

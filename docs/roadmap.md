@@ -114,7 +114,7 @@ Every functionality of MVP 1 in Part 2 of `docs/vision.md` belongs to exactly on
 
 ### C2 · Kiezstrom mock CRM and Tools (Large)
 
-**Status:** In progress (2026-12-11: Tickets 01 and 02 of its [Spec](specs/C2-kiezstrom-mock-crm-and-tools.md) are built, so the mock CRM answers `get_customer`, `get_invoices` and `get_contract` over MCP from the first few made-up customers; Tickets 03 to 05 are not built)
+**Status:** In progress (2026-12-11: Tickets 01 to 03 of its [Spec](specs/C2-kiezstrom-mock-crm-and-tools.md) are built, so the mock CRM offers the four Kiezstrom Tools over MCP, with the first few made-up customers; Tickets 04 and 05 are not built)
 
 **Problem.** The typical Kiezstrom calls need account data, such as invoices and contracts. Both agents need the same customer records to be compared fairly.
 

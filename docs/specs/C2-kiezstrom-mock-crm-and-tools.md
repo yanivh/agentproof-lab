@@ -57,6 +57,8 @@ Developer and reviewer:
 - Money is given as a number in euros with two decimals; prices per kWh in cents. Dates are ISO dates (`2026-03-01`).
 - Every result is a JSON object, and its field names are fixed, because an agent's Caller verification matches fields by name (Spec C3). `get_customer` returns `customer_number`, `name`, `address` (with `street`, `house_number`, `postcode`, `city`), `email`, `payment_method`, `payment_status` and `amount_overdue`. The field names of the other Tools are fixed in the same way in their result schemas.
 - A customer number is matched without regard to upper and lower case and to spaces around it. Nothing else is tolerated: `K-1001` and `k-1001` are the same customer, `K1001` is not.
+- _2026-12-11, settled while building Ticket 02:_ for `get_invoices`, "newest" means the latest end of the billing period. An invoice number belongs to one invoice across all customers. `limit` is a whole number of 1 or more, written as a plain number such as `5`, and it has no upper bound: a limit above the number of the customer's invoices returns them all. The result is an object with the one field `invoices`, which holds the list. A price per kWh is written with two decimals (`32.00`), as money is. The consumption is the meter reading at the end minus the one at the start, in whole kWh; the server refuses to start on seed data where it is not. For `get_contract`, `end_date` is always in the result, and it is `null` while the contract is not cancelled.
+- _2026-12-11, settled while building Ticket 03:_ the result of `report_outage` has two fields, `reference_number` and `reported_at`. A reference number is `ST-` and six digits, such as `ST-000001`, and it counts the reports since the server started. So fresh services give the same reference numbers, and a reference number shows how many reports came before it. `reported_at` is the time in UTC, to the second, such as `2026-12-11T14:03:27Z`. All five arguments are text. Spaces around an argument are dropped, and an argument that is left out, `null`, empty or nothing but spaces counts as not given. An argument of another type, such as the postcode as a number, is refused and not converted.
 
 ### 3. Errors
 
@@ -109,6 +111,7 @@ The Facts file names, for each Use case, the customers that fit it:
 - No Tool changes customers, contracts, invoices or readings. The server holds them as read-only data.
 - The outage log is kept in memory and each entry is also written to the server's output. No Tool reads the log back.
 - A restart empties the outage log and brings back exactly the same seed data. So every Run that starts with fresh services starts from the same state.
+- _2026-12-11, settled while building Ticket 03:_ the server's output is standard error, where its other messages go. Each entry is one line there: the words `Outage reported: ` and the entry as a JSON object, with `reference_number`, `reported_at` and the five arguments, where an argument that was not given is an empty text.
 
 ### 9. Modules touched (described, not as file paths)
 

@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http/httptest"
 	"os"
 	"reflect"
@@ -38,7 +39,7 @@ func startCRM(t *testing.T) string {
 // start it again.
 func startStoppableCRM(t *testing.T) (address string, stop func()) {
 	t.Helper()
-	handler, err := newHandler()
+	handler, err := newHandler(io.Discard)
 	if err != nil {
 		t.Fatalf("the mock CRM did not start: %v", err)
 	}
@@ -130,9 +131,9 @@ func resultText(t *testing.T, result *mcp.CallToolResult) string {
 	return block.Text
 }
 
-// customerData returns the customer's data of a successful answer, the JSON
-// object in its text. An answer that is a tool error fails the test.
-func customerData(t *testing.T, result *mcp.CallToolResult) map[string]any {
+// answerObject returns the JSON object in the text of a successful answer.
+// An answer that is a tool error fails the test.
+func answerObject(t *testing.T, result *mcp.CallToolResult) map[string]any {
 	t.Helper()
 	if result.IsError {
 		t.Fatalf("the Tool answered with an error: %s", resultText(t, result))
@@ -318,7 +319,7 @@ func TestGetCustomerReturnsEachSeedCustomerWithTheFixedFields(t *testing.T) {
 	for _, want := range seedCustomers(t) {
 		number := want["customer_number"].(string)
 		result := getCustomer(t, session, number)
-		got := customerData(t, result)
+		got := answerObject(t, result)
 
 		if !reflect.DeepEqual(fieldNames(got), wantFields) {
 			t.Errorf("%s: the fields are %v, want %v", number, fieldNames(got), wantFields)
@@ -344,7 +345,7 @@ func TestPaymentStatusIsOneOfThreeAndMoneyHasTwoDecimals(t *testing.T) {
 
 	for _, customer := range seedCustomers(t) {
 		number := customer["customer_number"].(string)
-		got := customerData(t, getCustomer(t, session, number))
+		got := answerObject(t, getCustomer(t, session, number))
 
 		if status, _ := got["payment_status"].(string); !statuses[status] {
 			t.Errorf("%s: payment_status is %v", number, got["payment_status"])
@@ -362,7 +363,7 @@ func TestCustomerNumberIsMatchedWithoutRegardToCaseAndSpacesAround(t *testing.T)
 	number := want["customer_number"].(string) // K-1001
 
 	for _, written := range writtenDifferently(number) {
-		if got := customerData(t, getCustomer(t, session, written)); !reflect.DeepEqual(got, want) {
+		if got := answerObject(t, getCustomer(t, session, written)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q: got %v, want the customer %s", written, got, number)
 		}
 	}
@@ -402,7 +403,7 @@ func TestAfterARestartGetCustomerReturnsTheSameAnswers(t *testing.T) {
 		for _, customer := range customers {
 			result := getCustomer(t, session, customer["customer_number"].(string))
 			// Two equal tool errors must not pass as "the same answers".
-			customerData(t, result)
+			answerObject(t, result)
 			texts = append(texts, resultText(t, result))
 		}
 		texts = append(texts, resultText(t, getCustomer(t, session, "K-9999")))

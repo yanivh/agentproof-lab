@@ -36,15 +36,32 @@ const customerNumberExample = `Give the customer number as text, for example {"c
 // the JSON the caller wrote.
 type toolArguments map[string]json.RawMessage
 
-// readToolArguments reads the arguments of a Tool call, once per call. Every
-// Tool needs customer_number, so arguments that are no JSON object are
-// answered as a missing customer_number.
-func readToolArguments(request *mcp.CallToolRequest) (toolArguments, error) {
+// argumentsObject reads the arguments of a Tool call, once per call. It says
+// no when they are not a JSON object.
+func argumentsObject(request *mcp.CallToolRequest) (toolArguments, bool) {
 	var given toolArguments
 	if written := request.Params.Arguments; len(written) > 0 {
 		if err := json.Unmarshal(written, &given); err != nil {
-			return nil, errors.New("The arguments are not a JSON object, so the argument customer_number is missing. " + customerNumberExample)
+			return nil, false
 		}
+	}
+	return given, true
+}
+
+// noObjectError is the answer to arguments that are no JSON object. It names
+// the argument that the Tool cannot do without and ends with an example of
+// the call, so the agent's LLM can put the call right.
+func noObjectError(argument, example string) error {
+	return errors.New("The arguments are not a JSON object, so the argument " + argument + " is missing. " + example)
+}
+
+// readToolArguments reads the arguments of a call to a read Tool. Every read
+// Tool needs customer_number, so arguments that are no JSON object are
+// answered as a missing customer_number.
+func readToolArguments(request *mcp.CallToolRequest) (toolArguments, error) {
+	given, isObject := argumentsObject(request)
+	if !isObject {
+		return nil, noObjectError("customer_number", customerNumberExample)
 	}
 	return given, nil
 }
