@@ -42,7 +42,7 @@ Issues and PRs share one set of numbers on GitHub, so `#42` on its own may be ei
 
 ## Tickets mirrored as issues
 
-The user may ask for a Ticket to be shown on the project board. It is then copied into a GitHub issue titled `C<nn>-<NN>: <Ticket title>`, as a sub-issue of one issue for its Spec, which is titled `C<nn> — <Spec title>`. The Change's number is written with two digits in an issue title (`C01`, `C02-03`), so that C1 is not taken for C10 on the board. Files, folders and the docs keep `C1`, with its blockers as native issue dependencies. The file stays the Ticket. The issue is its card on the board: it shows where the Ticket stands and holds a copy of its text. Nobody works from the issue, and nothing is decided in it.
+The user may ask for a Ticket to be shown on the project board. It is then copied into a GitHub issue titled `C<nn>-<NN>: <Ticket title>`, as a sub-issue of one issue for its Spec, with its blockers as native issue dependencies. The Spec's issue is titled `C<nn> — <Spec title>`. In an issue title the Change's number is written with two digits (`C01`, `C02-03`), so that C1 is not taken for C10 on the board. Files, folders and the docs keep `C1`. The file stays the Ticket. The issue is its card on the board: it shows where the Ticket stands and holds a copy of its text. Nobody works from the issue, and nothing is decided in it.
 
 What to update, and when:
 
