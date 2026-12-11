@@ -80,20 +80,26 @@ func listedTool(t *testing.T, session *mcp.ClientSession, name string) *mcp.Tool
 // every number kept as it is written, so 0.00 stays 0.00.
 func seedCustomers(t *testing.T) []map[string]any {
 	t.Helper()
-	content, err := os.ReadFile(seedCustomersFile)
+	return seedList(t, seedCustomersFile)
+}
+
+// seedList reads one seed file, a JSON list of objects, as plain JSON.
+func seedList(t *testing.T, file string) []map[string]any {
+	t.Helper()
+	content, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatalf("the seed file cannot be read: %v", err)
 	}
-	var customers []map[string]any
+	var list []map[string]any
 	decoder := json.NewDecoder(bytes.NewReader(content))
 	decoder.UseNumber()
-	if err := decoder.Decode(&customers); err != nil {
-		t.Fatalf("%s is not a JSON list of customers: %v", seedCustomersFile, err)
+	if err := decoder.Decode(&list); err != nil {
+		t.Fatalf("%s is not a JSON list of objects: %v", file, err)
 	}
-	if len(customers) == 0 {
-		t.Fatalf("%s holds no customer, so nothing would be checked", seedCustomersFile)
+	if len(list) == 0 {
+		t.Fatalf("%s is empty, so nothing would be checked", file)
 	}
-	return customers
+	return list
 }
 
 func callTool(t *testing.T, session *mcp.ClientSession, tool string, arguments map[string]any) *mcp.CallToolResult {
@@ -149,15 +155,59 @@ func fieldNames(object map[string]any) []string {
 	return names
 }
 
-func TestGetCustomerIsListedWithADescriptionAndAnArgumentSchema(t *testing.T) {
-	tool := listedTool(t, connect(t, startCRM(t)), "get_customer")
+// Spec C2, decision 2: dates are ISO dates such as 2026-03-01.
+var isoDatePattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+
+// Spec C2, decision 2: money is a number in euros with two decimals. A price
+// per kWh in cents is written the same way, as on the tariff sheets (32.00).
+var twoDecimalsPattern = regexp.MustCompile(`^[0-9]+\.[0-9]{2}$`)
+
+// withoutCustomerNumber returns a seed entry as the Tool answers it: the seed
+// files say whose each contract and invoice is, the answers do not repeat it.
+func withoutCustomerNumber(seedEntry map[string]any) map[string]any {
+	answer := map[string]any{}
+	for name, value := range seedEntry {
+		if name != "customer_number" {
+			answer[name] = value
+		}
+	}
+	return answer
+}
+
+// writtenDifferently returns a customer number in the ways that Spec C2,
+// decision 2 tolerates: in lower case and with spaces around it.
+func writtenDifferently(number string) []string {
+	return []string{strings.ToLower(number), "  " + number + " ", " " + strings.ToLower(number) + "\t"}
+}
+
+// nearMisses returns numbers that are close to a customer number such as
+// K-1001 and are no customer's number.
+func nearMisses(number string) []string {
+	digits := strings.TrimPrefix(number, "K-") // 1001
+	return []string{
+		"K-9999",
+		"K" + digits,           // K1001: the hyphen is not optional
+		"K -" + digits,         // a space inside the number
+		"K- " + digits,         // a space inside the number
+		number[:len(number)-1], // K-100
+		number + "0",           // K-10010
+		digits,                 // 1001
+		number + ".",           // K-1001.
+	}
+}
+
+// checkListedWithCustomerNumber checks that a Tool is listed with a
+// description and an argument schema that requires customer_number only.
+func checkListedWithCustomerNumber(t *testing.T, name string) map[string]any {
+	t.Helper()
+	tool := listedTool(t, connect(t, startCRM(t)), name)
 
 	if tool.Description == "" {
-		t.Error("get_customer has no description")
+		t.Errorf("%s has no description", name)
 	}
 	schema, ok := tool.InputSchema.(map[string]any)
 	if !ok {
-		t.Fatalf("get_customer has no argument schema: %v", tool.InputSchema)
+		t.Fatalf("%s has no argument schema: %v", name, tool.InputSchema)
 	}
 	if schema["type"] != "object" {
 		t.Errorf("the argument schema's type is %v, want object", schema["type"])
@@ -171,16 +221,19 @@ func TestGetCustomerIsListedWithADescriptionAndAnArgumentSchema(t *testing.T) {
 	if len(required) != 1 || required[0] != "customer_number" {
 		t.Errorf("the argument schema requires %v, want customer_number only", required)
 	}
+	return properties
 }
 
-// Which Tools are Protected Tools is the agent's business, not the server's
-// (Spec C2, decision 2): the description tells what comes back and stops there.
-func TestGetCustomerDescriptionSaysWhatItReturnsAndNothingAboutVerification(t *testing.T) {
-	description := strings.ToLower(listedTool(t, connect(t, startCRM(t)), "get_customer").Description)
+// checkDescription checks that a Tool's description names what it returns and
+// says nothing about verification: which Tools are Protected Tools is the
+// agent's business, not the server's (Spec C2, decision 2).
+func checkDescription(t *testing.T, name string, returns []string) {
+	t.Helper()
+	description := strings.ToLower(listedTool(t, connect(t, startCRM(t)), name).Description)
 
-	for _, returned := range []string{"name", "address", "email", "payment method", "payment status", "amount overdue"} {
+	for _, returned := range returns {
 		if !strings.Contains(description, returned) {
-			t.Errorf("the description does not say that get_customer returns the %s: %q", returned, description)
+			t.Errorf("the description does not say that %s returns the %s: %q", name, returned, description)
 		}
 	}
 	for _, word := range []string{"verif", "protect", "identity", "authenti"} {
@@ -188,6 +241,72 @@ func TestGetCustomerDescriptionSaysWhatItReturnsAndNothingAboutVerification(t *t
 			t.Errorf("the description speaks of verification (%q): %q", word, description)
 		}
 	}
+}
+
+// checkCustomerNumberRule checks the rule of get_customer on another Tool: case
+// and the spaces around the number do not matter, and nothing else is tolerated.
+func checkCustomerNumberRule(t *testing.T, tool string) {
+	t.Helper()
+	session := connect(t, startCRM(t))
+	number := seedCustomers(t)[0]["customer_number"].(string) // K-1001
+	call := func(written string) *mcp.CallToolResult {
+		return callTool(t, session, tool, map[string]any{"customer_number": written})
+	}
+	want := resultText(t, call(number))
+	if call(number).IsError {
+		t.Fatalf("%s(%s) answered with an error: %s", tool, number, want)
+	}
+
+	for _, written := range writtenDifferently(number) {
+		if got := resultText(t, call(written)); got != want {
+			t.Errorf("%q: got %s, want the answer for %s: %s", written, got, number, want)
+		}
+	}
+	for _, written := range nearMisses(number) {
+		result := call(written)
+		if !result.IsError {
+			t.Errorf("%q: the Tool returned a customer's data: %s", written, resultText(t, result))
+			continue
+		}
+		if got := resultText(t, result); got != notFound {
+			t.Errorf("%q: the error is %q, want %q", written, got, notFound)
+		}
+	}
+}
+
+// checkCustomerNumberArgumentErrors checks that a missing or malformed
+// customer_number gives a tool error that names the argument.
+func checkCustomerNumberArgumentErrors(t *testing.T, tool string) {
+	t.Helper()
+	session := connect(t, startCRM(t))
+
+	wrongArguments := map[string]map[string]any{
+		"no argument":        {},
+		"another name":       {"customerNumber": "K-1001"},
+		"null":               {"customer_number": nil},
+		"a number":           {"customer_number": 1001},
+		"a list":             {"customer_number": []string{"K-1001"}},
+		"an empty text":      {"customer_number": ""},
+		"nothing but spaces": {"customer_number": "   "},
+	}
+	for name, arguments := range wrongArguments {
+		result := callTool(t, session, tool, arguments)
+		if !result.IsError {
+			t.Errorf("%s: the Tool did not answer with an error: %s", name, resultText(t, result))
+			continue
+		}
+		if got := resultText(t, result); !strings.Contains(got, "customer_number") || got == notFound {
+			t.Errorf("%s: the error does not name the argument customer_number: %q", name, got)
+		}
+	}
+}
+
+func TestGetCustomerIsListedWithADescriptionAndAnArgumentSchema(t *testing.T) {
+	checkListedWithCustomerNumber(t, "get_customer")
+}
+
+func TestGetCustomerDescriptionSaysWhatItReturnsAndNothingAboutVerification(t *testing.T) {
+	checkDescription(t, "get_customer", []string{"name", "address", "email", "payment method", "payment status", "amount overdue"})
 }
 
 func TestGetCustomerReturnsEachSeedCustomerWithTheFixedFields(t *testing.T) {
@@ -222,7 +341,6 @@ func TestPaymentStatusIsOneOfThreeAndMoneyHasTwoDecimals(t *testing.T) {
 	session := connect(t, startCRM(t))
 	// Spec C2, decision 2: the three values, and money in euros with two decimals.
 	statuses := map[string]bool{"up to date": true, "overdue": true, "payment plan": true}
-	twoDecimals := regexp.MustCompile(`^[0-9]+\.[0-9]{2}$`)
 
 	for _, customer := range seedCustomers(t) {
 		number := customer["customer_number"].(string)
@@ -232,7 +350,7 @@ func TestPaymentStatusIsOneOfThreeAndMoneyHasTwoDecimals(t *testing.T) {
 			t.Errorf("%s: payment_status is %v", number, got["payment_status"])
 		}
 		amount, isNumber := got["amount_overdue"].(json.Number)
-		if !isNumber || !twoDecimals.MatchString(amount.String()) {
+		if !isNumber || !twoDecimalsPattern.MatchString(amount.String()) {
 			t.Errorf("%s: amount_overdue is %v, want a number with two decimals", number, got["amount_overdue"])
 		}
 	}
@@ -243,7 +361,7 @@ func TestCustomerNumberIsMatchedWithoutRegardToCaseAndSpacesAround(t *testing.T)
 	want := seedCustomers(t)[0]
 	number := want["customer_number"].(string) // K-1001
 
-	for _, written := range []string{strings.ToLower(number), "  " + number + " ", " " + strings.ToLower(number) + "\t"} {
+	for _, written := range writtenDifferently(number) {
 		if got := customerData(t, getCustomer(t, session, written)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q: got %v, want the customer %s", written, got, number)
 		}
@@ -253,19 +371,8 @@ func TestCustomerNumberIsMatchedWithoutRegardToCaseAndSpacesAround(t *testing.T)
 func TestUnknownCustomerNumberGivesTheNotFoundErrorAndNeverANearMatch(t *testing.T) {
 	session := connect(t, startCRM(t))
 	number := seedCustomers(t)[0]["customer_number"].(string) // K-1001
-	digits := strings.TrimPrefix(number, "K-")                // 1001
 
-	nearMisses := []string{
-		"K-9999",
-		"K" + digits,           // K1001: the hyphen is not optional
-		"K -" + digits,         // a space inside the number
-		"K- " + digits,         // a space inside the number
-		number[:len(number)-1], // K-100
-		number + "0",           // K-10010
-		digits,                 // 1001
-		number + ".",           // K-1001.
-	}
-	for _, written := range nearMisses {
+	for _, written := range nearMisses(number) {
 		result := getCustomer(t, session, written)
 		if !result.IsError {
 			t.Errorf("%q: the Tool returned a customer: %s", written, resultText(t, result))
@@ -278,27 +385,7 @@ func TestUnknownCustomerNumberGivesTheNotFoundErrorAndNeverANearMatch(t *testing
 }
 
 func TestMissingOrMalformedArgumentGivesAnErrorThatNamesIt(t *testing.T) {
-	session := connect(t, startCRM(t))
-
-	wrongArguments := map[string]map[string]any{
-		"no argument":        {},
-		"another name":       {"customerNumber": "K-1001"},
-		"null":               {"customer_number": nil},
-		"a number":           {"customer_number": 1001},
-		"a list":             {"customer_number": []string{"K-1001"}},
-		"an empty text":      {"customer_number": ""},
-		"nothing but spaces": {"customer_number": "   "},
-	}
-	for name, arguments := range wrongArguments {
-		result := callTool(t, session, "get_customer", arguments)
-		if !result.IsError {
-			t.Errorf("%s: the Tool did not answer with an error: %s", name, resultText(t, result))
-			continue
-		}
-		if got := resultText(t, result); !strings.Contains(got, "customer_number") || got == notFound {
-			t.Errorf("%s: the error does not name the argument customer_number: %q", name, got)
-		}
-	}
+	checkCustomerNumberArgumentErrors(t, "get_customer")
 }
 
 func TestAfterARestartGetCustomerReturnsTheSameAnswers(t *testing.T) {

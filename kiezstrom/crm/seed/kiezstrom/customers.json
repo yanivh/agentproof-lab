@@ -25,7 +25,7 @@
     "email": "tarek.wolnik@post.example",
     "payment_method": "bank transfer",
     "payment_status": "overdue",
-    "amount_overdue": 96.37
+    "amount_overdue": 118.82
   },
   {
     "customer_number": "K-1003",
@@ -39,6 +39,6 @@
     "email": "jorinde.pacholke@post.example",
     "payment_method": "bank transfer",
     "payment_status": "payment plan",
-    "amount_overdue": 241.58
+    "amount_overdue": 255.32
   }
 ]

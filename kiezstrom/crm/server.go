@@ -17,6 +17,8 @@ func newHandler() (http.Handler, error) {
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "kiezstrom-crm", Version: "1"}, nil)
 	addGetCustomer(server, seed)
+	addGetInvoices(server, seed)
+	addGetContract(server, seed)
 
 	// No session and plain JSON answers: Spec C2, decision 1 says why, and
 	// what an MCP client of this server must work with.
