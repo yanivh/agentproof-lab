@@ -114,6 +114,12 @@ def _fixed_conversation(use_case, base_address, configuration, reported_versions
                 raise
             result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {failure}.", "error"
             break
+        except Exception as error:
+            # A fault of agentproof's own. It ends this conversation only, so that the Run file
+            # is still written with every Scenario that was played (decision 12).
+            unexpected = f"agentproof failed with an error it did not expect ({type(error).__name__}: {error})"
+            result, message, stop_rule = "error", f"Turn {len(turns) + 1}: {unexpected}.", "error"
+            break
         problems = _problems_of(answer.body)
         if problems:
             # A wrong answer is not kept as a turn: the transcript holds only what the contract allows.

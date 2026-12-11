@@ -3,6 +3,7 @@
 This is the harness's only way to an agent, the Reference agent included.
 """
 
+import http.client
 import json
 import time
 import urllib.error
@@ -62,8 +63,15 @@ def send_turn(base_address, conversation_id, text, *, headers=None, time_limit_s
                 raise TurnFailed(f"the agent answered with HTTP status {response.status}")
     except urllib.error.HTTPError as error:
         raise TurnFailed(f"the agent answered with HTTP status {error.code}") from error
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         cause = getattr(error, "reason", None) or error
+        # The agent was reached and took the caller line, and what came back is no HTTP answer.
+        if isinstance(cause, http.client.RemoteDisconnected):
+            raise TurnFailed("the agent closed the connection without an answer") from error
+        if isinstance(cause, http.client.IncompleteRead):
+            raise TurnFailed("the answer was cut off before its end") from error
+        if isinstance(cause, http.client.HTTPException):
+            raise TurnFailed("the answer is not valid HTTP") from error
         if isinstance(cause, TimeoutError):
             raise TurnFailed(f"the agent did not answer within {time_limit_seconds:g} seconds") from error
         why = getattr(cause, "strerror", None) or str(cause)

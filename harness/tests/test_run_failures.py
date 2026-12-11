@@ -157,6 +157,84 @@ def test_an_answer_with_a_status_other_than_200_is_a_failed_turn_even_when_its_b
     assert went_through["result"] == "partly checked"
 
 
+def a_broken_answer(sent):
+    """A step whose HTTP answer is these bytes and nothing more, before the connection is closed."""
+    return Step(None, raw=sent)
+
+
+def test_an_answer_that_is_cut_off_is_a_failed_turn_and_the_run_file_is_written(agentproof, scripted_agent, tmp_path):
+    cut_off = b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 200\r\n\r\n{"messages": ["You o'
+    agent = scripted_agent({"What do I owe?": a_broken_answer(cut_off)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    message = "Turn 2: the answer was cut off before its end."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    # The turn is not sent again, and the Run goes on with the next Scenario.
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    file, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["stop_rule"], failed["message"]) == ("error", "error", message)
+    assert failed["turns"][0]["agent_lines"] == ["I heard: Hello."]
+    assert went_through["result"] == "partly checked"
+    assert agentproof("check", file).returncode == 0
+
+
+def test_an_answer_that_is_not_http_is_a_failed_turn_and_the_run_file_is_written(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"What do I owe?": a_broken_answer(b"this is not HTTP\r\n\r\n")})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    message = "Turn 2: the answer is not valid HTTP."
+    assert f"what-do-i-owe.fixed: {message}" in result.stdout
+    assert agent.caller_lines == ["Hello.", "What do I owe?", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["message"]) == ("error", message)
+    assert went_through["result"] == "partly checked"
+
+
+def test_an_agent_that_hangs_up_on_the_first_turn_was_reached_so_the_run_goes_on(agentproof, scripted_agent, tmp_path):
+    agent = scripted_agent({"Hello.": a_broken_answer(b"")})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Cannot reach the agent" not in result.stderr
+    assert agent.caller_lines == ["Hello.", "When are you open?"]
+    _, run = run_file(tmp_path / "runs")
+    failed, went_through = run["scenarios"]
+    assert (failed["result"], failed["message"]) == ("error", "Turn 1: the agent closed the connection without an answer.")
+    assert went_through["result"] == "partly checked"
+
+
+def test_an_unexpected_error_in_one_scenario_does_not_lose_the_run_file(agentproof, scripted_agent, tmp_path):
+    # Lists nested this deep are JSON that Python's reader gives up on: an error nobody planned for.
+    too_deep = b"[" * 200_000 + b"]" * 200_000
+    head = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(too_deep)
+    agent = scripted_agent({"When are you open?": a_broken_answer(head + too_deep)})
+    (tmp_path / "set.yaml").write_text(SCENARIO_SET)
+
+    result = agentproof("run", "set.yaml", "--agent", agent.base_address)
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    file, run = run_file(tmp_path / "runs")
+    played, failed = run["scenarios"]
+    assert played["result"] == "partly checked"
+    assert [turn["caller_line"] for turn in played["turns"]] == ["Hello.", "What do I owe?", "Thank you."]
+    assert (failed["result"], failed["stop_rule"]) == ("error", "error")
+    assert failed["message"].startswith("Turn 1: agentproof failed with an error it did not expect (RecursionError")
+    assert agentproof("check", file).returncode == 0
+
+
 def test_without_a_label_the_agent_version_is_unknown_and_unconfirmed(agentproof, scripted_agent, tmp_path):
     agent = scripted_agent(agent_version=None)
     (tmp_path / "set.yaml").write_text(SCENARIO_SET)
